@@ -1045,9 +1045,9 @@ $('app').innerHTML=`<div class="pn row sp"><div class="row"><button onclick="toS
 <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:8px">
 <div class="pn g"><button class="go" id="go" onclick="turn()" ${G.busy?'disabled':''}>เริ่มการปะทะ (CLASH!)</button>
 <button onclick="danteMenu()" ${G.busy||G.dante?'disabled':''} style="border-color:#ef4444;background:#3b0d0d;font-weight:700;padding:9px">🔥 Dante ${G.dante?'(ใช้แล้ว)':'(1 ครั้ง/การต่อสู้)'}</button>
-<button onclick="treeMenu()" ${G.busy||G.treeTurn===G.turn?'disabled':''} style="border-color:#a3e635;background:#1d2b12;font-weight:700;padding:9px">🌳 Tree of Life ${G.treeTurn===G.turn?'(ใช้แล้วเทิร์นนี้)':`(เหลือ ${10-Object.keys(G.tree||{}).length}/10)`}</button>
+<button onclick="treeMenu()" ${G.busy||G.turn<(G.treeAt||0)||Object.keys(G.tree||{}).length>=5?'disabled':''} style="border-color:#a3e635;background:#1d2b12;font-weight:700;padding:9px">🌳 Tree of Life ${Object.keys(G.tree||{}).length>=5?'(ครบ 5/5 แล้ว)':G.turn<(G.treeAt||0)?`(คูลดาวน์ ${G.treeAt-G.turn} เทิร์น • เหลือ ${5-Object.keys(G.tree||{}).length})`:`(เหลือ ${5-Object.keys(G.tree||{}).length}/5)`}</button>
 <button onclick="itemMenu()" ${G.busy?'disabled':''} style="border-color:#6ee7b7;font-weight:700;padding:9px">🎒 Items</button>
-<button onclick="cmdMenu()" ${G.busy||G.cmd?'disabled':''} style="border-color:#5dade2;background:#1a3b70;font-weight:700;padding:9px">✦ COMMAND ${G.cmd?'(ใช้แล้วเทิร์นนี้)':'(1 ครั้ง/เทิร์น)'}</button>
+<button onclick="cmdMenu()" ${G.busy||cmdLock()?'disabled':''} style="border-color:#5dade2;background:#1a3b70;font-weight:700;padding:9px">✦ COMMAND ${cmdText()}</button>
 <div class="sm">ตัวสำรอง (${G.b.length}) — Support Passive</div>${G.b.map((b,i)=>{const d=paOf(b)[1],on=G.pv.s.includes(b);return `<div class="row sp" style="font-size:12px"><span>#${i+1} <b>${b.name}</b> <span style="color:#6ee7b7">${b.hp}HP</span></span><span class="stt" title="${d[5]}" style="${on?'border-color:#7dd3fc;color:#7dd3fc':'opacity:.55'}">💠 ${d[0]}</span></div>`}).join('')||'<div class="sm">ไม่มี</div>'}</div>
 <div class="pn"><h2>COMBAT LOG</h2><div id="log">${old}</div></div></div>`;
 const l=$('log');if(l)l.scrollTop=l.scrollHeight;
@@ -1085,7 +1085,7 @@ const dst=[u.stag?'<span class="stt" style="border-color:#f0c975;color:#f0c975">
 return `<div class="pn card ${dead?'dead':''} ${u.fresh?'in':''} ${u.stag?'sk2':''}" id="c${i}"><div class="row" style="flex-wrap:nowrap"><div class="av pt pt-${(u._chIsCH?'occhrollo':pid(u.id,u.idn&&u.idn.n))}" style="width:46px;height:54px"></div>
 <div style="flex:1;min-width:0"><b>${u.name}</b>${u.idn?`<div class="sm" style="color:var(--g);font-size:10px">${'★'.repeat(u._chIsCH?3:u.idn.r)} ${u._chIsCH?'The Leader of the Phantom Troupe : Yi Sang':u.idn.n}</div>`:''}<div class="sm">#${u.n} • SPD ${u.spd} • <span style="color:${u.sp>=0?'#7dd3fc':'#fb7185'}"><i class="spi" role="img" aria-label="SP"></i> ${u.sp}</span></div></div><div style="text-align:right;font-size:11px">${Math.max(0,u.hp)}/${u.max}</div></div>
 <div class="bar" style="margin:5px 0;position:relative">${u.nostag?'':'<b style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:#f0c975;z-index:2"></b><b style="position:absolute;left:25%;top:0;bottom:0;width:1px;background:#f0c975;z-index:2"></b>'}<i class="hp" style="width:${Math.max(0,u.hp/u.max*100)}%"></i>${u.sh?`<i class="sh" style="width:${Math.min(100,u.sh/u.max*100)}%"></i>`:''}</div>
-<div class="row sp sm"><span>กอง S1×${bc[0]} S2×${bc[1]} S3×${bc[2]}</span><button style="padding:1px 6px;font-size:10px" ${dead||G.busy||G.cmd||!hasB?'disabled':''} onclick="swapOpen(${i})">⇄ สลับ</button></div>
+<div class="row sp sm"><span>กอง S1×${bc[0]} S2×${bc[1]} S3×${bc[2]}</span><button style="padding:1px 6px;font-size:10px" ${dead||G.busy||cmdLock()||!hasB?'disabled':''} onclick="swapOpen(${i})">⇄ สลับ</button></div>
 <div class="sm">${defLabel(u)}</div><div>${dst}${badges(u)}</div>${pbadge(u)}${skb}${hs32(u)}
 ${u.ego?`<button class="sk ${u.sel==='ego'?'on':''}" ${can&&!G.busy?'':'disabled'} onclick="pickSk(${i},'ego')" title="${fxText(u.ego)}"><span>✨ ${u.ego.name}</span><b style="color:var(--g)">${u.ego.base}+${u.ego.cp}</b></button>
 <div class="sm" style="font-size:10px">E.G.O: ${Object.entries(u.ego.cost).map(([k,v])=>SIN[k][0]+'×'+v).join(' ')}</div>`:''}
@@ -1097,8 +1097,12 @@ function info(){$('mb').innerHTML=`<h2>📖 คู่มือสถานะ</h
 function closeM(){$('modal').classList.remove('s')}
 // COMMAND: สลับคนบาปในสนาม ⇄ นอกสนาม (1 ครั้ง/เทิร์น ก่อนเริ่มปะทะ)
 let cs={a:null,b:null};
+const CMD_CD=5,CMD_MAX=3;
+function cmdLock(){return !!G.cmd||(G.cmdN||0)>=CMD_MAX||G.turn<(G.cmdAt||0)}
+function cmdSpend(){G.cmd=1;G.cmdN=(G.cmdN||0)+1;G.cmdAt=G.turn+CMD_CD}
+function cmdText(){const n=CMD_MAX-(G.cmdN||0),w=(G.cmdAt||0)-G.turn;return n<=0?`(ครบ ${CMD_MAX}/${CMD_MAX} แล้ว)`:w>0?`(คูลดาวน์ ${w} เทิร์น • เหลือ ${n})`:`(เหลือ ${n}/${CMD_MAX})`}
 function swapOpen(pre){
-if(G.busy||G.cmd||!G.b.some(b=>b.hp>0))return;
+if(G.busy||cmdLock()||!G.b.some(b=>b.hp>0))return;
 cs={a:(pre!=null&&G.f[pre]&&G.f[pre].hp>0)?pre:null,b:null};cmdR();$('modal').classList.add('s');
 }
 function cmdR(){
@@ -1109,8 +1113,8 @@ $('mb').innerHTML=`<div class="sm" style="letter-spacing:.2em;color:#5dade2">LCB
 function cmdA(i){cs.a=i;cmdR()}
 function cmdB(j){cs.b=j;cmdR()}
 function cmdGo(){
-const a=G.f[cs.a],b=G.b[cs.b];if(!a||!b)return;
-a.sel=0;b.sel=0;b.fresh=1;a.la=0;if(is(b,FI))b.launch=1;{const h=G.f.find(o=>o.hp>0&&is(o,HL));if(h&&h!==a&&(b.ret||0)<2){b.ret=(b.ret||0)+1;const j=b.idn&&(b.idn.hs==='Heishou Pack'||/Jia/.test(b.idn.hs||b.idn.n));b.sp=Math.min(45,b.sp+(j?20:10));b.free=j?2:0}}G.f[cs.a]=b;G.b[cs.b]=a;G.cmd=1;G.e.it.forEach(s=>{if(s.t===a)s.t=b});setBonus();assign();closeM();
+const a=G.f[cs.a],b=G.b[cs.b];if(!a||!b||cmdLock())return;
+a.sel=0;b.sel=0;b.fresh=1;a.la=0;if(is(b,FI))b.launch=1;{const h=G.f.find(o=>o.hp>0&&is(o,HL));if(h&&h!==a&&(b.ret||0)<2){b.ret=(b.ret||0)+1;const j=b.idn&&(b.idn.hs==='Heishou Pack'||/Jia/.test(b.idn.hs||b.idn.n));b.sp=Math.min(45,b.sp+(j?20:10));b.free=j?2:0}}G.f[cs.a]=b;G.b[cs.b]=a;cmdSpend();G.e.it.forEach(s=>{if(s.t===a)s.t=b});setBonus();assign();closeM();
 log(`⇄ COMMAND: <b>${a.name}</b> ออก • <b>${b.name}</b> เข้าสนาม`,'#7dd3fc');beep(520);rBattle();b.fresh=0;
 }
 // ---------- เสียงเรียบง่าย (WebAudio) ----------
@@ -4799,8 +4803,8 @@ const _t=turn; turn=function(){if(G&&!G.busy)sync();return _t.apply(this,argumen
 const cmdBtn=(label,act,off)=>`<button style="display:block;width:100%;margin:4px 0;text-align:left;padding:9px" ${off?'disabled':''} onclick="${act}">${label}</button>`;
 function cmdShow(title,body){$('mb').innerHTML=`<div class="sm" style="letter-spacing:.2em;color:#5dade2">LCB COMMAND</div><h2>${title}</h2>${body}${cmdBtn('ยกเลิก','closeM()')}`;$('modal').classList.add('s')}
 function cmdMenu(){
-if(G.busy||G.cmd)return;
-cmdShow('เลือกคำสั่ง (ใช้ได้ 1 อย่างต่อเทิร์น)',
+if(G.busy||cmdLock())return;
+cmdShow('เลือกคำสั่ง (คูลดาวน์ 5 เทิร์น • 3 ครั้ง/การต่อสู้)',
 cmdBtn('1. ⇄ สลับคนบาปในสนาม ⇄ นอกสนาม','swapOpen()',!G.b.some(b=>b.hp>0))+
 cmdBtn('2. 🃏 เสกสกิลตามที่เลือก',"cmdPick('skill')")+
 cmdBtn('3. ✚ ฮีลเต็ม 100% + ล้าง Stagger',"cmdPick('heal')")+
@@ -4810,18 +4814,18 @@ function cmdPick(mode){
 cmdShow('เลือกคนบาป',G.f.map((u,i)=>u.hp>0?cmdBtn(`<b>${u.name}</b> <span class="sm">HP ${u.hp}/${u.max}${u.stag?' • Stagger':''}</span>`,`cmdUnit('${mode}',${i})`):'').join(''));
 }
 function cmdUnit(mode,i){
-const u=G.f[i];if(G.busy||G.cmd||!u||u.hp<=0)return;
+const u=G.f[i];if(G.busy||cmdLock()||!u||u.hp<=0)return;
 if(mode==='heal')return cmdDo(i,'heal');
 if(mode==='skill')return cmdShow(`เสกสกิลให้ ${u.name}`,u.sk.map((k,j)=>cmdBtn(`S${j+1} • ${k.name}`,`cmdDo(${i},'skill',${j})`)).join(''));
 cmdShow(`เหรียญของ ${u.name}`,cmdBtn('ออกหัวทุกเหรียญ',`cmdDo(${i},'coin','h')`)+cmdBtn('ออกก้อยทุกเหรียญ',`cmdDo(${i},'coin','t')`));
 }
 function cmdDo(i,mode,v){
-const u=G.f[i];if(G.busy||G.cmd||!u||u.hp<=0)return;
+const u=G.f[i];if(G.busy||cmdLock()||!u||u.hp<=0)return;
 let msg;
 if(mode==='heal'){u.hp=u.max;u.stag=u.sgNext=0;msg='ฮีลเต็มและล้าง Stagger'}
 if(mode==='skill'){u.tray[0]=v;u.sel=0;msg=`เสกสกิล ${u.sk[v].name} ขึ้นมือ`}
 if(mode==='coin'){u.force=v;msg=`เหรียญออก${v==='h'?'หัว':'ก้อย'}ทุกเหรียญในเทิร์นนี้`}
-G.cmd=1;closeM();log(`✦ COMMAND: <b>${u.name}</b> ${msg}`,'#7dd3fc');beep(520);rBattle();
+cmdSpend();closeM();log(`✦ COMMAND: <b>${u.name}</b> ${msg}`,'#7dd3fc');beep(520);rBattle();
 }
 (() => {const _t=turn;turn=async function(){
 if(G.busy)return _t.apply(this,arguments);
@@ -13750,12 +13754,13 @@ const T=[
 ['Binah','Philosophy','ศัตรูพลังโจมตี -3 (เทิร์นนี้) • Speed -4 เทิร์นถัดไป',()=>{foe('atkDown',3,1);foe('bind',4,1)}],
 ['Hokma','Religion','ล้าง Stagger และสถานะผิดปกติของทีม • SP เต็ม',()=>all(u=>{u.stag=u.sgNext=0;BAD.forEach(k=>delete u.st[k]);u.sp=45})],
 ['Keter','General Works','ใช้ได้เมื่อเปิดชั้นอื่นแล้ว 3 ชั้น • ทีมได้พลังโจมตี +3, Protection 3, ฟื้น HP 20%',()=>{buff('atkUp',3);buff('protection',3);heal(.2)}]];
+const used=()=>Object.keys(G.tree||{}).length;
 const locked=i=>(G.tree||{})[i]||(i===9&&Object.keys(G.tree||{}).length<3);
-const ok=()=>G&&!G.busy&&G.e.hp>0&&G.treeTurn!==G.turn;
+const ok=()=>G&&!G.busy&&G.e.hp>0&&used()<5&&G.turn>=(G.treeAt||0);
 window.treeMenu=()=>{if(!ok())return;
 cmdShow('🌳 Tree of Life — เลือก 1 ชั้น',T.map((t,i)=>cmdBtn(`<b>${t[0]}</b> <span class="sm">${t[1]}${(G.tree||{})[i]?' (ใช้แล้ว)':''}<br>${t[2]}</span>`,`treeUse(${i})`,locked(i))).join(''))};
 window.treeUse=i=>{if(!ok()||locked(i))return;
-(G.tree=G.tree||{})[i]=1;G.treeTurn=G.turn;T[i][3]();closeM();
+(G.tree=G.tree||{})[i]=1;G.treeAt=G.turn+2;T[i][3]();closeM();
 log(`🌳 <b>Tree of Life: ${T[i][0]}</b> — ${T[i][2]}`,'#a3e635');beep(520,.3,'sine');rBattle()};
 }</script>
 <script>/* ---------- ⚡ Charge ใช้ค่าเดียวกัน: identity ที่มี Charge Count ของตัวเอง รับ Charge จากทุกแหล่งเข้าช่องนั้น ---------- */
@@ -40141,7 +40146,7 @@ if(app)new MutationObserver(draw).observe(app,{childList:true,subtree:true});
 
   function triggerFalseApplePhase(E){
     if(!E||E.id!==OC_ID||E._ocP2)return false;
-    E._ocP2=1;
+    E._ocP2=1;delete E._dfMax;
     E.phase=2;
     E.name='False Apple';
     E.max=P2_HP;
@@ -44600,8 +44605,10 @@ const apply=()=>{
   if(typeof G==='undefined'||!G||!G.e)return;
   if(G._df===undefined){
     const k=G.e._stageId||diff;G._dfKey=k;G._df=picked(load(),k);
-    if(G._df&&typeof log==='function')log(`🔥 ระดับ <b>${LV[G._df][0]}</b> • ศัตรู HP/ATK/DEF +${LV[G._df][1]*100}% • รางวัลดรอป +${LV[G._df][1]*100}%`,'#fb923c');
+    if(G._df&&typeof log==='function')log(`🔥 ระดับ <b>${LV[G._df][0]}</b> • ศัตรู HP/ATK/DEF +${LV[G._df][1]*100}% • ค่าเหรียญศัตรู +${G._df} • รางวัลดรอป +${LV[G._df][1]*100}%`,'#fb923c');
   }
+  // ค่าเหรียญศัตรูบวกตามระดับ: Normal +0 ... Merciless +4 (บวกครั้งเดียวต่อสกิล)
+  if(G._df&&!dummy(G._dfKey||''))(G.e.it||[]).forEach(x=>{if(x&&!x._cpUp&&typeof x.cp==='number'){x.cp+=G._df;x._cpUp=1;}});
   if(!G._df)return;
   const m=mult(),e=G.e,up=o=>{o.max=Math.round(o.max*m);o.hp=Math.round(o.hp*m);if(o.thr)o.thr=Math.round(o.thr*m);};
   if(e._isForgotten){
@@ -44645,13 +44652,15 @@ if(typeof end==='function'){const f=end;end=function(win){
 const STAGE={startForgottenStage:'fg',startFlatBrokeGamblerStage:'fbg',startOutcastStage:'the_outcast'};
 const fill=row=>{
   const s=load(),k=row.dataset.k,top=cleared(s,k)+1,cur=picked(s,k);
+  const hp=row.closest('.boss-card')?.querySelector('.row.sp span');
+  if(hp&&/HP/.test(hp.textContent)){hp.dataset.base=hp.dataset.base||hp.textContent.replace(/\D/g,'');hp.textContent='HP '+Math.round(+hp.dataset.base*(1+LV[cur][1])).toLocaleString();}
   row.innerHTML=LV.map(([n],i)=>`<button type="button" data-lv="${i}" ${i>top?'disabled':''} aria-pressed="${i===cur}" style="flex:1 0 auto;font-size:11px;padding:4px 6px;${i===cur?'border-color:#fb923c;color:#fed7aa;font-weight:800':''}">${i>top?'🔒 ':''}${n}</button>`).join('');
 };
 const addRow=(before,k)=>{
   if(dummy(k))return;
   const row=document.createElement('div');row.className='row dfRow';row.dataset.k=k;row.style.cssText='gap:3px;margin-top:8px;flex-wrap:wrap';
   row.onclick=ev=>{ev.stopPropagation();const b=ev.target.closest('button');if(!b||b.disabled)return;const s=load();s.pick[k]=+b.dataset.lv;save(s);document.querySelectorAll('.dfRow').forEach(fill);};
-  fill(row);before.parentNode.insertBefore(row,before);
+  before.parentNode.insertBefore(row,before);fill(row);
 };
 const scan=()=>{
   document.querySelectorAll('#app .boss-card').forEach(c=>{
