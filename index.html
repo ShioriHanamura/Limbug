@@ -41869,6 +41869,7 @@ function sendInvite(fc){
  set('กำลังส่ง…');
  const c=peer.connect(INV+fc,{reliable:true});let got=false;
  c.on('open',()=>send(c,{t:'invite',from:F.code(),room}));
+ c.on('error',()=>{if(!got){got=true;set('ติดต่อไม่ได้ ลองใหม่')}});
  c.on('data',m=>{got=true;set(m.t==='seen'?'ส่งแล้ว รอตอบ':m.t==='busy'?'เพื่อนไม่ว่าง':m.t==='no'?'ปฏิเสธ':'เข้าร่วม ✓');if(m.t!=='seen')c.close()});
  setTimeout(()=>{if(!got){set('ติดต่อไม่ได้ ลองใหม่');c.close()}},8000);
 }
@@ -41897,13 +41898,25 @@ async function listen(){
  if(!want)return;
  try{await lib()}catch(e){inboxCode='';return}
  if(inboxCode!==want||inbox)return;
- const p=inbox=new Peer(INV+want);
+ const p=inbox=new Peer(INV+want,peerCfg);
  p.on('connection',c=>c.on('data',m=>onInvite(c,m)));
  p.on('error',e=>{if(e.type==='unavailable-id'&&inbox===p){p.destroy();inbox=null;setTimeout(()=>{inboxCode=''},30000)}});
 }
 setInterval(listen,5000);
 
-function lib(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>no(new Error('โหลดระบบออนไลน์ไม่ได้ ตรวจอินเทอร์เน็ต'));document.head.appendChild(s)})}
+const peerCfg={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+let libP=null,joinTimer=0;
+function lib(){
+ if(window.Peer)return Promise.resolve();
+ if(!libP)libP=new Promise((ok,no)=>{
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+  s.onload=ok;
+  s.onerror=()=>{libP=null;s.remove();no(new Error('โหลดระบบออนไลน์ไม่ได้ ตรวจอินเทอร์เน็ต'))};
+  document.head.appendChild(s);
+ });
+ return libP;
+}
 const fail=t=>{leave();show(`<div>${esc(t)}</div><button data-mp="close">ปิด</button>`)};
 // มีคนออกตี้ = ยุบห้อง
 let disbanding=false;
@@ -41914,31 +41927,45 @@ function disband(k){
  delete conns[k];all({t:'no',why});
  setTimeout(()=>{disbanding=false;if(peer===p)fail(why)},300);
 }
-async function create(){
- show('กำลังสร้างตี้…');
+async function create(tries=0){
+ show('<div>กำลังสร้างตี้…</div><button data-mp="leave">ยกเลิก</button>');
  try{await lib()}catch(e){return fail(e.message)}
  host=true;myId='h';code=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
- peer=new Peer(PRE+code);
- peer.on('open',()=>{mem={h:{name:myName(),team:myTeam(),ready:true}};lobby()});
- peer.on('error',e=>{if(!mem.h)fail('สร้างตี้ไม่สำเร็จ: '+e.type)});
- peer.on('connection',c=>{
+ const p=peer=new Peer(PRE+code,peerCfg);
+ p.on('open',()=>{if(peer!==p)return;mem={h:{name:myName(),team:myTeam(),ready:true}};lobby()});
+ p.on('disconnected',()=>{if(peer===p&&!p.destroyed)p.reconnect()});
+ p.on('error',e=>{
+  if(peer!==p)return;
+  if(!mem.h&&e.type==='unavailable-id'&&tries<3){try{p.destroy()}catch(_){}peer=null;create(tries+1);return}
+  if(!mem.h)fail('สร้างตี้ไม่สำเร็จ: '+e.type);
+ });
+ p.on('connection',c=>{
   c.on('data',m=>fromGuest(c,m));
   c.on('close',()=>disband(c.peer));
+  c.on('error',()=>disband(c.peer));
  });
 }
 async function join(v){
- code=String(v||'').trim().toUpperCase();if(code.length!==6)return;
- show('กำลังเข้าร่วม…');
+ code=String(v||'').trim().toUpperCase();
+ if(code.length!==6){show('<div>กรุณากรอกรหัสตี้ให้ครบ 6 ตัว</div><button data-mp="menu">ตกลง</button>');return}
+ show('<div>กำลังเข้าร่วม…</div><button data-mp="leave">ยกเลิก</button>');
  try{await lib()}catch(e){return fail(e.message)}
- host=false;peer=new Peer();
- peer.on('error',e=>fail('เข้าตี้ไม่ได้: '+e.type));
- peer.on('open',id=>{myId=id;conn=peer.connect(PRE+code,{reliable:true});
-  conn.on('open',()=>send(conn,{t:'hi',name:myName(),team:myTeam()}));
-  conn.on('data',fromHost);
-  conn.on('close',()=>{if(conn)fail('หัวหน้าตี้ออกแล้ว')});
+ host=false;clearTimeout(joinTimer);
+ const p=peer=new Peer(undefined,peerCfg);
+ joinTimer=setTimeout(()=>{if(peer===p&&!Object.keys(mem).length)fail('เชื่อมต่อตี้ไม่สำเร็จ ตรวจรหัสตี้หรืออินเทอร์เน็ตแล้วลองใหม่')},12000);
+ p.on('disconnected',()=>{if(peer===p&&!p.destroyed)p.reconnect()});
+ p.on('error',e=>{if(peer===p)fail('เข้าตี้ไม่ได้: '+e.type)});
+ p.on('open',id=>{
+  if(peer!==p)return;
+  myId=id;const c=conn=p.connect(PRE+code,{reliable:true});
+  c.on('open',()=>{if(conn===c)send(c,{t:'hi',name:myName(),team:myTeam()})});
+  c.on('data',fromHost);
+  c.on('error',()=>{if(conn===c)fail('เชื่อมต่อหัวหน้าตี้ไม่สำเร็จ')});
+  c.on('close',()=>{if(conn===c)fail('หัวหน้าตี้ออกแล้ว')});
  });
 }
 function leave(){
+ clearTimeout(joinTimer);joinTimer=0;
  invOpen=false;invState={};
  const p=peer,wasGuest=!host&&inBattle,wasHost=host&&inBattle;
  if(!host)send(conn,{t:'bye'});
@@ -42048,7 +42075,7 @@ function tryTurn(){
 }
 function kitsOf(c){
  if(c.partners)return IDL.filter(i=>/Tweedle Twins/.test(i.n));
- const real=inv;try{return IDL.filter(i=>{inv={[i.k]:1};return c.isUnlocked&&c.isUnlocked()})}finally{inv=real}
+ const real=inv;try{return IDL.filter(i=>{inv={[i.k]:1};try{return !!(c.isUnlocked&&c.isUnlocked())}catch(e){return false}})}finally{inv=real}
 }
 function hook(){
  const _bonus=setBonus;
@@ -42098,13 +42125,13 @@ function hook(){
   bar.style.display='block';last={};push(true);
  };
  start=withParty(start);
- ['startForgottenStage','startFlatBrokeGamblerStage'].forEach(n=>{if(typeof window[n]==='function')window[n]=withParty(window[n])});
+ ['startForgottenStage','startFlatBrokeGamblerStage','startOutcastStage'].forEach(n=>{if(typeof window[n]==='function')window[n]=withParty(window[n])});
  };
  const _boss=rBossSelect;
  rBossSelect=function(){
   _boss.apply(this,arguments);
   if(inBattle&&host){inBattle=false;bar.style.display='none';all({t:'end'});Object.entries(mem).forEach(([k,m])=>m.ready=k==='h');all({t:'lobby',mem})}
-  if(!el('app').querySelector('[data-mp="menu"]'))el('app').insertAdjacentHTML('afterbegin',`<div class="pn row sp" style="margin-bottom:8px"><span>${peer?'ตี้ '+esc(code)+': เลือกด่านด้านล่าง':'เล่นด้วยกันสูงสุด 3 คน'}</span><button data-mp="${peer?'lobby':'menu'}">👥 ${peer?'ดูตี้':'Multiplayer'}</button></div>`);
+  if(!el('app').querySelector('[data-mp="menu"],[data-mp="lobby"]'))el('app').insertAdjacentHTML('afterbegin',`<div class="pn row sp" style="margin-bottom:8px"><span>${peer?'ตี้ '+esc(code)+': เลือกด่านด้านล่าง':'เล่นด้วยกันสูงสุด 3 คน'}</span><button data-mp="${peer?'lobby':'menu'}">👥 ${peer?'ดูตี้':'Multiplayer'}</button></div>`);
  };
 }
 let flat=[];
@@ -42130,10 +42157,10 @@ function applyView(){
 function fromHost(m){
  if(!conn)return;
  if(holding&&m.t==='view'){held.push(m);return}
- if(m.t==='no')fail(m.why);
+ if(m.t==='no'){clearTimeout(joinTimer);joinTimer=0;fail(m.why)}
  else if(m.t==='deny'){const d=document.createElement('div');d.textContent=m.why;bar.appendChild(d);setTimeout(()=>d.remove(),2500)}
  else if(m.t==='sfx'){if(window.coinSfx&&window.coinSfx.play&&(m.k==='coin'||m.k==='clash'))window.coinSfx.play(m.k,true)}
- else if(m.t==='lobby'){mem=m.mem;if(!inBattle)lobby()}
+ else if(m.t==='lobby'){clearTimeout(joinTimer);joinTimer=0;mem=m.mem;if(!inBattle)lobby()}
  else if(m.t==='view'){
   if(!inBattle){inBattle=true;G=null;hide();document.documentElement.classList.add('mp-guest');bar.style.display='block'}
   for(const id in m.d){if(!ROOTS.includes(id))continue;el(id).className=m.d[id][0];el(id).replaceChildren(clean(m.d[id][1]))}
