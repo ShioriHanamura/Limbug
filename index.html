@@ -45718,5 +45718,308 @@ bar.lastChild.onclick=()=>exit();
 window.SPECTATE={watch};
 })();
 </script>
+<style id="team-synergies-css">
+#tmSynBtn{grid-column:1 / -1;min-height:38px!important;font-size:12px!important;display:flex!important;align-items:center;justify-content:center;gap:6px;border-color:#d4a94f!important;background:linear-gradient(135deg,#2a1912,#181014)!important;color:#fde68a!important}
+#tmSynBtn.on{box-shadow:0 0 10px rgba(212,169,79,.45);border-color:#fde047!important}
+#tmSynBtn .syn-cnt{font-size:10px;padding:1px 6px;border-radius:999px;background:#ffffff18;color:#f8fafc;font-weight:700}
+#synOv{position:fixed;inset:0;z-index:100010;display:none;align-items:center;justify-content:center;padding:14px;background:#000c}
+#synOv.s{display:flex}
+#synBox{width:min(460px,100%);max-height:88vh;overflow:auto;background:#161012;border:2px solid #d4a94f;border-radius:12px;padding:12px;color:#f5e6c4;display:grid;gap:10px}
+.syn-card{border:1px solid #574133;border-radius:10px;padding:10px;background:#211618}
+.syn-card.active{border-color:#facc15;background:linear-gradient(160deg,#2c1a16,#1b1214);box-shadow:0 0 12px rgba(250,204,21,.22)}
+.syn-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.syn-badge{font-size:10.5px;padding:2px 8px;border-radius:999px;font-weight:700;background:#3f2a2a;color:#fca5a5}
+.syn-card.active .syn-badge{background:#14532d;color:#86efac}
+.syn-list{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.syn-m{font-size:10.5px;padding:2px 7px;border-radius:6px;border:1px solid #443336;color:#9ca3af;background:#120d0e}
+.syn-m.on{border-color:#4ade80;color:#bbf7d0;background:#14532d66}
+.syn-fx{font-size:11px;line-height:1.45;color:#e5e7eb;padding-left:14px;margin:4px 0 0}
+.syn-fx li{margin:2px 0}
+</style>
+<script id="team-synergies-js">
+(()=>{
+const SYN_DEFS=[
+ {
+  id:'lamanchaland',
+  name:'La Manchaland',
+  icon:'🩸',
+  need:6,
+  roles:[
+   {label:'Yi Sang / Master',match:(id,n)=>n==='The Master of La Manchaland : Yi Sang'||n==='The Master of La Manchaland'||id==='master_lamanchaland_dq'},
+   {label:'Manager: Don Quixote',match:(id,n)=>n==='The Manager of La Manchaland Don Quixote'},
+   {label:'Princess: Rodion',match:(id,n)=>n==='The Princess of La Manchaland Rodion'},
+   {label:'Priest: Gregor',match:(id,n)=>n==='The Priest of La Manchaland Gregor'},
+   {label:'Prince: Meursault',match:(id,n)=>n==='The Prince of La Manchaland Meursault'},
+   {label:'Barber: Outis',match:(id,n)=>n==='The Barber of La Manchaland Outis'}
+  ],
+  fx:[
+   'ค่าเหรียญ (Coin Power) +1',
+   'พลังโจมตี (Damage) +15%',
+   'ฮีลเลือด 15% ของดาเมจที่สร้างเมื่อศัตรูติด Bleed',
+   'เมื่อกิน Bloodfeast สร้างดาเมจ +1% ต่อ 10 หน่วย (สูงสุด +50% นับแยกตามตัวละคร)'
+  ]
+ },
+ {
+  id:'thumb',
+  name:'The Thumb',
+  icon:'🔫',
+  need:3,
+  roles:[
+   {label:'Capo IIII: Meursault',match:(id,n)=>n==='The Thumb East Capo IIII Meursault'},
+   {label:'Nursefather: Rodion',match:(id,n)=>n==='The House of Spiders: The Thumb Nursefather Rodion'},
+   {label:'Apprentice: Heathcliff',match:(id,n)=>n==='The House of Spiders: The Thumb Apprentice Heathcliff'}
+  ],
+  fx:[
+   'ค่าเหรียญ (Coin Power) +1',
+   'ค่าดวล (Clash Power) +1',
+   'ลบหลอดสตั้นหลอดแรก (Stagger Threshold แรก)',
+   'สร้างดาเมจ +1% ต่อ (Tremor + Burn) = 5 บนศัตรู (สูงสุด +50%)',
+   'เมื่อเหลือคนในกลุ่มนี้ยืนหยัดอยู่คนเดียวบนสนาม: ค่าเหรียญ +1 เพิ่มอีก (รวม +2)'
+  ]
+ }
+];
+
+const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const unitName=u=>String((u&&u.idn&&u.idn.n)||(u&&u.name)||'');
+const matchRole=(def,id,n)=>def.roles.findIndex(r=>r.match(id,n));
+const isInDef=(def,u)=>!!(u&&matchRole(def,u.id,unitName(u))>=0);
+
+const getSetupMembers=()=>{
+ const out=[];
+ if(typeof sel==='undefined'||!Array.isArray(sel))return out;
+ sel.forEach(id=>{
+  const eqId=(typeof eq!=='undefined'&&eq)?eq[id]:undefined;
+  const idn=(typeof IDN!=='undefined'&&IDN&&eqId)?IDN[eqId]:null;
+  const sp=(window.SPECIAL_CHARS||[]).find(c=>c.id===id);
+  const n=(idn&&idn.n)||(sp&&sp.name)||'';
+  out.push({id,n});
+ });
+ return out;
+};
+
+const getBattleMembers=()=>{
+ if(typeof G==='undefined'||!G)return [];
+ return [...(G.f||[]),...(G.b||[])].filter(Boolean);
+};
+
+const evalSetup=(def)=>{
+ const mem=getSetupMembers();
+ const hit=def.roles.map(r=>mem.some(m=>r.match(m.id,m.n)));
+ const cnt=hit.filter(Boolean).length;
+ return {hit,cnt,active:cnt>=def.need};
+};
+
+const evalBattle=(def)=>{
+ const mem=getBattleMembers();
+ const hit=def.roles.map(r=>mem.some(m=>r.match(m.id,unitName(m))));
+ const cnt=hit.filter(Boolean).length;
+ return {hit,cnt,active:cnt>=def.need};
+};
+
+const isDefActiveInBattle=id=>{
+ const d=SYN_DEFS.find(x=>x.id===id);
+ return !!(d&&evalBattle(d).active);
+};
+
+const isLmActive=()=>isDefActiveInBattle('lamanchaland');
+const isThumbActive=()=>isDefActiveInBattle('thumb');
+const lmDef=SYN_DEFS[0],thDef=SYN_DEFS[1];
+const isLmUnit=u=>isInDef(lmDef,u);
+const isThumbUnit=u=>isInDef(thDef,u);
+
+// Apply Thumb 1st stagger removal once per battle
+const applyThumbStagger=()=>{
+ if(!isThumbActive()||typeof G==='undefined'||!G||!Array.isArray(G.f))return;
+ G.f.forEach(u=>{
+  if(!u||!isThumbUnit(u)||u._synThumbSgd)return;
+  u.sgd=u.sgd||[0,0];
+  u.sgd[0]=1;
+  u._synThumbSgd=1;
+  if(typeof log==='function')log(`🔫 <b>${u.name}</b> [Synergy: The Thumb] ลบหลอดสตั้นหลอดแรก!`,'#fde68a');
+ });
+};
+
+// Track current attacker during atk() so hurt() can apply La Manchaland 15% bleed leech
+let _synAttacker=null;
+if(typeof atk==='function'){
+ const _oAtk=atk;
+ atk=async function(u){
+  const prev=_synAttacker;_synAttacker=u;
+  try{return await _oAtk.apply(this,arguments)}
+  finally{_synAttacker=prev}
+ };
+}
+
+// Hook hsCp (Coin Power)
+if(typeof hsCp==='function'){
+ const _oCp=hsCp;
+ hsCp=function(u,k){
+  let v=Number(_oCp.apply(this,arguments))||0;
+  try{
+   if(typeof G!=='undefined'&&G&&u&&u!==G.e){
+    if(isLmActive()&&isLmUnit(u))v+=1;
+    if(isThumbActive()&&isThumbUnit(u)){
+     v+=1;
+     const aliveThumb=(G.f||[]).filter(x=>x&&x.hp>0&&isThumbUnit(x)).length;
+     if(aliveThumb===1)v+=1;
+    }
+   }
+  }catch(_){}
+  return v;
+ };
+}
+
+// Hook hsClash (Clash Power)
+if(typeof hsClash==='function'){
+ const _oCl=hsClash;
+ hsClash=function(u,k){
+  let v=Number(_oCl.apply(this,arguments))||0;
+  try{
+   if(typeof G!=='undefined'&&G&&u&&u!==G.e&&isThumbActive()&&isThumbUnit(u))v+=1;
+  }catch(_){}
+  return v;
+ };
+}
+
+// Hook abMult (Damage %)
+if(typeof abMult==='function'){
+ const _oMult=abMult;
+ abMult=function(u){
+  let m=Number(_oMult.apply(this,arguments))||0;
+  try{
+   if(typeof G!=='undefined'&&G&&u&&u!==G.e){
+    if(isLmActive()&&isLmUnit(u)){
+     m+=0.15;
+     const bfBonus=Math.min(0.50,Math.floor((u.bfUsed||0)/10)*0.01);
+     m+=bfBonus;
+    }
+    if(isThumbActive()&&isThumbUnit(u)&&G.e&&typeof P==='function'){
+     const tb=(P(G.e,'tremor')||0)+(P(G.e,'burn')||0);
+     m+=Math.min(0.50,Math.floor(tb/5)*0.01);
+    }
+   }
+  }catch(_){}
+  return m;
+ };
+}
+
+// Hook hurt (La Manchaland 15% heal of damage dealt vs Bleed enemy)
+if(typeof hurt==='function'){
+ const _oHurt=hurt;
+ hurt=function(t,raw,mult){
+  const d=_oHurt.apply(this,arguments);
+  try{
+   const a=_synAttacker;
+   if(typeof G!=='undefined'&&G&&t===G.e&&d>0&&a&&a!==G.e&&a.hp>0&&isLmActive()&&isLmUnit(a)&&typeof P==='function'&&P(G.e,'bleed')>0){
+    const hl=Math.round(d*0.15);
+    if(hl>0)a.hp=Math.min(a.max,a.hp+hl);
+   }
+  }catch(_){}
+  return d;
+ };
+}
+
+// Hook rBattle (ensure Thumb stagger removal + show compact synergy badges on matching cards)
+if(typeof rBattle==='function'){
+ const _oRB=rBattle;
+ rBattle=function(){
+  applyThumbStagger();
+  const r=_oRB.apply(this,arguments);
+  try{
+   if(typeof G!=='undefined'&&G&&Array.isArray(G.f)){
+    const lmOn=isLmActive(),thOn=isThumbActive();
+    if(lmOn||thOn){
+     G.f.forEach((u,i)=>{
+      const card=document.getElementById('c'+i);if(!card)return;
+      const tags=[];
+      if(lmOn&&isLmUnit(u)){
+       const bfPct=Math.min(50,Math.floor((u.bfUsed||0)/10));
+       tags.push(`<span style="font-size:9.5px;padding:1px 5px;border-radius:5px;border:1px solid #f43f5e;background:#4c0519cc;color:#fecdd3">🩸 LM${bfPct>0?' +'+bfPct+'%':''}</span>`);
+      }
+      if(thOn&&isThumbUnit(u)){
+       const solo=(G.f||[]).filter(x=>x&&x.hp>0&&isThumbUnit(x)).length===1;
+       tags.push(`<span style="font-size:9.5px;padding:1px 5px;border-radius:5px;border:1px solid #f59e0b;background:#451a03cc;color:#fde68a">🔫 Thumb${solo?' (Solo +1)':''}</span>`);
+      }
+      if(tags.length){
+       const wrap=document.createElement('div');
+       wrap.style.cssText='display:flex;flex-wrap:wrap;gap:3px;margin-top:3px';
+       wrap.innerHTML=tags.join('');
+       const bar=card.querySelector('.bar');
+       if(bar)bar.after(wrap);else card.prepend(wrap);
+      }
+     });
+    }
+   }
+  }catch(_){}
+  return r;
+ };
+}
+
+// Modal UI for Synergies
+let synOv=null;
+function ensureSynModal(){
+ if(synOv)return synOv;
+ synOv=document.createElement('div');
+ synOv.id='synOv';
+ synOv.innerHTML='<div id="synBox"></div>';
+ synOv.addEventListener('click',e=>{
+  if(e.target===synOv||e.target.closest('[data-syn-close]'))synOv.classList.remove('s');
+ });
+ document.body.appendChild(synOv);
+ return synOv;
+}
+function openSynModal(){
+ const ov=ensureSynModal();
+ const box=ov.querySelector('#synBox');
+ const cards=SYN_DEFS.map(def=>{
+  const st=evalSetup(def);
+  const members=def.roles.map((r,idx)=>`<span class="syn-m ${st.hit[idx]?'on':''}">${st.hit[idx]?'✔ ':''}${escH(r.label)}</span>`).join('');
+  const fx=def.fx.map(x=>`<li>${escH(x)}</li>`).join('');
+  return `<div class="syn-card ${st.active?'active':''}">
+   <div class="syn-hd">
+    <b style="font-size:14px;color:${st.active?'#fde047':'#f5e6c4'}">${def.icon} ${escH(def.name)}</b>
+    <span class="syn-badge">${st.cnt}/${def.need} • ${st.active?'ทำงานแล้ว ✓':'ยังไม่ครบ'}</span>
+   </div>
+   <div class="syn-list">${members}</div>
+   <div style="font-size:10.5px;color:#d4a94f;font-weight:700;margin-top:4px">บัฟ (เฉพาะตัวที่เข้าเงื่อนไข):</div>
+   <ul class="syn-fx">${fx}</ul>
+  </div>`;
+ }).join('');
+ box.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0;color:#fde68a">🔗 Team Synergies</h3><button type="button" data-syn-close="1" style="padding:4px 10px;border:1px solid #d4a94f;border-radius:6px;background:#261b1d;color:#f5e6c4">ปิด</button></div><div class="sm" style="opacity:.85">ทำงานอัตโนมัติเมื่อใส่ตัวละครครบตามจำนวนที่กำหนดในทีม และมอบบัฟให้เฉพาะตัวละครที่ตรงเงื่อนไขเท่านั้น</div>${cards}`;
+ ov.classList.add('s');
+}
+window.openSynergiesModal=openSynModal;
+
+// Inject Synergies button below OC button in #tmBtns
+function injectSynBtn(){
+ const btns=document.getElementById('tmBtns');
+ if(!btns)return;
+ const actCount=SYN_DEFS.filter(d=>evalSetup(d).active).length;
+ let b=document.getElementById('tmSynBtn');
+ if(!b){
+  b=document.createElement('button');
+  b.type='button';
+  b.id='tmSynBtn';
+  b.className='fr';
+  b.dataset.synOpen='1';
+  b.addEventListener('click',e=>{e.stopPropagation();openSynModal()});
+  btns.appendChild(b);
+ }
+ b.classList.toggle('on',actCount>0);
+ const html=`🔗 <small style="display:inline;font-size:11.5px;font-weight:700">Synergies</small><span class="syn-cnt">${actCount}/${SYN_DEFS.length}</span>`;
+ if(b.dataset.synHtml!==html){b.dataset.synHtml=html;b.innerHTML=html;}
+}
+const homeEl=document.getElementById('home');
+if(homeEl){
+ new MutationObserver(()=>injectSynBtn()).observe(homeEl,{childList:true,subtree:true});
+}
+if(typeof rSetup==='function'){
+ const _oRS=rSetup;
+ rSetup=function(){const r=_oRS.apply(this,arguments);setTimeout(injectSynBtn,0);return r};
+}
+setTimeout(injectSynBtn,100);
+window.TEAM_SYNERGIES={DEFS:SYN_DEFS,evalSetup,evalBattle,open:openSynModal};
+})();
+</script>
 </body>
 </html>
