@@ -1427,10 +1427,10 @@ F.forEach(u=>{u.sh=0;u.g=u.c=u.ev=u.evb=0;u.fresh=0;if(window.RELIC_API&&u.id&&u
 try{
 const live=F.filter(u=>u.hp>0&&!u._isIca).sort((a,b)=>b.spd-a.spd);
 if(!live.length){end(0);return}
-live.forEach(u=>{u.bp=0;if(!u.stag&&!u.overwatch&&u.sel===u.def.type)useDefense(u)});
-abTurnStart();live.forEach(u=>{if(!u.stag&&!u.overwatch)hsStart(u)});
-G.b.forEach(o=>{if(is(o,FI))o.ready=Math.min(3,(o.ready||0)+1)});for(const u of live){if(u.launch&&!u.stag&&!u.overwatch&&E.hp>0){u.launch=0;await atk(u,FL,FL.coins,E.stag);u.ready=0}}
-for(const u of live){if(!u.overwatch&&u.free!=null&&u.free!==false&&!u.stag&&E.hp>0){const k=u.sk[u.free];u.free=null;await atk(u,k,k.coins,E.stag)}}
+live.forEach(u=>{u.bp=0;if(!u.stag&&!u._panic&&!u.overwatch&&u.sel===u.def.type)useDefense(u)});
+abTurnStart();live.forEach(u=>{if(!u.stag&&!u._panic&&!u.overwatch)hsStart(u)});
+G.b.forEach(o=>{if(is(o,FI))o.ready=Math.min(3,(o.ready||0)+1)});for(const u of live){if(u.launch&&!u.stag&&!u._panic&&!u.overwatch&&E.hp>0){u.launch=0;await atk(u,FL,FL.coins,E.stag);u.ready=0}}
+for(const u of live){if(!u.overwatch&&u.free!=null&&u.free!==false&&!u.stag&&!u._panic&&E.hp>0){const k=u.sk[u.free];u.free=null;await atk(u,k,k.coins,E.stag)}}
 G.pv=evalP();
 G.pv.c.forEach(u=>{give(u,PA[u.id][0][4]);log(`🛡️ <b>${u.name}</b> Passive: ${PA[u.id][0][0]}`,'#6ee7b7')});
 F.forEach(u=>{if(u.idn&&u.hp>0)give(u,u.idn.t)});G.pv.s.forEach(b=>{const p=paOf(b)[1][4];F.forEach(u=>give(u,p));log(`💠 สำรอง <b>${b.name}</b> Support: ${paOf(b)[1][0]}`,'#7dd3fc')});
@@ -1438,7 +1438,7 @@ rBattle();
 const slots=[...E.it];
 for(const u of live){
 if(E.hp<=0||G.phaseBreak)break;if(u.hp<=0||u.overwatch)continue;
-await soloUntil(slots,u.spd);if(u.hp<=0||u.overwatch||E.hp<=0||G.phaseBreak||u.stag)continue;
+await soloUntil(slots,u.spd);if(u.hp<=0||u.overwatch||E.hp<=0||G.phaseBreak||u.stag||u._panic)continue;
 if(['guard','counter','evade'].includes(u.sel)){
 u.used=null;
 {const si=(!(E.stag||E._grVuln>0)&&u.tg!=null&&slots[u.tg])?u.tg:-1;if(si>=0){const s=slots[si];slots[si]=null;if(u.def.cl&&u.sel===u.def.type){u.c=0;u.g=0;u.ev=0;u.evb=0;await clash(u,hsDef(u),s);u.c=0;u.g=0;u.ev=0;u.evb=0;u.sel=0;await hlKeen(u)}else await eatk(u,s)}}await bonusActs(u,slots);chk();rBattle();await sleep(180);continue;
@@ -46227,6 +46227,33 @@ const card=()=>{
   bs.forEach(b=>b.onclick=()=>{pick=+b.dataset.l;paint();paintRw();});paint();paintRw();
 };
 new MutationObserver(card).observe($('app'),{childList:true,subtree:true});card();
+})();
+</script>
+
+<script id="sinner-panic">
+// SP -45 → เทิร์นหน้าติด Panic (action ไม่ได้) → จบเทิร์นนั้น SP กลับเป็น 0
+(()=>{
+const field=()=>(typeof G!=='undefined'&&G&&G.f||[]).filter(Boolean);
+const _atk=atk;atk=async function(u){if(u&&u._panic)return;return _atk.apply(this,arguments);};
+// โดนท่าบอสตอน Panic = โดนตีฟรี
+const _cl=clash;clash=async function(u,sk,es){if(u&&u._panic){if(es)await eatk(u,es,es.coins);return;}return _cl.apply(this,arguments);};
+const _rb=rBattle;rBattle=function(){
+  field().forEach(u=>{if(!u._panic&&u.hp>0&&u.sp<=-45)u._hit45=1;});
+  const r=_rb.apply(this,arguments),list=field().filter(u=>u._panic&&u.hp>0);
+  $('panicHud')?.remove();
+  if(list.length)$('app').insertAdjacentHTML('afterbegin',`<div id="panicHud" class="pn sm" style="text-align:center;border-color:#c084fc">😱 <b>Panic</b>: ${list.map(u=>u.name).join(', ')} — เทิร์นนี้ action ไม่ได้</div>`);
+  return r;
+};
+const _turn=turn;turn=async function(){
+  const g=G;if(!g||g.busy)return _turn.apply(this,arguments);
+  const n=g.turn,locked=field().filter(u=>u._panic);
+  const r=await _turn.apply(this,arguments);
+  if(G!==g||g.turn===n)return r;
+  locked.forEach(u=>{u._panic=0;u._hit45=0;u.sp=0;if(u.hp>0)log(`😌 <b>${u.name}</b> หาย Panic • SP กลับเป็น 0`,'#7dd3fc');});
+  field().forEach(u=>{if(u.hp>0&&!locked.includes(u)&&(u._hit45||u.sp<=-45)){u._panic=1;u._hit45=0;u.sp=-45;log(`😱 <b>${u.name}</b> <b>PANIC!</b> เทิร์นนี้ action ไม่ได้`,'#c084fc');}});
+  rBattle();
+  return r;
+};
 })();
 </script>
 </body>
