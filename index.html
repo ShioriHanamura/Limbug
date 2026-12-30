@@ -553,10 +553,10 @@ function abWin(u){const w=u.ab&&u.ab.win;if(!w)return;if(w.sp)u.sp=Math.min(45,u
 function abRevive(u){if(!u||u===(G&&G.e))return;
 if(u.hp<=0){
 if(u.idn&&u.idn.n===HL){if(!u.tb){u.tb=u.tbT=1;log(`🩸 <b>${u.name}</b> ฝืนไว้ด้วย Tarnished Blood (รอด 1 HP ถึงเทิร์นหน้า)`,'#fca5a5')}if(u.tbT)u.hp=1}
-if(u.hp<=0&&typeof BF_GRE!=='undefined'&&u.idn&&u.idn.n===BF_GRE){if(!u.revived){u.revived=1;u.greSurviveT=G?G.turn:1;u.hp=1;if(typeof spNote==='function')spNote(u,'Self-destructive Dedication: รอดด้วย HP 1 ถึงเทิร์นหน้า!');else log(`🩸 <b>${u.name}</b> Self-destructive Dedication: รอดด้วย HP 1 ถึงเทิร์นหน้า!`,'#fca5a5')}else if(u.greSurviveT===G?.turn){u.hp=1}}
+if(u.hp<=0&&typeof BF_GRE!=='undefined'&&u.idn&&u.idn.n===BF_GRE){if(!u.revived){u.revived=1;u.greSurviveT=null;u.hp=1;if(typeof spNote==='function')spNote(u,'Self-destructive Dedication: กันตาย! เหลือ 1 HP (1 ครั้ง/การต่อสู้)');else log(`🩸 <b>${u.name}</b> Self-destructive Dedication: กันตาย! เหลือ 1 HP (1 ครั้ง/การต่อสู้)`,'#fca5a5')}}
 const a=u.ab;if(u.hp<=0&&a&&a.revive&&!u.revived){u.revived=1;u.hp=Math.max(1,Math.round(u.max*a.revive));log(`🌀 <b>${u.name}</b> ${a.n}! ฟื้นด้วย HP ${u.hp}`,'#d8b4fe')}
 if(u.hp<=0&&typeof MN!=='undefined'&&u.idn&&u.idn.n===MN){if(!u.saved){u.saved=1;u.saveT=1;log(`🩸 <b>${u.name}</b> Swordplay of the Homeland: กันตาย! เหลือ 1 HP ถึงเทิร์นหน้า (1 ครั้ง/ด่าน)`,'#fca5a5')}if(u.saveT)u.hp=1}
-if(u.hp<=0&&(u.tbT||u.saveT||(G&&u.ueSurvive===G.turn)||(G&&u.greSurviveT===G.turn)))u.hp=1;
+if(u.hp<=0&&(u.tbT||u.saveT||(G&&u.ueSurvive===G.turn)))u.hp=1;
 }}
 function abHurt(t){const a=t.ab;abRevive(t);
 if(a&&a.heal&&!t.healed&&t.hp>0&&t.hp<=t.max*a.heal.th){t.healed=1;const h=Math.round(t.max*a.heal.pct);t.hp=Math.min(t.max,t.hp+h);log(`🌀 <b>${t.name}</b> ${a.n}: ฟื้น ${h} HP`,'#d8b4fe')}
@@ -18530,14 +18530,15 @@ const justTriggered =
 (!prevSaveT && u.saveT) ||
 (!prevGreT && u.greSurviveT) ||
 (!prevUeT && u.ueSurvive);
-if (justTriggered) {
+const _isGreDP = (typeof BF_GRE !== 'undefined' && u.idn && u.idn.n === BF_GRE);
+if (justTriggered && !_isGreDP) {
 u._dpGraceTurn = tNow;
 u._dpKeepNextTurn = tNow + 1;
 u.stag = 0;
 u.sgNext = 0;
 if (u.hp < 1) u.hp = 1;
 }
-if (u.hp <= 0 && (u.tbT || u.saveT || (G && u.ueSurvive === tNow) || (G && u.greSurviveT === tNow))) {
+if (u.hp <= 0 && (u.tbT || u.saveT || (G && u.ueSurvive === tNow))) {
 u.hp = 1;
 u.stag = 0;
 }
@@ -18549,7 +18550,7 @@ if (!G || !Array.isArray(G.f)) return _origTurnDP.apply(this, arguments);
 const tBefore = G.turn;
 G.f.forEach(u => {
 if (!u) return;
-if (u.tbT || u.saveT || u.greSurviveT === tBefore || u.ueSurvive === tBefore) {
+if (u.tbT || u.saveT || u.ueSurvive === tBefore) {
 u._dpKeepNextTurn = tBefore + 1;
 }
 if (isLRI(u)) {
@@ -45776,6 +45777,26 @@ const SYN_DEFS=[
    'สร้างดาเมจ +1% ต่อ (Tremor + Burn) = 5 บนศัตรู (สูงสุด +50%)',
    'เมื่อเหลือคนในกลุ่มนี้ยืนหยัดอยู่คนเดียวบนสนาม: ค่าเหรียญ +1 เพิ่มอีก (รวม +2)'
   ]
+ },
+ {
+  id:'middle',
+  name:'The Middle',
+  icon:'⛓️',
+  need:6,
+  roles:[
+   {label:'Little Sister: Don Quixote',match:(id,n)=>n==='The Middle Little Sister Don Quixote'},
+   {label:'Little Brother: Meursault',match:(id,n)=>n==='The Middle Little Brother Meursault'},
+   {label:'Big Brother: Heathcliff',match:(id,n)=>n==='The Middle Big Brother Heathcliff'},
+   {label:'Little Brother: Sinclair',match:(id,n)=>n==='The Middle Little Brother Sinclair'},
+   {label:'Apprentice: Ishmael',match:(id,n)=>n==='The House of Spiders: The Middle Apprentice Ishmael'},
+   {label:'Nursefather: Outis',match:(id,n)=>n==='The House of Spiders: The Middle Nursefather Outis'}
+  ],
+  fx:[
+   'ดาเมจที่ได้รับลดลง 25%',
+   'ดาเมจจากการ Counter +25%',
+   'เมื่อ Chain สกิลสีเดียวกันครบ 6 สี ได้รับโล่ 15% ของ Max HP ตอนเริ่มการดวล',
+   'เมื่อมีเพื่อนโดนตี ตัวละคร The Middle ที่อยู่ตำแหน่งแรกสุดจะสวนกลับด้วยสกิล 3 หลังจบสกิลศัตรู (1 ครั้ง/เทิร์น)'
+  ]
  }
 ];
 
@@ -45823,9 +45844,31 @@ const isDefActiveInBattle=id=>{
 
 const isLmActive=()=>isDefActiveInBattle('lamanchaland');
 const isThumbActive=()=>isDefActiveInBattle('thumb');
-const lmDef=SYN_DEFS[0],thDef=SYN_DEFS[1];
+const lmDef=SYN_DEFS[0],thDef=SYN_DEFS[1],midDef=SYN_DEFS[2];
 const isLmUnit=u=>isInDef(lmDef,u);
 const isThumbUnit=u=>isInDef(thDef,u);
+const isMidActive=()=>isDefActiveInBattle('middle');
+const isMidUnit=u=>isInDef(midDef,u);
+const countSinChain=()=>{
+ const cnt={};
+ if(typeof G==='undefined'||!G||!Array.isArray(G.f))return cnt;
+ const addSin=s=>{if(s)cnt[s]=(cnt[s]||0)+1};
+ G.f.forEach(u=>{
+  if(!u||u.hp<=0||u.overwatch)return;
+  if(u.sel==='ego'&&u.ego)addSin(u.ego.sin);
+  else if(['guard','counter','evade'].includes(u.sel)&&u.def)addSin(u.def.sin);
+  else if(u.tray&&u.sk){const sk=u.sk[u.tray[u.sel===1?1:0]];if(sk)addSin(sk.sin)}
+  if(u.bonus>0&&Array.isArray(u.xtray)&&Array.isArray(u.xsel)){
+   for(let j=0;j<u.bonus;j++){
+    const xs=u.xsel[j]!=null?u.xsel[j]:0;
+    if(['guard','counter','evade'].includes(xs)&&u.def)addSin(u.def.sin);
+    else if(u.xtray[j]&&u.sk){const sk=u.sk[u.xtray[j][xs===1?1:0]];if(sk)addSin(sk.sin)}
+   }
+  }
+ });
+ return cnt;
+};
+const maxSinChain=()=>{const vals=Object.values(countSinChain());return vals.length?Math.max(...vals):0};
 
 // Apply Thumb 1st stagger removal once per battle
 const applyThumbStagger=()=>{
@@ -45840,13 +45883,13 @@ const applyThumbStagger=()=>{
 };
 
 // Track current attacker during atk() so hurt() can apply La Manchaland 15% bleed leech
-let _synAttacker=null;
+let _synAttacker=null,_synAttSk=null,_synInRetaliate=false;
 if(typeof atk==='function'){
  const _oAtk=atk;
- atk=async function(u){
-  const prev=_synAttacker;_synAttacker=u;
+ atk=async function(u,sk){
+  const prev=_synAttacker,prevSk=_synAttSk;_synAttacker=u;_synAttSk=sk||null;
   try{return await _oAtk.apply(this,arguments)}
-  finally{_synAttacker=prev}
+  finally{_synAttacker=prev;_synAttSk=prevSk}
  };
 }
 
@@ -45897,6 +45940,9 @@ if(typeof abMult==='function'){
      const tb=(P(G.e,'tremor')||0)+(P(G.e,'burn')||0);
      m+=Math.min(0.50,Math.floor(tb/5)*0.01);
     }
+    if(isMidActive()&&isMidUnit(u)&&(u._synCtrAct||(_synAttSk&&_synAttSk.ctr))){
+     m+=0.25;
+    }
    }
   }catch(_){}
   return m;
@@ -45907,7 +45953,13 @@ if(typeof abMult==='function'){
 if(typeof hurt==='function'){
  const _oHurt=hurt;
  hurt=function(t,raw,mult){
-  const d=_oHurt.apply(this,arguments);
+  let effRaw=raw;
+  try{
+   if(typeof G!=='undefined'&&G&&t&&t!==G.e&&isMidActive()&&isMidUnit(t)&&effRaw>0){
+    effRaw=effRaw*0.75;
+   }
+  }catch(_){}
+  const d=_oHurt.call(this,t,effRaw,mult);
   try{
    const a=_synAttacker;
    if(typeof G!=='undefined'&&G&&t===G.e&&d>0&&a&&a!==G.e&&a.hp>0&&isLmActive()&&isLmUnit(a)&&typeof P==='function'&&P(G.e,'bleed')>0){
@@ -45919,6 +45971,67 @@ if(typeof hurt==='function'){
  };
 }
 
+// Hook clash (The Middle: 6 same-color sin chain => 15% Max HP Shield at Clash Start)
+if(typeof clash==='function'){
+ const _oClash=clash;
+ clash=async function(u,sk,es){
+  try{
+   if(typeof G!=='undefined'&&G&&u&&u!==G.e&&u.hp>0&&isMidActive()&&isMidUnit(u)){
+    const mc=maxSinChain();
+    if(mc>=6){
+     const sh=Math.round((u.max||0)*0.15);
+     if(sh>0){
+      u.sh=(u.sh||0)+sh;
+      if(typeof log==='function')log(`⛓️ <b>${u.name}</b> [The Middle] Chain สีเดียวกัน ${mc} สี → รับโล่ <b>+${sh}</b> (15% Max HP)!`,'#c084fc');
+     }
+    }
+   }
+  }catch(_){}
+  const wasCtr=!!(sk&&sk.ctr);
+  if(wasCtr&&u)u._synCtrAct=1;
+  try{return await _oClash.apply(this,arguments)}
+  finally{if(wasCtr&&u)u._synCtrAct=0}
+ };
+}
+
+// Hook eatk (The Middle: normal counter DMG +25%, ally hit => 1st alive Middle unit retaliates with S3 1/turn)
+if(typeof eatk==='function'){
+ const _oEatk=eatk;
+ eatk=async function(t,es,coins){
+  const hadCtr=!!(t&&t.c);
+  const hp0=t?(t.hp||0):0;
+  const eHp0=(typeof G!=='undefined'&&G&&G.e)?(G.e.hp||0):0;
+  const r=await _oEatk.apply(this,arguments);
+  try{
+   if(typeof G!=='undefined'&&G&&G.e&&isMidActive()){
+    // Normal counter +25% bonus
+    if(hadCtr&&isMidUnit(t)&&eHp0>0&&G.e.hp<eHp0&&G.e.hp>0){
+     const extra=Math.round((eHp0-G.e.hp)*0.25);
+     if(extra>0)G.e.hp=Math.max(0,G.e.hp-extra);
+    }
+    // Ally hit => first-positioned alive Middle unit retaliates with Skill 3 (1/turn)
+    if(!_synInRetaliate&&t&&t!==G.e&&t.hp<hp0&&G.e.hp>0&&G._synMidRetTurn!==G.turn){
+     const ret=(G.f||[]).find(u=>u&&u.hp>0&&!u.overwatch&&!u.stag&&isMidUnit(u));
+     if(ret&&ret.sk&&ret.sk[2]&&typeof atk==='function'){
+      G._synMidRetTurn=G.turn;
+      _synInRetaliate=true;
+      ret._synCtrAct=1;
+      try{
+       if(typeof log==='function')log(`⛓️ <b>${ret.name}</b> [The Middle] สวนกลับแทนเพื่อนด้วย <b>${ret.sk[2].name}</b> (1/เทิร์น)!`,'#c084fc');
+       await atk(ret,ret.sk[2],ret.sk[2].coins||1,!!G.e.stag);
+      }finally{
+       ret._synCtrAct=0;
+       _synInRetaliate=false;
+      }
+      if(typeof rBattle==='function')rBattle();
+     }
+    }
+   }
+  }catch(_){}
+  return r;
+ };
+}
+
 // Hook rBattle (ensure Thumb stagger removal + show compact synergy badges on matching cards)
 if(typeof rBattle==='function'){
  const _oRB=rBattle;
@@ -45927,8 +46040,8 @@ if(typeof rBattle==='function'){
   const r=_oRB.apply(this,arguments);
   try{
    if(typeof G!=='undefined'&&G&&Array.isArray(G.f)){
-    const lmOn=isLmActive(),thOn=isThumbActive();
-    if(lmOn||thOn){
+    const lmOn=isLmActive(),thOn=isThumbActive(),midOn=isMidActive();
+    if(lmOn||thOn||midOn){
      G.f.forEach((u,i)=>{
       const card=document.getElementById('c'+i);if(!card)return;
       const tags=[];
@@ -45939,6 +46052,10 @@ if(typeof rBattle==='function'){
       if(thOn&&isThumbUnit(u)){
        const solo=(G.f||[]).filter(x=>x&&x.hp>0&&isThumbUnit(x)).length===1;
        tags.push(`<span style="font-size:9.5px;padding:1px 5px;border-radius:5px;border:1px solid #f59e0b;background:#451a03cc;color:#fde68a">🔫 Thumb${solo?' (Solo +1)':''}</span>`);
+      }
+      if(midOn&&isMidUnit(u)){
+       const used=G._synMidRetTurn===G.turn;
+       tags.push(`<span style="font-size:9.5px;padding:1px 5px;border-radius:5px;border:1px solid #a855f7;background:#3b0764cc;color:#e9d5ff">⛓️ Middle${used?' (Ret✓)':''}</span>`);
       }
       if(tags.length){
        const wrap=document.createElement('div');
