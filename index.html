@@ -42252,20 +42252,63 @@ function kitsOf(c){
 }
 function hook(){
  const _bonus=setBonus;
+ const trimX=(u)=>{
+  const bn=Math.max(0,u.bonus|0),len=2+bn;
+  if(u.tray&&u.tray.length>len)u.tray.length=len;
+  if(Array.isArray(u.xtray)&&u.xtray.length>bn)u.xtray.length=bn;
+  if(Array.isArray(u.xsel)&&u.xsel.length>bn)u.xsel.length=bn;
+  if(Array.isArray(u.xtg)&&u.xtg.length>bn)u.xtg.length=bn;
+  if(Array.isArray(u.xused)&&u.xused.length>bn)u.xused.length=bn;
+ };
  setBonus=function(){
-  const r=_bonus.apply(this,arguments);
-  if(!inBattle||!host||!G||!G.f)return r;
-  const mine=G.f.filter(u=>u._own&&u.hp>0&&!u.overwatch);
-  const lead=Object.keys(mem).map(k=>mine.find(u=>u._own===k)).filter(Boolean);
-  if(!lead.length)return r;
-  const others=G.f.filter(u=>!u._own&&u.hp>0&&!u.overwatch).reduce((t,u)=>t+1+(u.bonus||0),0);
-  const n=Math.max(0,Math.min(7-mine.length-others,(G.turn-1)*lead.length));
-  mine.forEach(u=>u.bonus=0);
-  for(let i=0;i<n;i++)lead[i%lead.length].bonus++;
-  mine.forEach(u=>{const len=2+u.bonus;if(u.tray&&u.tray.length>len){u.tray.length=len;if(u.xtray)u.xtray.length=u.bonus}});
-  G.bn=Math.max(0,7-mine.length-others-n);
-  lead.forEach(u=>{if(u.bonus)refill(u)});
-  return r;
+  if(!inBattle||!host||!G||!G.f)return _bonus.apply(this,arguments);
+  (G.b||[]).forEach(u=>{u.bonus=0;trimX(u)});
+  G.f.forEach(u=>{
+   if(u.hp<=0||u.overwatch){u.bonus=0;trimX(u)}
+   else if(!Number.isFinite(u.bonus)||u.bonus<0)u.bonus=0;
+  });
+  const alive=G.f.filter(u=>u.hp>0&&!u.overwatch);
+  if(!alive.length){G.bn=7;return}
+  if(G.turn<=1){
+   alive.forEach(u=>{u.bonus=0;trimX(u)});
+   G._mpSlotTurn=1;G._mpOwnerPtr=0;G._mpUnitPtr={};
+   G._slotTurn=1;G._slotPtr=0;
+   G.bn=Math.max(0,7-alive.length);
+   return;
+  }
+  let total=alive.reduce((s,u)=>s+1+(u.bonus||0),0);
+  while(total>7){
+   const holder=[...alive].filter(u=>(u.bonus||0)>0).sort((a,b)=>(b.bonus||0)-(a.bonus||0))[0];
+   if(!holder)break;
+   holder.bonus--;total--;trimX(holder);
+  }
+  const activeOwners=Object.keys(mem).filter(k=>alive.some(u=>u._own===k));
+  if(G._mpSlotTurn!==G.turn&&activeOwners.length){
+   G._mpSlotTurn=G.turn;
+   G._slotTurn=G.turn;
+   if(!Number.isFinite(G._mpOwnerPtr))G._mpOwnerPtr=0;
+   if(!G._mpUnitPtr||typeof G._mpUnitPtr!=='object')G._mpUnitPtr={};
+   const startPtr=G._mpOwnerPtr%activeOwners.length;
+   const grants=Math.min(Math.max(0,7-total),activeOwners.length);
+   for(let i=0;i<grants;i++){
+    const k=activeOwners[(startPtr+i)%activeOwners.length];
+    const team=alive.filter(u=>u._own===k);
+    if(!team.length)continue;
+    const uPtr=(G._mpUnitPtr[k]||0)%team.length;
+    let pick=team[uPtr],minB=pick.bonus||0;
+    for(let j=1;j<team.length;j++){
+     const c=team[(uPtr+j)%team.length],cb=c.bonus||0;
+     if(cb<minB){minB=cb;pick=c}
+    }
+    pick.bonus=(pick.bonus||0)+1;
+    G._mpUnitPtr[k]=(team.indexOf(pick)+1)%team.length;
+    total++;
+    if(typeof log==='function')log(`⭐ เทิร์น ${G.turn}: <b>${pick.name}</b> ได้สล็อตสกิลเพิ่ม +1 (รวมช่องสกิลทีม ${total}/7)`,'#fde68a');
+   }
+   if(grants>0)G._mpOwnerPtr=(startPtr+grants)%activeOwners.length;
+  }
+  G.bn=Math.max(0,7-total);
+  alive.forEach(u=>{trimX(u);if(u.bonus>0)refill(u)});
  };
  window.mpInstall=()=>{
  _turn=turn;
