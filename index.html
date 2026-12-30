@@ -41941,7 +41941,7 @@ window.addEventListener('pagehide',()=>{clearTimeout(inboxRetry);if(inbox){try{i
 listen();
 setInterval(listen,5000);
 
-const peerCfg={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+const peerCfg={config:{iceCandidatePoolSize:2,iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
 let libP=null,joinTimer=0;
 function lib(){
  if(window.Peer)return Promise.resolve();
@@ -41982,24 +41982,57 @@ async function create(tries=0){
   c.on('error',()=>disband(c.peer));
  });
 }
+setInterval(()=>{if(peer&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch(_){}},4000);
 async function join(v){
- code=String(v||'').trim().toUpperCase();
+ code=String(v||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
  if(code.length!==6){show('<div>กรุณากรอกรหัสตี้ให้ครบ 6 ตัว</div><button data-mp="menu">ตกลง</button>');return}
- show('<div>กำลังเข้าร่วม…</div><button data-mp="leave">ยกเลิก</button>');
+ show('<div>กำลังเชื่อมต่อระบบออนไลน์…</div><button data-mp="leave">ยกเลิก</button>');
  try{await lib()}catch(e){return fail(e.message)}
  host=false;clearTimeout(joinTimer);
  const p=peer=new Peer(undefined,peerCfg);
- joinTimer=setTimeout(()=>{if(peer===p&&!Object.keys(mem).length)fail('เชื่อมต่อตี้ไม่สำเร็จ ตรวจรหัสตี้หรืออินเทอร์เน็ตแล้วลองใหม่')},12000);
- p.on('disconnected',()=>{if(peer===p&&!p.destroyed)p.reconnect()});
- p.on('error',e=>{if(peer===p)fail('เข้าตี้ไม่ได้: '+e.type)});
- p.on('open',id=>{
-  if(peer!==p)return;
-  myId=id;const c=conn=p.connect(PRE+code,{reliable:true});
-  c.on('open',()=>{if(conn===c)send(c,{t:'hi',name:myName(),team:myTeam()})});
+ const MAX_TRY=3;let attempt=0,opened=false;
+ const stopWait=()=>{clearTimeout(joinTimer);joinTimer=0};
+ const dial=()=>{
+  if(peer!==p||Object.keys(mem).length)return;
+  attempt++;opened=false;
+  show(`<div>กำลังเข้าร่วมตี้ ${esc(code)}… (${attempt}/${MAX_TRY})</div><button data-mp="leave">ยกเลิก</button>`);
+  if(p.disconnected&&!p.destroyed)try{p.reconnect()}catch(_){}
+  const old=conn;conn=null;if(old)try{old.close()}catch(_){}
+  const c=conn=p.connect(PRE+code,{reliable:true});
+  stopWait();
+  joinTimer=setTimeout(()=>{
+   if(peer!==p||conn!==c||Object.keys(mem).length)return;
+   if(attempt<MAX_TRY)dial();
+   else fail('เชื่อมต่อ P2P กับหัวหน้าตี้ไม่สำเร็จ (เน็ตทั้งสองฝั่งอาจบล็อกการเชื่อมตรง ลองสลับ Wi-Fi/4G-5G แล้วลองใหม่)');
+  },7000);
+  c.on('open',()=>{
+   if(peer!==p||conn!==c)return;
+   opened=true;
+   show(`<div>รอหัวหน้าตี้ตอบรับ… (${attempt}/${MAX_TRY})</div><button data-mp="leave">ยกเลิก</button>`);
+   send(c,{t:'hi',name:myName(),team:myTeam()});
+  });
   c.on('data',fromHost);
-  c.on('error',()=>{if(conn===c)fail('เชื่อมต่อหัวหน้าตี้ไม่สำเร็จ')});
-  c.on('close',()=>{if(conn===c)fail('หัวหน้าตี้ออกแล้ว')});
+  c.on('error',()=>{
+   if(peer!==p||conn!==c||Object.keys(mem).length)return;
+   if(attempt<MAX_TRY)setTimeout(dial,400);
+   else fail('เชื่อมต่อหัวหน้าตี้ไม่สำเร็จ ลองสลับเครือข่ายแล้วเข้าใหม่');
+  });
+  c.on('close',()=>{
+   if(peer!==p||conn!==c)return;
+   if(!Object.keys(mem).length&&attempt<MAX_TRY){setTimeout(dial,400);return}
+   if(opened)fail('หัวหน้าตี้ออกแล้ว');
+   else fail('ติดต่อหัวหน้าตี้ไม่ได้ ตรวจรหัสตี้แล้วลองใหม่');
+  });
+ };
+ joinTimer=setTimeout(()=>{if(peer===p&&!opened&&attempt===0)fail('เชื่อมต่อเซิร์ฟเวอร์จับคู่ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่')},9000);
+ p.on('disconnected',()=>{if(peer===p&&!p.destroyed)try{p.reconnect()}catch(_){}});
+ p.on('error',e=>{
+  if(peer!==p)return;
+  if(e&&e.type==='peer-unavailable'){stopWait();fail('ไม่พบห้อง '+code+' (หัวหน้าตี้อาจปิด/สลับแอปอยู่)')}
+  else if(e&&e.type==='network'&&attempt<MAX_TRY&&attempt>0){setTimeout(dial,500)}
+  else if(!Object.keys(mem).length){stopWait();fail('เข้าตี้ไม่ได้: '+((e&&e.type)||'err'))}
  });
+ p.on('open',id=>{if(peer!==p)return;stopWait();myId=id;dial()});
 }
 function leave(){
  clearTimeout(joinTimer);joinTimer=0;
