@@ -41572,6 +41572,7 @@ const pairId=(a,b)=>[a,b].sort().join('_');
 function activity(){
   if(document.hidden)return {state:'away',boss:''};
   if(typeof G!=='undefined'&&G&&G.e&&document.querySelector('#app #boss'))return {state:'battle',boss:String(G.e.name||'').slice(0,60)};
+  if(document.documentElement.classList.contains('mp-guest')&&!document.documentElement.classList.contains('lcb-spec')&&document.querySelector('#app #boss'))return {state:'battle',boss:''};
   return {state:'lobby',boss:''};
 }
 function myTeam(){
@@ -41708,7 +41709,7 @@ function paint(){
   const out=all.filter(([,l])=>l.status==='pending'&&l.from===me.uid).map(([id,l])=>`<div class="fr-row"><span class="fr-n">${name(l)}<span class="fr-s">รอตอบรับ</span></span><button type="button" data-a="del" data-id="${esc(id)}">ยกเลิก</button></div>`).join('');
   const rank={lobby:0,battle:0,away:1,'':2};
   const fr=all.filter(([,l])=>l.status==='ok').map(([id,l])=>({id,l,s:status(profiles[other(l)])})).sort((a,b)=>rank[a.s.k]-rank[b.s.k])
-    .map(({id,l,s})=>`<div class="fr-row">${ava(l)}<span class="fr-dot ${s.k}"></span><span class="fr-n">${name(l)}<span class="fr-s">${esc(s.t)}</span></span><button type="button" data-a="view" data-id="${esc(id)}">โปรไฟล์</button></div>`).join('');
+    .map(({id,l,s})=>`<div class="fr-row">${ava(l)}<span class="fr-dot ${s.k}"></span><span class="fr-n">${name(l)}<span class="fr-s">${esc(s.t)}</span></span>${s.k==='battle'?`<button type="button" data-a="watch" data-id="${esc(id)}">👁 ดู</button>`:''}<button type="button" data-a="view" data-id="${esc(id)}">โปรไฟล์</button></div>`).join('');
   h.innerHTML=inc+(fr||'<p>ยังไม่มีเพื่อน ส่งรหัสของคุณให้เพื่อน หรือใส่รหัสของเพื่อนด้านบน</p>')+out;
 }
 
@@ -41744,7 +41745,8 @@ const acts={
       window.PROFILE.show(o,()=>{box.classList.add('s');paint()},()=>{box.classList.add('s');return acts.del(id)});
     }else{view=id;paint()}
   },
-  back:()=>{view=null;paint()}
+  back:()=>{view=null;paint()},
+  watch:id=>{const p=profiles[other(links[id])]||{};if(!p.code||!window.SPECTATE)throw new Error('ยังรับชมเพื่อนคนนี้ไม่ได้');return window.SPECTATE.watch(p.code,p.name||'ผู้เล่น')}
 };
 box.addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
@@ -44898,6 +44900,142 @@ if(typeof end==='function'){const f=end;end=function(win){
   const group=(title,list)=>list.length?`<div class="sm" style="margin-top:6px">${title}</div><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${list.map(card).join('')}</div>`:'';
   mb.insertAdjacentHTML('beforeend',`<div class="pn" data-clear-team style="margin-top:8px;text-align:center;max-height:45vh;overflow:auto"><b>🏆 ทีมที่ใช้ผ่านด่าน</b>${group('แนวหน้า',g.f)}${group('ตัวสำรอง',g.b||[])}</div>`);
   return r;};}
+</script>
+<style>html.lcb-spec #boss .stt[title]{display:block;width:100%;line-height:1.7;margin:2px 0;border-left:3px solid var(--r)}</style>
+<script id="friend-spectator">
+/* Spectator: เพื่อนส่งภาพหน้าจอการต่อสู้ผ่าน PeerJS ผู้ชมดูได้อย่างเดียว */
+(()=>{
+const PRE='lcbspec-',ROOTS=['app','clash','modal'],MAXV=5,html=document.documentElement;
+const el=i=>document.getElementById(i);
+const baseCss=new Set(document.querySelectorAll('style'));
+let inbox=null,inboxCode='',viewers=new Map();
+let peer=null,conn=null,watching=false,wait=0;
+const bar=document.createElement('div');
+bar.style.cssText='position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:100001;display:none;gap:8px;align-items:center;background:#171213;color:#f3e8d8;border:1px solid #d4a94f;border-radius:8px;padding:6px 10px;font-size:12px;max-width:92vw';
+bar.innerHTML='<span></span><button type="button" style="margin:0;padding:4px 10px">ออกจากการรับชม</button>';
+const fx=document.createElement('div');fx.id='spFx';
+document.body.append(fx,bar);
+const say=t=>{bar.firstChild.textContent=t};
+const lib=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>{s.remove();no(new Error('โหลดระบบออนไลน์ไม่ได้ ตรวจอินเทอร์เน็ต'))};document.head.appendChild(s)});
+const fighting=()=>!watching&&!!el('boss')&&el('app').contains(el('boss'))&&((typeof G!=='undefined'&&!!G&&!!G.e)||html.classList.contains('mp-guest'));
+
+/* ---------- ฝั่งผู้สู้: ส่งภาพ ---------- */
+function overlays(){
+ return [...document.body.children].filter(e=>{
+  if(e===bar||e===fx||[...ROOTS,'frBox','fbBox','fbBtn','home','idp','mpBox'].includes(e.id)||/^(SCRIPT|STYLE|LINK)$/.test(e.tagName))return false;
+  if(e.getAttribute('role')==='alertdialog'||e.querySelector('input,textarea,[data-inv-a],[data-mp]'))return false;
+  const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&c.opacity!=='0';
+ });
+}
+function shot(){
+ const d={};
+ ROOTS.forEach(id=>{const e=el(id);d[id]=[e.className,e.innerHTML]});
+ const ov=overlays().map(e=>e.outerHTML).join('');
+ const css=[...document.querySelectorAll('style')].filter(x=>!baseCss.has(x)).map(x=>x.outerHTML).join('');
+ d.fx=['',ov?css+ov:''];
+ return {d,cls:document.body.className};
+}
+function tick(){
+ if(!viewers.size)return;
+ const on=fighting(),s=on?shot():null;
+ viewers.forEach((v,c)=>{
+  if(!c.open)return;
+  if(!on){if(v.state!=='idle'){v.state='idle';c.send({t:'idle'})}return}
+  const d={};
+  for(const k in s.d){const j=s.d[k].join('\u0001');if(v.last[k]!==j){v.last[k]=j;d[k]=s.d[k]}}
+  if(Object.keys(d).length||v.cls!==s.cls||v.state!=='live'){v.cls=s.cls;v.state='live';c.send({t:'view',d,cls:s.cls})}
+ });
+}
+setInterval(tick,400);
+function accept(c){
+ c.on('data',m=>{
+  if(!m||m.t!=='watch'||viewers.has(c))return;
+  const F=window.FRIENDS;
+  if(!F||!F.list().some(f=>f.code===m.from)||viewers.size>=MAXV){c.send({t:'no'});return}
+  viewers.set(c,{last:{},cls:null,state:''});tick();
+ });
+ c.on('close',()=>viewers.delete(c));
+}
+async function listen(){
+ const want=(window.FRIENDS&&window.FRIENDS.code())||'';
+ if(want===inboxCode){if(inbox&&inbox.disconnected&&!inbox.destroyed)inbox.reconnect();return}
+ if(inbox)inbox.destroy();inbox=null;viewers.clear();inboxCode=want;
+ if(!want)return;
+ try{await lib()}catch(e){inboxCode='';return}
+ if(inboxCode!==want||inbox)return;
+ const p=inbox=new Peer(PRE+want);
+ p.on('connection',accept);
+ p.on('error',e=>{if(e.type==='unavailable-id'&&inbox===p){p.destroy();inbox=null;setTimeout(()=>{inboxCode=''},30000)}});
+}
+setInterval(listen,5000);
+if(window.coinSfx){
+ const prev=window.coinSfx.onPlay;
+ window.coinSfx.onPlay=k=>{if(prev)prev(k);viewers.forEach((v,c)=>{if(c.open&&v.state==='live')c.send({t:'sfx',k})})};
+}
+
+/* ---------- ฝั่งผู้ชม ---------- */
+function clean(h){
+ const t=document.createElement('template');t.innerHTML=String(h||'');
+ t.content.querySelectorAll('script,iframe,object,embed,link,meta,base,form').forEach(n=>n.remove());
+ t.content.querySelectorAll('*').forEach(n=>[...n.attributes].forEach(a=>{
+  if(/^on/i.test(a.name)||a.name==='data-mp'||/^\s*javascript:/i.test(a.value))n.removeAttribute(a.name)}));
+ return t.content;
+}
+function exit(msg){
+ if(!watching)return;
+ watching=false;clearTimeout(wait);
+ const p=peer;peer=conn=null;if(p)p.destroy();
+ html.classList.remove('mp-guest','lcb-spec');bar.style.display='none';fx.replaceChildren();
+ el('clash').className='';el('clash').replaceChildren(...el('clash').spKeep);
+ el('modal').className='';el('modal').replaceChildren(...el('modal').spKeep);
+ G=null;rSetup();const home=el('hmBack');if(home)home.click();
+ if(msg)alert(msg);
+}
+async function watch(code,name){
+ if(watching)return;
+ if(!window.FRIENDS||!window.FRIENDS.code())throw new Error('เข้าบัญชีเกมและคลาวด์ก่อน');
+ if(fighting()||document.querySelector('#app [data-mp="lobby"]'))throw new Error('ออกจากการต่อสู้หรือตี้ก่อนจึงจะรับชมได้');
+ await lib();
+ if(watching)return;
+ watching=true;let live=false;
+ /* เก็บโครงเดิมของหน้าต่างดวลไว้คืนตอนเลิกดู */
+ el('clash').spKeep=[...el('clash').childNodes];el('modal').spKeep=[...el('modal').childNodes];
+ el('frBox').classList.remove('s');
+ bar.style.display='flex';say('กำลังเชื่อมต่อกับ '+name+'…');
+ const p=peer=new Peer();
+ wait=setTimeout(()=>{if(!live)exit('เชื่อมต่อไม่ได้ ให้เพื่อนรีเฟรชเกมเป็นเวอร์ชันล่าสุดแล้วลองใหม่')},10000);
+ p.on('error',()=>{if(peer===p)exit('เชื่อมต่อกับเพื่อนไม่ได้')});
+ p.on('open',()=>{
+  if(peer!==p)return;
+  const c=conn=p.connect(PRE+code,{reliable:true});
+  c.on('open',()=>c.send({t:'watch',from:window.FRIENDS.code()}));
+  c.on('close',()=>{if(conn===c)exit('การเชื่อมต่อสิ้นสุดแล้ว')});
+  c.on('data',m=>{
+   if(conn!==c)return;
+   live=true;clearTimeout(wait);
+   if(m.t==='no')exit('เพื่อนยังรับชมไม่ได้ (ผู้ชมเต็ม หรือรายชื่อเพื่อนยังไม่อัปเดต)');
+   else if(m.t==='idle')say(name+' ไม่ได้อยู่ในการต่อสู้ รอชมได้');
+   else if(m.t==='sfx'){if(window.coinSfx&&(m.k==='coin'||m.k==='clash'))window.coinSfx.play(m.k,true)}
+   else if(m.t==='view'){
+    G=null;html.classList.add('mp-guest','lcb-spec');say('👁 กำลังรับชม '+name);
+    for(const k in m.d){
+     if(k==='fx')fx.replaceChildren(clean(m.d.fx[1]));
+     else if(ROOTS.includes(k)){el(k).className=m.d[k][0];el(k).replaceChildren(clean(m.d[k][1]))}
+    }
+    document.body.className=m.cls||'';
+   }
+  });
+ });
+}
+bar.lastChild.onclick=()=>exit();
+/* ผู้ชมกดอะไรในจอต่อสู้ไม่ได้ */
+['click','change','input','submit','contextmenu'].forEach(ev=>window.addEventListener(ev,e=>{
+ if(!watching)return;
+ if(e.target.closest&&e.target.closest('[data-inv-a="yes"]')){exit();return}
+ if(fx.contains(e.target)||ROOTS.some(id=>el(id).contains(e.target))){e.stopImmediatePropagation();e.preventDefault()}
+},true));
+window.SPECTATE={watch};
+})();
 </script>
 </body>
 </html>
