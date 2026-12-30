@@ -42049,7 +42049,7 @@ function leave(){
  invOpen=false;invState={};
  const p=peer,wasGuest=!host&&inBattle,wasHost=host&&inBattle;
  if(!host)send(conn,{t:'bye'});
- peer=conn=null;conns={};mem={};inBattle=false;host=false;window._mpRelicOverride=null;lastFx={};bar.style.display='none';hide();
+ peer=conn=null;conns={};mem={};inBattle=false;host=false;window._mpRelicOverride=null;lastFx={};cardTab={};bar.style.display='none';hide();
  if(p)setTimeout(()=>p.destroy(),300);
  document.querySelectorAll('body>[data-mp-away]').forEach(x=>x.id==='modal'?x.removeAttribute('data-mp-away'):x.remove());
  if(wasHost){const g=G,out=()=>{if(G!==g||peer)return;if(g&&g.busy)return setTimeout(out,500);closeM();el('clash').classList.remove('s');G=null;rSetup()};out()}
@@ -42319,7 +42319,7 @@ function clean(h){
   if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))n.removeAttribute(a.name)}));
  return t.content;
 }
-let owners=[],view=null,holding=false,held=[];
+let owners=[],view=null,holding=false,held=[],cardTab={};
 const fxBox=document.createElement('div');document.body.appendChild(fxBox);
 let holdTimer=0;
 const release=()=>{clearTimeout(holdTimer);holdTimer=0;setTimeout(()=>{holding=false;held.splice(0).forEach(fromHost)},60)};
@@ -42329,7 +42329,16 @@ window.addEventListener('pointerdown',e=>{
  }
 },true);
 window.addEventListener('pointerup',release,true);window.addEventListener('pointercancel',release,true);
+function applySlotTab(card,idx){
+ const bar=card&&card.querySelector(':scope > .slot-tabs');
+ const panes=card?[...card.querySelectorAll(':scope > .slot-pane')]:[];
+ if(!bar||!panes.length)return;
+ const n=Math.max(0,Math.min(idx,panes.length-1));
+ panes.forEach((p,k)=>p.classList.toggle('show',k===n));
+ [...bar.children].forEach((b,k)=>b.classList.toggle('on',k===n));
+}
 function applyView(){
+ Object.keys(cardTab).forEach(cid=>{const c=el(cid);if(c)applySlotTab(c,cardTab[cid])});
  if(view===null||owners[view]!==myId)return;
  owners.forEach((o,i)=>{const c=el('c'+i);if(c){c.classList.toggle('bt-sel',i===view);c.classList.toggle('qb-active',i===view)}});
  document.querySelectorAll('#bt-roster button[data-i],.btl-qtab[data-idx]').forEach(b=>b.classList.toggle('on',+(b.dataset.i??b.dataset.idx)===view));
@@ -42350,7 +42359,7 @@ function fromHost(m){
   applyView();
  }
  else if(m.t==='bar'){bar.replaceChildren(clean(m.h));bar.insertAdjacentHTML('beforeend','<br><button data-mp="go" style="font-size:11px;padding:3px 8px;border-color:var(--g)">⚔️ ปะทะ/ยกเลิก</button> <button data-mp="leave" style="font-size:11px;padding:3px 8px">ออก</button>')}
- else if(m.t==='end'){document.documentElement.classList.remove('mp-guest');fxBox.replaceChildren();inBattle=false;bar.style.display='none';closeM();el('clash').classList.remove('s');rSetup();lobby()}
+ else if(m.t==='end'){document.documentElement.classList.remove('mp-guest');fxBox.replaceChildren();inBattle=false;cardTab={};bar.style.display='none';closeM();el('clash').classList.remove('s');rSetup();lobby()}
 }
 window.addEventListener('pagehide',()=>{if(peer)leave()});
 window.addEventListener('click',e=>{
@@ -42381,6 +42390,12 @@ window.addEventListener('click',e=>{
  if(!host){
   e.stopImmediatePropagation();e.preventDefault();
   if(e.target.closest('#go')){send(conn,{t:'go'});return}
+  const stab=e.target.closest('.slot-tabs button');
+  if(stab){
+   const sb=stab.parentElement,card=cardOf(stab),idx=[...sb.children].indexOf(stab);
+   if(card&&idx>=0){cardTab[card.id]=idx;applySlotTab(card,idx)}
+   return;
+  }
   const tab=e.target.closest('#bt-roster button[data-i],.btl-qtab[data-idx]');
   if(tab){const i=+(tab.dataset.i??tab.dataset.idx);if(owners[i]===myId){view=i;applyView()}return}
   let n=root&&e.target.closest('button,[data-c]');if(!n)return;
@@ -44704,15 +44719,17 @@ const MG_PA=[
 ];
 
 const MG_BASE_SK=[MG_S1,MG_S2,MG_S3];
-const MG_IDN={k:MG_K,n:MG_N,s:'outis',r:3,hp:26,spd:6,hs:'Nod-Krai',sk:MG_BASE_SK.map(x=>({...x})),def:{...MG_DEF},p:MG_PA,t:{},ab:{n:'Moon goddess of Nod-Krai',support:1}};
-const MG_SP_IDN={k:'sp-moon-goddess-nodkrai',n:MG_SN,s:MG_SI,r:3,hp:26,spd:6,hs:'Nod-Krai',special:true,sk:MG_BASE_SK.map(x=>({...x})),def:{...MG_DEF},p:MG_PA,t:{},ab:{...MG_IDN.ab}};
-const MG_CH={id:MG_SI,name:MG_SN,hp:195,port:MG_CS_IMG,tagText:'Nod-Krai • Support (Columbina)',isUnlocked:()=>!!(typeof inv!=='undefined'&&inv[MG_K]),sk:MG_BASE_SK.map(x=>({...x})),def:{...MG_DEF},p:MG_PA.map(x=>x.slice()),ab:{...MG_IDN.ab},idn:MG_SP_IDN};
+const MG_IDN={k:MG_K,n:MG_N,s:'outis',r:3,hp:26,spd:6,hs:'OC • Genshin Impact',oc:true,sk:MG_BASE_SK.map(x=>({...x})),def:{...MG_DEF},p:MG_PA,t:{},ab:{n:'Moon goddess of Nod-Krai',support:1,oc:1}};
+const MG_SP_IDN={k:'sp-moon-goddess-nodkrai',n:MG_SN,s:MG_SI,r:3,hp:26,spd:6,hs:'OC • Genshin Impact',oc:true,special:true,sk:MG_BASE_SK.map(x=>({...x})),def:{...MG_DEF},p:MG_PA,t:{},ab:{...MG_IDN.ab}};
+const MG_CH={id:MG_SI,name:MG_SN,hp:195,port:MG_CS_IMG,tagText:'OC • Genshin Impact (Columbina)',isUnlocked:()=>!!(typeof inv!=='undefined'&&inv[MG_K]),sk:MG_BASE_SK.map(x=>({...x})),def:{...MG_DEF},p:MG_PA.map(x=>x.slice()),ab:{...MG_IDN.ab},idn:MG_SP_IDN};
 
 if(typeof PA0!=='undefined')PA0[MG_SI]=MG_PA;
 if(typeof IDN!=='undefined'&&typeof IDL!=='undefined'){
   IDN[MG_IDN.k]=MG_IDN;
   if(!IDL.some(x=>x.k===MG_IDN.k))IDL.push(MG_IDN);
 }
+window.OC_POOL=window.OC_POOL||[];
+if(!window.OC_POOL.some(x=>x.k===MG_IDN.k))window.OC_POOL.push(MG_IDN);
 if(typeof DSK!=='undefined'&&DSK){DSK[MG_N]=MG_DEF;DSK[MG_SN]=MG_DEF;}
 window.SPECIAL_CHARS=window.SPECIAL_CHARS||[];
 if(!window.SPECIAL_CHARS.some(x=>x.id===MG_SI))window.SPECIAL_CHARS.push(MG_CH);
@@ -45418,17 +45435,29 @@ if(typeof end==='function'){const f=end;end=function(win){
 /* Spectator: เพื่อนส่งภาพหน้าจอการต่อสู้ผ่าน PeerJS ผู้ชมดูได้อย่างเดียว */
 (()=>{
 const PRE='lcbspec-',ROOTS=['app','clash','modal'],MAXV=5,html=document.documentElement;
+const peerCfg={config:{iceCandidatePoolSize:2,iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
 const el=i=>document.getElementById(i);
 const baseCss=new Set(document.querySelectorAll('style'));
-let inbox=null,inboxCode='',viewers=new Map();
-let peer=null,conn=null,watching=false,wait=0;
+let inbox=null,inboxCode='',inboxRetry=0,viewers=new Map();
+let peer=null,conn=null,watching=false,wait=0,syncTimer=0,libP=null,tickQueued=0;
 const bar=document.createElement('div');
 bar.style.cssText='position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:100001;display:none;gap:8px;align-items:center;background:#171213;color:#f3e8d8;border:1px solid #d4a94f;border-radius:8px;padding:6px 10px;font-size:12px;max-width:92vw';
 bar.innerHTML='<span></span><button type="button" style="margin:0;padding:4px 10px">ออกจากการรับชม</button>';
 const fx=document.createElement('div');fx.id='spFx';
 document.body.append(fx,bar);
 const say=t=>{bar.firstChild.textContent=t};
-const lib=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>{s.remove();no(new Error('โหลดระบบออนไลน์ไม่ได้ ตรวจอินเทอร์เน็ต'))};document.head.appendChild(s)});
+const safeSend=(c,msg)=>{try{if(c&&c.open){c.send(msg);return true}}catch(_){}return false};
+const lib=()=>{
+ if(window.Peer)return Promise.resolve();
+ if(!libP)libP=new Promise((ok,no)=>{
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+  s.onload=ok;
+  s.onerror=()=>{libP=null;s.remove();no(new Error('โหลดระบบออนไลน์ไม่ได้ ตรวจอินเทอร์เน็ต'))};
+  document.head.appendChild(s);
+ });
+ return libP;
+};
 const fighting=()=>!watching&&!!el('boss')&&el('app').contains(el('boss'))&&((typeof G!=='undefined'&&!!G&&!!G.e)||html.classList.contains('mp-guest'));
 
 /* ---------- ฝั่งผู้สู้: ส่งภาพ ---------- */
@@ -45441,7 +45470,7 @@ function overlays(){
 }
 function shot(){
  const d={};
- ROOTS.forEach(id=>{const e=el(id);d[id]=[e.className,e.innerHTML]});
+ ROOTS.forEach(id=>{const e=el(id);if(e)d[id]=[e.className,e.innerHTML]});
  const ov=overlays().map(e=>e.outerHTML).join('');
  const css=[...document.querySelectorAll('style')].filter(x=>!baseCss.has(x)).map(x=>x.outerHTML).join('');
  d.fx=['',ov?css+ov:''];
@@ -45451,38 +45480,59 @@ function tick(){
  if(!viewers.size)return;
  const on=fighting(),s=on?shot():null;
  viewers.forEach((v,c)=>{
-  if(!c.open)return;
-  if(!on){if(v.state!=='idle'){v.state='idle';c.send({t:'idle'})}return}
-  const d={};
-  for(const k in s.d){const j=s.d[k].join('\u0001');if(v.last[k]!==j){v.last[k]=j;d[k]=s.d[k]}}
-  if(Object.keys(d).length||v.cls!==s.cls||v.state!=='live'){v.cls=s.cls;v.state='live';c.send({t:'view',d,cls:s.cls})}
+  if(!c||!c.open)return;
+  if(!on){if(v.state!=='idle'&&safeSend(c,{t:'idle'}))v.state='idle';return}
+  const d={},nextLast={};
+  for(const k in s.d){const j=s.d[k].join('\u0001');if(v.last[k]!==j){d[k]=s.d[k];nextLast[k]=j}}
+  if(Object.keys(d).length||v.cls!==s.cls||v.state!=='live'){
+   if(safeSend(c,{t:'view',d,cls:s.cls})){
+    Object.assign(v.last,nextLast);v.cls=s.cls;v.state='live';
+   }
+  }
  });
 }
+const queueTick=()=>{if(!viewers.size||tickQueued)return;tickQueued=setTimeout(()=>{tickQueued=0;tick()},180)};
 setInterval(tick,400);
+try{
+ const spObs=new MutationObserver(queueTick);
+ ROOTS.forEach(id=>{const n=el(id);if(n)spObs.observe(n,{subtree:true,childList:true,attributes:true,characterData:true})});
+}catch(_){}
 function accept(c){
  c.on('data',m=>{
-  if(!m||m.t!=='watch'||viewers.has(c))return;
+  if(!m)return;
+  if(m.t==='sync'&&viewers.has(c)){const v=viewers.get(c);v.last={};v.cls=null;v.state='';tick();return}
+  if(m.t!=='watch'||viewers.has(c))return;
   const F=window.FRIENDS;
-  if(!F||!F.list().some(f=>f.code===m.from)||viewers.size>=MAXV){c.send({t:'no'});return}
+  if(!F||!F.list().some(f=>f.code===m.from)||viewers.size>=MAXV){safeSend(c,{t:'no'});return}
   viewers.set(c,{last:{},cls:null,state:''});tick();
  });
+ c.on('error',()=>viewers.delete(c));
  c.on('close',()=>viewers.delete(c));
 }
 async function listen(){
  const want=(window.FRIENDS&&window.FRIENDS.code())||'';
- if(want===inboxCode){if(inbox&&inbox.disconnected&&!inbox.destroyed)inbox.reconnect();return}
- if(inbox)inbox.destroy();inbox=null;viewers.clear();inboxCode=want;
+ if(want===inboxCode){if(inbox&&inbox.disconnected&&!inbox.destroyed)try{inbox.reconnect()}catch(_){}return}
+ if(inbox){try{inbox.destroy()}catch(_){}}inbox=null;viewers.clear();inboxCode=want;
  if(!want)return;
  try{await lib()}catch(e){inboxCode='';return}
  if(inboxCode!==want||inbox)return;
- const p=inbox=new Peer(PRE+want);
+ const p=inbox=new Peer(PRE+want,peerCfg);
  p.on('connection',accept);
- p.on('error',e=>{if(e.type==='unavailable-id'&&inbox===p){p.destroy();inbox=null;setTimeout(()=>{inboxCode=''},30000)}});
+ p.on('disconnected',()=>{if(inbox===p&&!p.destroyed)try{p.reconnect()}catch(_){}});
+ p.on('error',e=>{
+  if(inbox!==p)return;
+  if(e&&['unavailable-id','network','server-error'].includes(e.type)){
+   try{p.destroy()}catch(_){}inbox=null;
+   clearTimeout(inboxRetry);inboxRetry=setTimeout(()=>{inboxCode=''},e.type==='unavailable-id'?5000:8000);
+  }
+ });
 }
+window.addEventListener('pagehide',()=>{clearTimeout(inboxRetry);if(inbox){try{inbox.destroy()}catch(_){}inbox=null;inboxCode=''}});
+listen();
 setInterval(listen,5000);
 if(window.coinSfx){
  const prev=window.coinSfx.onPlay;
- window.coinSfx.onPlay=k=>{if(prev)prev(k);viewers.forEach((v,c)=>{if(c.open&&v.state==='live')c.send({t:'sfx',k})})};
+ window.coinSfx.onPlay=k=>{if(prev)prev(k);viewers.forEach((v,c)=>{if(v.state==='live')safeSend(c,{t:'sfx',k})})};
 }
 
 /* ---------- ฝั่งผู้ชม ---------- */
@@ -45495,11 +45545,11 @@ function clean(h){
 }
 function exit(msg){
  if(!watching)return;
- watching=false;clearTimeout(wait);
- const p=peer;peer=conn=null;if(p)p.destroy();
+ watching=false;clearTimeout(wait);clearInterval(syncTimer);syncTimer=0;
+ const p=peer;peer=conn=null;if(p)try{p.destroy()}catch(_){}
  html.classList.remove('mp-guest','lcb-spec');bar.style.display='none';fx.replaceChildren();
- el('clash').className='';el('clash').replaceChildren(...el('clash').spKeep);
- el('modal').className='';el('modal').replaceChildren(...el('modal').spKeep);
+ el('clash').className='';el('clash').replaceChildren(...(el('clash').spKeep||[]));
+ el('modal').className='';el('modal').replaceChildren(...(el('modal').spKeep||[]));
  G=null;rSetup();const home=el('hmBack');if(home)home.click();
  if(msg)alert(msg);
 }
@@ -45509,22 +45559,31 @@ async function watch(code,name){
  if(fighting()||document.querySelector('#app [data-mp="lobby"]'))throw new Error('ออกจากการต่อสู้หรือตี้ก่อนจึงจะรับชมได้');
  await lib();
  if(watching)return;
- watching=true;let live=false;
+ watching=true;let live=false,lastAt=0,attempt=0;const MAX_TRY=3;
  /* เก็บโครงเดิมของหน้าต่างดวลไว้คืนตอนเลิกดู */
  el('clash').spKeep=[...el('clash').childNodes];el('modal').spKeep=[...el('modal').childNodes];
  el('frBox').classList.remove('s');
  bar.style.display='flex';say('กำลังเชื่อมต่อกับ '+name+'…');
- const p=peer=new Peer();
- wait=setTimeout(()=>{if(!live)exit('เชื่อมต่อไม่ได้ ให้เพื่อนรีเฟรชเกมเป็นเวอร์ชันล่าสุดแล้วลองใหม่')},10000);
- p.on('error',()=>{if(peer===p)exit('เชื่อมต่อกับเพื่อนไม่ได้')});
- p.on('open',()=>{
-  if(peer!==p)return;
+ const p=peer=new Peer(undefined,peerCfg);
+ const dial=()=>{
+  if(peer!==p||!watching||live)return;
+  attempt++;
+  say(`กำลังเชื่อมต่อกับ ${name}… (${attempt}/${MAX_TRY})`);
+  if(p.disconnected&&!p.destroyed)try{p.reconnect()}catch(_){}
+  const old=conn;conn=null;if(old)try{old.close()}catch(_){}
   const c=conn=p.connect(PRE+code,{reliable:true});
-  c.on('open',()=>c.send({t:'watch',from:window.FRIENDS.code()}));
-  c.on('close',()=>{if(conn===c)exit('การเชื่อมต่อสิ้นสุดแล้ว')});
+  clearTimeout(wait);
+  wait=setTimeout(()=>{
+   if(peer!==p||conn!==c||live)return;
+   if(attempt<MAX_TRY)dial();
+   else exit('เชื่อมต่อไม่ได้ ให้เพื่อนรีเฟรชเกมเป็นเวอร์ชันล่าสุดหรือลองสลับ Wi-Fi/4G-5G แล้วลองใหม่');
+  },7000);
+  c.on('open',()=>{if(conn===c)safeSend(c,{t:'watch',from:window.FRIENDS.code()})});
+  c.on('error',()=>{if(peer!==p||conn!==c)return;if(!live&&attempt<MAX_TRY)setTimeout(dial,400);else if(!live)exit('เชื่อมต่อกับเพื่อนไม่ได้')});
+  c.on('close',()=>{if(conn!==c)return;if(!live&&attempt<MAX_TRY){setTimeout(dial,400);return}exit('การเชื่อมต่อสิ้นสุดแล้ว')});
   c.on('data',m=>{
-   if(conn!==c)return;
-   live=true;clearTimeout(wait);
+   if(conn!==c||!m)return;
+   live=true;lastAt=Date.now();clearTimeout(wait);
    if(m.t==='no')exit('เพื่อนยังรับชมไม่ได้ (ผู้ชมเต็ม หรือรายชื่อเพื่อนยังไม่อัปเดต)');
    else if(m.t==='idle')say(name+' ไม่ได้อยู่ในการต่อสู้ รอชมได้');
    else if(m.t==='sfx'){if(window.coinSfx&&(m.k==='coin'||m.k==='clash'))window.coinSfx.play(m.k,true)}
@@ -45532,12 +45591,24 @@ async function watch(code,name){
     G=null;html.classList.add('mp-guest','lcb-spec');say('👁 กำลังรับชม '+name);
     for(const k in m.d){
      if(k==='fx')fx.replaceChildren(clean(m.d.fx[1]));
-     else if(ROOTS.includes(k)){el(k).className=m.d[k][0];el(k).replaceChildren(clean(m.d[k][1]))}
+     else if(ROOTS.includes(k)){const n=el(k);if(n){n.className=m.d[k][0];n.replaceChildren(clean(m.d[k][1]))}}
     }
     document.body.className=m.cls||'';
    }
   });
+ };
+ clearInterval(syncTimer);
+ syncTimer=setInterval(()=>{
+  if(!watching||!conn||!live)return;
+  if(Date.now()-lastAt>6000)safeSend(conn,{t:'sync'});
+ },3000);
+ p.on('disconnected',()=>{if(peer===p&&!p.destroyed)try{p.reconnect()}catch(_){}});
+ p.on('error',e=>{
+  if(peer!==p)return;
+  if(e&&e.type==='peer-unavailable')exit('เพื่อนออฟไลน์หรือยังไม่เปิดเกมเวอร์ชันล่าสุด');
+  else if(!live&&attempt>=MAX_TRY)exit('เชื่อมต่อกับเพื่อนไม่ได้');
  });
+ p.on('open',()=>{if(peer===p)dial()});
 }
 bar.lastChild.onclick=()=>exit();
 /* ผู้ชมกดอะไรในจอต่อสู้ไม่ได้ */
