@@ -13825,7 +13825,7 @@ first.after(...panes.slice(1));
 const show=n=>{u._tab=n;panes.forEach((p,k)=>p.classList.toggle('show',k===n));[...bar.children].forEach((b,k)=>b.classList.toggle('on',k===n))};
 panes.forEach((p,n)=>{
 const b=document.createElement('button');b.type='button';
-b.innerHTML='ช่อง '+(n+1)+'<small></small>';b.lastChild.textContent=summary(p);
+b.dataset.slotTab=String(n);b.innerHTML='ช่อง '+(n+1)+'<small></small>';b.lastChild.textContent=summary(p);
 b.onclick=()=>show(n);bar.append(b);
 });
 card.classList.add('has-tabs');
@@ -41811,7 +41811,23 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const box=document.createElement('div');box.id='mpBox';
 box.style.cssText='position:fixed;inset:0;z-index:99999;background:#000c;display:none;align-items:center;justify-content:center;padding:16px';
 const bar=document.createElement('div');
-bar.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99998;display:none;background:#171213;border:1px solid #d4a94f;border-radius:6px;padding:6px 10px;font-size:12px;max-width:92vw';
+bar.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99998;display:none;background:#171213e6;border:1px solid #d4a94f;border-radius:8px;padding:6px 10px;font-size:12px;max-width:92vw';
+let barMin=false,lastBarH='';
+function renderBar(h,isGuest){
+ if(typeof h==='string')lastBarH=h;
+ const html=lastBarH||'';
+ const head=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px${barMin?'':';margin-bottom:4px'}"><span style="color:#d4a94f;font-weight:700;font-size:11px">${barMin?'👥 แสดงตี้':'👥 สถานะตี้'}</span><button data-mp="togglebar" style="font-size:10px;padding:2px 7px;border:1px solid #d4a94f;border-radius:5px;background:#261b1d;color:#f5e6c4">${barMin?'แสดง':'ซ่อน'}</button></div>`;
+ bar.style.padding=barMin?'4px 8px':'6px 10px';
+ if(barMin){bar.innerHTML=head;return}
+ const frag=document.createDocumentFragment();
+ const hWrap=document.createElement('div');hWrap.innerHTML=head;
+ while(hWrap.firstChild)frag.appendChild(hWrap.firstChild);
+ const body=document.createElement('div');
+ body.appendChild(isGuest?clean(html):(()=>{const t=document.createElement('template');t.innerHTML=html;return t.content})());
+ frag.appendChild(body);
+ if(isGuest){const act=document.createElement('div');act.style.marginTop='4px';act.innerHTML='<button data-mp="go" style="font-size:11px;padding:3px 8px;border-color:var(--g)">⚔️ ปะทะ/ยกเลิก</button> <button data-mp="leave" style="font-size:11px;padding:3px 8px">ออก</button>';frag.appendChild(act)}
+ bar.replaceChildren(frag);
+}
 document.body.append(box,bar);
 const show=h=>{box.style.display='flex';box.innerHTML='<div class="pn" style="width:min(420px,100%);max-height:90vh;overflow:auto;display:grid;gap:8px">'+h+'</div>'};
 const hide=()=>box.style.display='none';
@@ -42049,7 +42065,7 @@ function leave(){
  invOpen=false;invState={};
  const p=peer,wasGuest=!host&&inBattle,wasHost=host&&inBattle;
  if(!host)send(conn,{t:'bye'});
- peer=conn=null;conns={};mem={};inBattle=false;host=false;window._mpRelicOverride=null;lastFx={};cardTab={};bar.style.display='none';hide();
+ peer=conn=null;conns={};mem={};inBattle=false;host=false;window._mpRelicOverride=null;lastFx={};cardTab={};barMin=false;lastBarH='';bar.style.display='none';hide();
  if(p)setTimeout(()=>p.destroy(),300);
  document.querySelectorAll('body>[data-mp-away]').forEach(x=>x.id==='modal'?x.removeAttribute('data-mp-away'):x.remove());
  if(wasHost){const g=G,out=()=>{if(G!==g||peer)return;if(g&&g.busy)return setTimeout(out,500);closeM();el('clash').classList.remove('s');G=null;rSetup()};out()}
@@ -42068,6 +42084,14 @@ function fromGuest(c,m){
  else if(m.t==='go'&&inBattle){if(G&&!G.busy){mem[k].go=!mem[k].go;tryTurn()}}
  else if(m.t==='click'&&inBattle)remote(k,m);
  else if(m.t==='pop'&&inBattle)popClick(k,m);
+ else if(m.t==='slotTab'&&inBattle&&G&&G.f){
+  const cid=/^c(\d+)$/.exec(String(m.card||''));
+  const idx=Number(m.idx);
+  if(cid&&Number.isInteger(idx)&&idx>=0){
+   const i=+cid[1],u=G.f[i];
+   if(u&&ownerAt(i)===k){u._tab=idx;const card=el('c'+i);if(card)applySlotTab(card,idx);setTimeout(()=>push(true),30)}
+  }
+ }
 }
 // ---------- หัวหน้าตี้: รันเกมจริง ----------
 const cardOf=n=>{for(;n;n=n.parentElement)if(/^c\d+$/.test(n.id))return n;return null};
@@ -42100,6 +42124,7 @@ function runSkillCmd(k,c){
   const i=+mt[1],j=+mt[2],s=parseVal(mt[3]),u=G.f&&G.f[i];
   if(!u||u.hp<=0||ownerAt(i)!==k){deny(k,'ปุ่มนี้ให้เจ้าของตัวละครกด');return true}
   actor=k;fwd=true;
+  u._tab=j+1;
   try{if(typeof pickXSk==='function')pickXSk(i,j,s);else return false;}finally{actor='h';fwd=false;setTimeout(()=>push(true),60)}
   deny(k,`✔ เลือกช่องพิเศษ ${j+1} แล้ว`);
   return true;
@@ -42115,6 +42140,7 @@ function runSkillCmd(k,c){
   const i=+mt[1],j=+mt[2],tg=parseVal(mt[3]),u=G.f&&G.f[i];
   if(!u||u.hp<=0||ownerAt(i)!==k){deny(k,'ปุ่มนี้ให้เจ้าของตัวละครกด');return true}
   actor=k;fwd=true;
+  u._tab=j+1;
   try{if(typeof setXtg==='function')setXtg(i,j,tg);else return false;}finally{actor='h';fwd=false;setTimeout(()=>push(true),60)}
   return true;
  }
@@ -42192,7 +42218,7 @@ function paint(){
   const lines=pickLines(k);
   return lines?head+lines:`${head}: ${esc(tname(mem[k].team))}`;
  }).join('<div style="height:3px"></div>');
- if(bar.innerHTML!==h){bar.innerHTML=h;all({t:'bar',h})}
+ if(lastBarH!==h){renderBar(h,false);all({t:'bar',h})}
 }
 const baseCss=new Set(document.querySelectorAll('style'));
 // หน้าต่างสกิลพิเศษ: ของใครของมัน
@@ -42366,15 +42392,27 @@ let owners=[],view=null,holding=false,held=[],cardTab={};
 const fxBox=document.createElement('div');document.body.appendChild(fxBox);
 let holdTimer=0;
 const release=()=>{clearTimeout(holdTimer);holdTimer=0;setTimeout(()=>{holding=false;held.splice(0).forEach(fromHost)},60)};
+const selectSlotTab=(stab)=>{
+ if(!stab)return false;
+ const sb=stab.closest('.slot-tabs'),card=cardOf(stab);
+ if(!sb||!card)return false;
+ const idx=stab.dataset&&stab.dataset.slotTab!==undefined?+stab.dataset.slotTab:[...sb.children].indexOf(stab);
+ if(!Number.isInteger(idx)||idx<0)return false;
+ cardTab[card.id]=idx;applySlotTab(card,idx);
+ if(!host&&conn)send(conn,{t:'slotTab',card:card.id,idx});
+ return true;
+};
 window.addEventListener('pointerdown',e=>{
- if(!host&&inBattle&&el('app').contains(e.target)&&e.target.closest('button,[data-c]')){
-  holding=true;clearTimeout(holdTimer);holdTimer=setTimeout(release,1200);
+ if(!host&&inBattle&&el('app').contains(e.target)){
+  const stab=e.target.closest('.slot-tabs button');
+  if(stab){selectSlotTab(stab);holding=true;clearTimeout(holdTimer);holdTimer=setTimeout(release,1200);return}
+  if(e.target.closest('button,[data-c]')){holding=true;clearTimeout(holdTimer);holdTimer=setTimeout(release,1200)}
  }
 },true);
 window.addEventListener('pointerup',release,true);window.addEventListener('pointercancel',release,true);
 function applySlotTab(card,idx){
- const bar=card&&card.querySelector(':scope > .slot-tabs');
- const panes=card?[...card.querySelectorAll(':scope > .slot-pane')]:[];
+ const bar=card&&card.querySelector('.slot-tabs');
+ const panes=card?[...card.querySelectorAll('.slot-pane')]:[];
  if(!bar||!panes.length)return;
  const n=Math.max(0,Math.min(idx,panes.length-1));
  panes.forEach((p,k)=>p.classList.toggle('show',k===n));
@@ -42401,8 +42439,8 @@ function fromHost(m){
   if(typeof m.fx==="string")fxBox.replaceChildren(clean(m.fx));
   applyView();
  }
- else if(m.t==='bar'){bar.replaceChildren(clean(m.h));bar.insertAdjacentHTML('beforeend','<br><button data-mp="go" style="font-size:11px;padding:3px 8px;border-color:var(--g)">⚔️ ปะทะ/ยกเลิก</button> <button data-mp="leave" style="font-size:11px;padding:3px 8px">ออก</button>')}
- else if(m.t==='end'){document.documentElement.classList.remove('mp-guest');fxBox.replaceChildren();inBattle=false;cardTab={};bar.style.display='none';closeM();el('clash').classList.remove('s');rSetup();lobby()}
+ else if(m.t==='bar'){renderBar(m.h,true)}
+ else if(m.t==='end'){document.documentElement.classList.remove('mp-guest');fxBox.replaceChildren();inBattle=false;cardTab={};barMin=false;lastBarH='';bar.style.display='none';closeM();el('clash').classList.remove('s');rSetup();lobby()}
 }
 window.addEventListener('pagehide',()=>{if(peer)leave()});
 window.addEventListener('click',e=>{
@@ -42412,6 +42450,7 @@ window.addEventListener('click',e=>{
   if(a==='menu')menu();else if(a==='create')create();else if(a==='join')join(el('mpCode').value);
   else if(a==='close')hide();else if(a==='lobby')lobby();else if(a==='leave')leave();
   else if(a==='pick'){const id=b.dataset.id,rl=relOf(id,eq[id]);host?setPick('h',id,eq[id],rl):send(conn,{t:'pick',id,eq:eq[id],rel:rl})}
+  else if(a==='togglebar'){barMin=!barMin;renderBar(lastBarH,!host)}
   else if(a==='go')send(conn,{t:'go'});
   else if(a==='ready')send(conn,{t:'ready'});else if(a==='stage'){hide();rBossSelect()}
   else if(a==='invite'){invOpen=!invOpen;lobby()}
@@ -42434,11 +42473,7 @@ window.addEventListener('click',e=>{
   e.stopImmediatePropagation();e.preventDefault();
   if(e.target.closest('#go')){send(conn,{t:'go'});return}
   const stab=e.target.closest('.slot-tabs button');
-  if(stab){
-   const sb=stab.parentElement,card=cardOf(stab),idx=[...sb.children].indexOf(stab);
-   if(card&&idx>=0){cardTab[card.id]=idx;applySlotTab(card,idx)}
-   return;
-  }
+  if(stab){selectSlotTab(stab);return}
   const tab=e.target.closest('#bt-roster button[data-i],.btl-qtab[data-idx]');
   if(tab){const i=+(tab.dataset.i??tab.dataset.idx);if(owners[i]===myId){view=i;applyView()}return}
   let n=root&&e.target.closest('button,[data-c]');if(!n)return;
