@@ -46138,5 +46138,11 @@ setTimeout(injectSynBtn,100);
 window.TEAM_SYNERGIES={DEFS:SYN_DEFS,evalSetup,evalBattle,open:openSynModal};
 })();
 </script>
+
+<style id="clash-short-screen-fix">
+/* short screens (landscape phone): shrink the duel window so all of it fits */
+@media (max-height:620px){#clash{padding:6px}#clash .box{zoom:.72;max-height:calc((100dvh - 12px)/.72);padding:8px}#clash .stg{min-height:0;margin:4px 0}}
+@media (max-height:400px){#clash .box{zoom:.62;max-height:calc((100dvh - 12px)/.62)}}
+</style>
 </body>
 </html>
