@@ -40354,10 +40354,12 @@ function settings(){
  popup(`<h2>ตั้งค่า</h2><button type="button" id="stP" style="width:100%">✏️ แก้ไขโปรไฟล์</button>
 <button type="button" id="stS" style="width:100%;margin-top:8px"></button><button type="button" id="stA" style="width:100%;margin-top:8px"></button>
 <div class="pn sm" style="margin-top:12px"><div style="font-weight:700;margin-bottom:6px">🔑 Code</div><div class="row" style="gap:6px"><input id="stCode" type="text" placeholder="กรอกโค้ด..." autocomplete="off" style="flex:1;min-width:0"><button type="button" id="stCodeBtn">Submit</button></div><div id="stCodeMsg" class="sm" style="margin-top:6px;color:#fde68a"></div></div>
+<button type="button" id="stCloud" style="width:100%;margin-top:8px">☁️ เซฟคลาวด์</button>
 <button type="button" id="stO" style="width:100%;margin-top:8px">ออกจากระบบ</button>
 <button type="button" id="stR" style="width:100%;margin-top:16px;border-color:#f87171;color:#fca5a5">${rst.textContent}</button>`);
  const paint=()=>{$('stS').textContent=`ความเร็วต่อสู้ ×${speed}`;$('stA').textContent=`ฉากต่อสู้: ${stageOn?'เปิด':'ปิด'}`};
  paint();
+ $('stCloud').onclick=()=>{closeM();window.CLOUD&&window.CLOUD.open()};
  const submitCode=()=>{
   const v=($('stCode').value||'').trim(),msg=$('stCodeMsg');
   if(!v){msg.style.color='#fde68a';msg.textContent='กรุณากรอกโค้ด';return;}
@@ -42784,7 +42786,7 @@ async function join(v){
 function leave(){
  const p=peer,wasGuest=!host&&inBattle;peer=conn=null;conns={};mem={};inBattle=false;host=false;bar.style.display='none';hide();
  if(p)p.destroy();
- if(wasGuest){closeM();el('clash').classList.remove('s');G=null;rSetup()}
+ if(wasGuest){fxBox.replaceChildren();closeM();el('clash').classList.remove('s');G=null;rSetup()}
 }
 function fromGuest(c,m){
  const k=c.peer;
@@ -42799,20 +42801,25 @@ function fromGuest(c,m){
  else if(m.t==='click'&&inBattle)remote(k,m);
 }
 // ---------- หัวหน้าตี้: รันเกมจริง ----------
-const cardIdx=n=>{const f=el('field');if(!f||!f.contains(n))return -1;
+const cardOf=n=>{for(;n;n=n.parentElement)if(/^c\d+$/.test(n.id))return n;return null};
+const same=(box,c)=>[...box.querySelectorAll('[onclick]')].filter(x=>x.getAttribute('onclick')===c);
+const cardIdx=n=>{const k=cardOf(n);if(k)return +k.id.slice(1);const f=el('field');if(!f||!f.contains(n))return -1;
  for(;n&&n!==f;n=n.parentElement){
   const ids=new Set([n,...n.querySelectorAll('[onclick]')].map(x=>(/skInfo\((\d+)/.exec(x.getAttribute('onclick')||'')||[])[1]).filter(Boolean));
   if(ids.size)return ids.size===1?+[...ids][0]:-1;
  }
  return -1};
 const ownerAt=i=>(G&&G.f[i]&&G.f[i]._own)||'h';
+const deny=(k,why)=>send(conns[k],{t:'deny',why});
 function remote(k,m){
  let n=el(m.root);if(!n||!ROOTS.includes(m.root))return;
- for(const i of m.path||[])n=n&&n.children[i];
- if(!n||(n.getAttribute('onclick')||'')!==m.c||n.disabled)return;
+ const card=/^c\d+$/.test(m.card)?el(m.card):null;
+ const hit=m.c?same(card||n,m.c)[m.k]:null;
+ if(hit)n=hit;else for(const i of m.path||[])n=n&&n.children[i];
+ if(!n||(n.getAttribute('onclick')||'')!==m.c||n.disabled)return deny(k,'ปุ่มนี้เปลี่ยนไปแล้ว ลองอีกครั้ง');
  const i=cardIdx(n);
  const ok=m.root==='modal'?modalOwner===k:(i>=0?ownerAt(i)===k:(n.id==='go'||/speed|stageOn|skip/i.test(m.c)));
- if(!ok)return;
+ if(!ok)return deny(k,'ปุ่มนี้ให้หัวหน้าตี้หรือเจ้าของตัวละครกด');
  actor=k;fwd=true;if(m.root==='app')modalOwner=k;
  try{n.click()}finally{actor='h';fwd=false}
 }
@@ -42824,15 +42831,23 @@ function paint(){
  const h=need.map(k=>`${esc(mem[k].name)}: ${esc(tname(mem[k].team))} ${mem[k].go?'✅':'…'}`).join('<br>');
  if(bar.innerHTML!==h){bar.innerHTML=h;all({t:'bar',h})}
 }
+const baseCss=new Set(document.querySelectorAll('style'));
+function fxHtml(){
+ const css=[...document.querySelectorAll('style')].filter(x=>!baseCss.has(x)).map(x=>x.outerHTML).join('');
+ const ov=[...document.body.children].filter(e=>e!==box&&e!==bar&&!ROOTS.includes(e.id)&&e.id!=='frBox'&&!/^(SCRIPT|STYLE)$/.test(e.tagName)&&/cs|cut|overlay|dual|homura|yuta|(^|[- ])ov($| )|Ov($| )/i.test(e.id+' '+e.getAttribute('class'))&&getComputedStyle(e).display!=='none').map(e=>e.outerHTML).join('');
+ return ov?css+ov:'';
+}
 function push(force){
  if(!inBattle||!host)return;
  paint();
  const d={};
  ROOTS.forEach(id=>{const e=el(id),s=e.className+'\u0001'+e.innerHTML;if(force||last[id]!==s){last[id]=s;d[id]=[e.className,e.innerHTML]}});
- if(Object.keys(d).length)all({t:'view',d,own:G&&G.f?G.f.map(u=>u._own||'h'):null});
+ const fx=fxHtml();
+ if(Object.keys(d).length||force||last.fx!==fx)all({t:'view',d,own:G&&G.f?G.f.map(u=>u._own||'h'):null,fx:last.fx!==fx||force?fx:undefined});
+ last.fx=fx;
 }
-const obs=new MutationObserver(()=>{if(!timer)timer=setTimeout(()=>{timer=0;push()},200)});
-ROOTS.forEach(id=>obs.observe(el(id),{subtree:true,childList:true,attributes:true,characterData:true}));
+const obs=new MutationObserver(()=>{if(!timer)timer=setTimeout(()=>{timer=0;push()},100)});
+obs.observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
 let _turn=null;
 function tryTurn(){
  if(!G||G.busy||!Object.values(mem).every(m=>m.go))return push();
@@ -42904,7 +42919,11 @@ function clean(h){
   if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))n.removeAttribute(a.name)}));
  return t.content;
 }
-let owners=[],view=null;
+let owners=[],view=null,holding=false,held=[];
+const fxBox=document.createElement('div');document.body.appendChild(fxBox);
+const release=()=>setTimeout(()=>{holding=false;held.splice(0).forEach(fromHost)},60);
+window.addEventListener('pointerdown',e=>{if(!host&&inBattle&&el('app').contains(e.target))holding=true},true);
+window.addEventListener('pointerup',release,true);window.addEventListener('pointercancel',release,true);
 function applyView(){
  if(view===null||owners[view]!==myId)view=owners.indexOf(myId);
  if(view<0)return;
@@ -42912,16 +42931,19 @@ function applyView(){
  document.querySelectorAll('#bt-roster button[data-i],.btl-qtab[data-idx]').forEach(b=>b.classList.toggle('on',+(b.dataset.i??b.dataset.idx)===view));
 }
 function fromHost(m){
+ if(holding&&m.t==='view'){held.push(m);return}
  if(m.t==='no')fail(m.why);
+ else if(m.t==='deny'){const d=document.createElement('div');d.textContent=m.why;bar.appendChild(d);setTimeout(()=>d.remove(),2500)}
  else if(m.t==='lobby'){mem=m.mem;if(!inBattle)lobby()}
  else if(m.t==='view'){
   if(!inBattle){inBattle=true;G=null;hide();bar.style.display='block'}
   for(const id in m.d){if(!ROOTS.includes(id))continue;el(id).className=m.d[id][0];el(id).replaceChildren(clean(m.d[id][1]))}
   if(m.own)owners=m.own;
+  if(typeof m.fx==="string")fxBox.replaceChildren(clean(m.fx));
   applyView();
  }
  else if(m.t==='bar'){bar.replaceChildren(clean(m.h));bar.insertAdjacentHTML('beforeend','<br><button class="go" data-mp="go" style="width:auto;padding:8px 18px">⚔️ พร้อมปะทะ / ยกเลิก</button> <button data-mp="leave">ออกจากตี้</button>')}
- else if(m.t==='end'){inBattle=false;bar.style.display='none';closeM();el('clash').classList.remove('s');rSetup();lobby()}
+ else if(m.t==='end'){fxBox.replaceChildren();inBattle=false;bar.style.display='none';closeM();el('clash').classList.remove('s');rSetup();lobby()}
 }
 window.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-mp]');
@@ -42937,6 +42959,7 @@ window.addEventListener('click',e=>{
   return;
  }
  if(!inBattle)return;
+ if(!host&&fxBox.contains(e.target)){e.stopImmediatePropagation();fxBox.replaceChildren();return}
  const root=ROOTS.find(id=>el(id).contains(e.target));
  if(!host){
   e.stopImmediatePropagation();e.preventDefault();
@@ -42945,8 +42968,9 @@ window.addEventListener('click',e=>{
   if(tab){const i=+(tab.dataset.i??tab.dataset.idx);if(owners[i]===myId){view=i;applyView()}return}
   let n=root&&e.target.closest('button,[data-c]');if(!n)return;
   const c=n.getAttribute('data-c')||'',path=[];
+  const card=cardOf(n),k=c?[...(card||el(root)).querySelectorAll('[data-c]')].filter(x=>x.getAttribute('data-c')===c).indexOf(n):0;
   while(n.id!==root){path.unshift([...n.parentElement.children].indexOf(n));n=n.parentElement}
-  send(conn,{t:'click',root,path,c});
+  send(conn,{t:'click',root,path,c,k,card:card&&card.id});
  }else if(!fwd){
   const n=e.target.closest('[onclick]'),i=n?cardIdx(n):-1;
   if(i>=0&&ownerAt(i)!=='h'&&!/^(event\.stopPropagation\(\);)?skInfo/.test(n.getAttribute('onclick'))){e.stopImmediatePropagation();e.preventDefault()}
@@ -42956,5 +42980,36 @@ window.addEventListener('click',e=>{
 hook();
 })();
 </script>
+<script id="update-check">
+(()=>{
+if(!/^https?:$/.test(location.protocol))return;
+const loaded=Date.parse(document.lastModified);
+let latest=0,busy=false,box=null;
+function show(){
+ // รอให้ออกจากหน้าต่อสู้ก่อน จะได้ไม่เสียด่าน
+ if(box||!latest||document.querySelector('#app #boss'))return;
+ box=document.createElement('div');
+ box.setAttribute('role','alertdialog');
+ box.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#0d0a0bf2;color:#f3e9d2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center';
+ box.innerHTML='<b style="font-size:22px;color:#d4a94f">มีเวอร์ชันใหม่</b><div>กรุณาอัปเดตก่อนเล่นต่อ</div><button type="button" style="padding:12px 32px;font-size:16px">อัปเดตเลย</button>';
+ box.querySelector('button').onclick=()=>{const u=new URL(location.href);u.searchParams.set('v',latest);location.replace(u)};
+ document.body.appendChild(box);
+}
+async function check(){
+ if(busy||latest)return show();
+ busy=true;
+ try{
+  const u=new URL(location.href);u.hash='';u.searchParams.set('_check',Date.now());
+  const r=await fetch(u,{method:'HEAD',cache:'no-store'});
+  const t=Date.parse(r.headers.get('last-modified'));
+  if(r.ok&&t>loaded+2000){latest=t;show()}
+ }catch(e){}
+ busy=false;
+}
+check();setInterval(check,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+})();
+</script>
+<style>#fbBtn{display:none!important}</style>
 </body>
 </html>
