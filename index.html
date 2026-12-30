@@ -42739,10 +42739,10 @@ function setPick(k,id,e){
 }
 function picker(){
  const mine=(mem[myId]||{}).team||[];
- const ids=[...new Set([...D.map(d=>d.id),...sel.filter(find),...mine.map(x=>x.id)])];
+ const ids=[...new Set([...D.map(d=>d.id),...(window.SPECIAL_CHARS||[]).filter(c=>!c.isUnlocked||c.isUnlocked()).map(c=>c.id),...sel.filter(find),...mine.map(x=>x.id)])];
  return `<div class="sm">เลือกคนบาปของคุณ 2 คน (แตะอีกครั้งเพื่อเอาออก)</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">${ids.map(id=>{
   const t=takenBy(myId,id),on=mine.some(x=>x.id===id);
-  return `<button data-mp="pick" data-id="${esc(id)}" ${t?'disabled':''} style="font-size:11px;${on?'border-color:var(--g);color:var(--g);':''}${t?'opacity:.35':''}">${on?'✔ ':''}${esc((find(id)||{}).name||id)}${t?'<br>🔒 '+esc(t[1].name):''}</button>`}).join('')}</div>`;
+  return `<button data-mp="pick" data-id="${esc(id)}" ${t?'disabled':''} style="font-size:11px;${on?'border-color:var(--g);color:var(--g);':''}${t?'opacity:.35':''}">${on?'✔ ':''}${D.some(d=>d.id===id)?'':'★ '}${esc((find(id)||{}).name||id)}${t?'<br>🔒 '+esc(t[1].name):''}</button>`}).join('')}</div>`;
 }
 function lobby(){
  const top=box.firstElementChild?box.firstElementChild.scrollTop:0;
@@ -42795,6 +42795,7 @@ function fromGuest(c,m){
  }else if(!mem[k])return;
  else if(m.t==='pick')setPick(k,m.id,m.eq);
  else if(m.t==='ready'&&!inBattle&&mem[k].team.length===2){mem[k].ready=!mem[k].ready;sync()}
+ else if(m.t==='go'&&inBattle){if(G&&!G.busy){mem[k].go=!mem[k].go;tryTurn()}}
  else if(m.t==='click'&&inBattle)remote(k,m);
 }
 // ---------- หัวหน้าตี้: รันเกมจริง ----------
@@ -42828,7 +42829,7 @@ function push(force){
  paint();
  const d={};
  ROOTS.forEach(id=>{const e=el(id),s=e.className+'\u0001'+e.innerHTML;if(force||last[id]!==s){last[id]=s;d[id]=[e.className,e.innerHTML]}});
- if(Object.keys(d).length)all({t:'view',d});
+ if(Object.keys(d).length)all({t:'view',d,own:G&&G.f?G.f.map(u=>u._own||'h'):null});
 }
 const obs=new MutationObserver(()=>{if(!timer)timer=setTimeout(()=>{timer=0;push()},200)});
 ROOTS.forEach(id=>obs.observe(el(id),{subtree:true,childList:true,attributes:true,characterData:true}));
@@ -42838,7 +42839,27 @@ function tryTurn(){
  Object.values(mem).forEach(m=>m.go=false);go=true;
  try{_turn()}finally{go=false}
 }
+function kitsOf(c){
+ if(c.partners)return IDL.filter(i=>/Tweedle Twins/.test(i.n));
+ const real=inv;try{return IDL.filter(i=>{inv={[i.k]:1};return c.isUnlocked&&c.isUnlocked()})}finally{inv=real}
+}
 function hook(){
+ const _bonus=setBonus;
+ setBonus=function(){
+  const r=_bonus.apply(this,arguments);
+  if(!inBattle||!host||!G||!G.f)return r;
+  const mine=G.f.filter(u=>u._own&&u.hp>0&&!u.overwatch);
+  const lead=Object.keys(mem).map(k=>mine.find(u=>u._own===k)).filter(Boolean);
+  if(!lead.length)return r;
+  const others=G.f.filter(u=>!u._own&&u.hp>0&&!u.overwatch).reduce((t,u)=>t+1+(u.bonus||0),0);
+  const n=Math.max(0,Math.min(7-mine.length-others,(G.turn-1)*lead.length));
+  mine.forEach(u=>u.bonus=0);
+  for(let i=0;i<n;i++)lead[i%lead.length].bonus++;
+  mine.forEach(u=>{const len=2+u.bonus;if(u.tray&&u.tray.length>len){u.tray.length=len;if(u.xtray)u.xtray.length=u.bonus}});
+  G.bn=Math.max(0,7-mine.length-others-n);
+  lead.forEach(u=>{if(u.bonus)refill(u)});
+  return r;
+ };
  _turn=turn;
  turn=function(){
   if(!inBattle||!host||go)return _turn.apply(this,arguments);
@@ -42855,10 +42876,15 @@ function hook(){
  start=function(){
   if(!peer||!host||Object.keys(mem).length<2)return _start.apply(this,arguments);
   flat=Object.entries(mem).flatMap(([k,m])=>m.team.map(x=>({...x,own:k})));
-  const mineSel=sel;sel=flat.map(x=>x.id);inBattle=true;
+  const mineSel=sel;sel=flat.map(x=>x.id);
+  const saved={...eq};
+  (window.SPECIAL_CHARS||[]).filter(c=>sel.includes(c.id)).forEach(c=>kitsOf(c).forEach(i=>{
+   if(eq[i.s]===i.k)delete eq[i.s];
+   flat.forEach(x=>{if(x.id===i.s&&x.eq===i.k)x.eq=undefined});
+  }));inBattle=true;
   Object.values(mem).forEach(m=>m.go=false);
-  try{_start.apply(this,arguments);G.f.concat(G.b).forEach(u=>{if(flat[u.n-1])u._own=flat[u.n-1].own})}
-  finally{sel=mineSel}
+  try{_start.apply(this,arguments);G.f.concat(G.b).forEach(u=>{const x=flat.find(y=>y.id===u.id)||flat[u.n-1];if(x)u._own=x.own})}
+  finally{sel=mineSel;Object.assign(eq,saved);sv()}
   bar.style.display='block';last={};push(true);
  };
  const _boss=rBossSelect;
@@ -42878,14 +42904,23 @@ function clean(h){
   if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))n.removeAttribute(a.name)}));
  return t.content;
 }
+let owners=[],view=null;
+function applyView(){
+ if(view===null||owners[view]!==myId)view=owners.indexOf(myId);
+ if(view<0)return;
+ owners.forEach((o,i)=>{const c=el('c'+i);if(c){c.classList.toggle('bt-sel',i===view);c.classList.toggle('qb-active',i===view)}});
+ document.querySelectorAll('#bt-roster button[data-i],.btl-qtab[data-idx]').forEach(b=>b.classList.toggle('on',+(b.dataset.i??b.dataset.idx)===view));
+}
 function fromHost(m){
  if(m.t==='no')fail(m.why);
  else if(m.t==='lobby'){mem=m.mem;if(!inBattle)lobby()}
  else if(m.t==='view'){
   if(!inBattle){inBattle=true;G=null;hide();bar.style.display='block'}
   for(const id in m.d){if(!ROOTS.includes(id))continue;el(id).className=m.d[id][0];el(id).replaceChildren(clean(m.d[id][1]))}
+  if(m.own)owners=m.own;
+  applyView();
  }
- else if(m.t==='bar'){bar.replaceChildren(clean(m.h));bar.insertAdjacentHTML('beforeend','<br><button data-mp="leave">ออกจากตี้</button>')}
+ else if(m.t==='bar'){bar.replaceChildren(clean(m.h));bar.insertAdjacentHTML('beforeend','<br><button class="go" data-mp="go" style="width:auto;padding:8px 18px">⚔️ พร้อมปะทะ / ยกเลิก</button> <button data-mp="leave">ออกจากตี้</button>')}
  else if(m.t==='end'){inBattle=false;bar.style.display='none';closeM();el('clash').classList.remove('s');rSetup();lobby()}
 }
 window.addEventListener('click',e=>{
@@ -42895,6 +42930,7 @@ window.addEventListener('click',e=>{
   if(a==='menu')menu();else if(a==='create')create();else if(a==='join')join(el('mpCode').value);
   else if(a==='close')hide();else if(a==='lobby')lobby();else if(a==='leave')leave();
   else if(a==='pick'){const id=b.dataset.id;host?setPick('h',id,eq[id]):send(conn,{t:'pick',id,eq:eq[id]})}
+  else if(a==='go')send(conn,{t:'go'});
   else if(a==='ready')send(conn,{t:'ready'});else if(a==='stage'){hide();rBossSelect()}
   else if(a==='invite'){const text='เข้าตี้ Limbus Chain Battle รหัส '+code;
    if(navigator.share)navigator.share({text}).catch(()=>{});else navigator.clipboard.writeText(text).then(()=>b.textContent='คัดลอกคำเชิญแล้ว').catch(()=>b.textContent='รหัส: '+code)}
@@ -42904,6 +42940,9 @@ window.addEventListener('click',e=>{
  const root=ROOTS.find(id=>el(id).contains(e.target));
  if(!host){
   e.stopImmediatePropagation();e.preventDefault();
+  if(e.target.closest('#go')){send(conn,{t:'go'});return}
+  const tab=e.target.closest('#bt-roster button[data-i],.btl-qtab[data-idx]');
+  if(tab){const i=+(tab.dataset.i??tab.dataset.idx);if(owners[i]===myId){view=i;applyView()}return}
   let n=root&&e.target.closest('button,[data-c]');if(!n)return;
   const c=n.getAttribute('data-c')||'',path=[];
   while(n.id!==root){path.unshift([...n.parentElement.children].indexOf(n));n=n.parentElement}
