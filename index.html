@@ -35439,6 +35439,7 @@ if(typeof window.rebuildStatusRegistry==='function')window.rebuildStatusRegistry
   };
 
   const getCharBonuses=(charId)=>{
+    if(window._mpRelicOverride&&charId&&Object.prototype.hasOwnProperty.call(window._mpRelicOverride,charId))return window._mpRelicOverride[charId];
     const acc={hpFlat:0,atkFlat:0,hpPct:0,atkPct:0,defPct:0,spd:0,critRate:0,critDmg:0,basicDmgPct:0,dmgRedPct:0,healLowPct:0,healBoost:0,stagRate:0,sets:{}};
     if(!charId||!RS.equipped[charId])return acc;
     const eqMap=RS.equipped[charId];
@@ -41816,7 +41817,16 @@ const show=h=>{box.style.display='flex';box.innerHTML='<div class="pn" style="wi
 const hide=()=>box.style.display='none';
 const myName=()=>String((window.AUTH&&AUTH.user&&AUTH.user!=='~guest'&&AUTH.user)||'ผู้เล่น').slice(0,24);
 const find=id=>D.find(d=>d.id===id)||(window.SPECIAL_CHARS||[]).find(c=>c.id===id);
-const myTeam=()=>sel.slice(0,2).map(id=>({id,eq:eq[id]}));
+const emptyRel=()=>({hpFlat:0,atkFlat:0,hpPct:0,atkPct:0,defPct:0,spd:0,critRate:0,critDmg:0,basicDmgPct:0,dmgRedPct:0,healLowPct:0,healBoost:0,stagRate:0,sets:{}});
+const cleanRel=r=>{const o=emptyRel();if(!r||typeof r!=='object')return o;for(const k in r){if(k==='sets'&&r.sets&&typeof r.sets==='object'){for(const s in r.sets)if(Number.isFinite(+r.sets[s]))o.sets[s]=+r.sets[s]}else if(typeof r[k]==='number'&&Number.isFinite(r[k]))o[k]=r[k];else if(typeof r[k]==='boolean')o[k]=r[k]}return o};
+const relOf=(id,e)=>{
+ const prev=window._mpRelicOverride;window._mpRelicOverride=null;
+ const old=eq[id],had=Object.prototype.hasOwnProperty.call(eq,id);
+ try{if(!window.RELIC_API||!window.RELIC_API.getCharBonuses)return null;if(e!==undefined)eq[id]=e;else delete eq[id];return cleanRel(window.RELIC_API.getCharBonuses(id))}
+ catch(_){return null}
+ finally{window._mpRelicOverride=prev;if(had)eq[id]=old;else delete eq[id]}
+};
+const myTeam=()=>sel.slice(0,2).map(id=>({id,eq:eq[id],rel:relOf(id,eq[id])}));
 const tname=t=>t.map(x=>(IDN[x.eq]||find(x.id)||{}).n||(find(x.id)||{}).name||x.id).join(', ');
 const send=(c,m)=>{if(c&&c.open)c.send(m)};
 const all=m=>Object.values(conns).forEach(c=>send(c,m));
@@ -41828,11 +41838,11 @@ function menu(){
 }
 const takenBy=(k,id)=>Object.entries(mem).find(([o,m])=>o!==k&&m.team.some(x=>x.id===id));
 const face=x=>{const d=find(x.id)||{},i=IDN[x.eq];return `<div style="text-align:center;width:92px"><div class="av pt pt-${esc(pid(x.id,(i||{}).n))}" style="width:56px;height:66px;margin:auto"></div><div class="sm"><b>${esc(d.name||x.id)}</b><br>${esc((i||{}).n||'')}</div></div>`};
-function setPick(k,id,e){
+function setPick(k,id,e,rel){
  const m=mem[k];if(!m||inBattle||!find(id))return;
  const i=m.team.findIndex(x=>x.id===id);
  if(i>=0)m.team.splice(i,1);
- else{if(takenBy(k,id))return;if(m.team.length>=2)m.team.shift();m.team.push({id,eq:e})}
+ else{if(takenBy(k,id))return;if(m.team.length>=2)m.team.shift();m.team.push({id,eq:e,rel:rel?cleanRel(rel):(k==='h'?relOf(id,e):null)})}
  if(k!=='h')m.ready=false;sync();
 }
 function picker(){
@@ -42039,7 +42049,7 @@ function leave(){
  invOpen=false;invState={};
  const p=peer,wasGuest=!host&&inBattle,wasHost=host&&inBattle;
  if(!host)send(conn,{t:'bye'});
- peer=conn=null;conns={};mem={};inBattle=false;host=false;lastFx={};bar.style.display='none';hide();
+ peer=conn=null;conns={};mem={};inBattle=false;host=false;window._mpRelicOverride=null;lastFx={};bar.style.display='none';hide();
  if(p)setTimeout(()=>p.destroy(),300);
  document.querySelectorAll('body>[data-mp-away]').forEach(x=>x.id==='modal'?x.removeAttribute('data-mp-away'):x.remove());
  if(wasHost){const g=G,out=()=>{if(G!==g||peer)return;if(g&&g.busy)return setTimeout(out,500);closeM();el('clash').classList.remove('s');G=null;rSetup()};out()}
@@ -42050,10 +42060,10 @@ function fromGuest(c,m){
  if(m.t==='bye')return disband(k);
  if(m.t==='hi'){
   if(Object.keys(mem).length>=MAX||inBattle){send(c,{t:'no',why:inBattle?'ตี้นี้เริ่มด่านแล้ว':'ตี้เต็มแล้ว'});return}
-  const team=(Array.isArray(m.team)?m.team:[]).filter(x=>x&&find(x.id)&&!takenBy(k,x.id)).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).slice(0,2);
+  const team=(Array.isArray(m.team)?m.team:[]).filter(x=>x&&find(x.id)&&!takenBy(k,x.id)).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).slice(0,2).map(x=>({id:x.id,eq:x.eq,rel:x.rel?cleanRel(x.rel):null}));
   conns[k]=c;mem[k]={name:String(m.name).slice(0,24),team,ready:false};sync();
  }else if(!mem[k])return;
- else if(m.t==='pick')setPick(k,m.id,m.eq);
+ else if(m.t==='pick')setPick(k,m.id,m.eq,m.rel);
  else if(m.t==='ready'&&!inBattle&&mem[k].team.length>=1){mem[k].ready=!mem[k].ready;sync()}
  else if(m.t==='go'&&inBattle){if(G&&!G.busy){mem[k].go=!mem[k].go;tryTurn()}}
  else if(m.t==='click'&&inBattle)remote(k,m);
@@ -42187,10 +42197,12 @@ function hook(){
    if(eq[i.s]===i.k)delete eq[i.s];
    flat.forEach(x=>{if(x.id===i.s&&x.eq===i.k)x.eq=undefined});
   }));inBattle=true;
+  window._mpRelicOverride={};
+  flat.forEach(x=>{if(x.own!=='h')window._mpRelicOverride[x.id]=x.rel?cleanRel(x.rel):emptyRel()});
   Object.values(mem).forEach(m=>m.go=false);
   const before=G;entering=true;
   try{_start.apply(this,arguments);if(G&&G!==before)G.f.concat(G.b).forEach(u=>{const x=flat.find(y=>y.id===u.id)||flat[u.n-1];if(x)u._own=x.own})}
-  finally{entering=false;sel=mineSel;Object.assign(eq,saved);sv();if(!G||G===before)inBattle=false}
+  finally{entering=false;sel=mineSel;Object.assign(eq,saved);sv();if(!G||G===before){inBattle=false;window._mpRelicOverride=null}}
   if(!inBattle)return;
   bar.style.display='block';last={};push(true);
  };
@@ -42200,7 +42212,7 @@ function hook(){
  const _boss=rBossSelect;
  rBossSelect=function(){
   _boss.apply(this,arguments);
-  if(inBattle&&host){inBattle=false;bar.style.display='none';all({t:'end'});Object.entries(mem).forEach(([k,m])=>m.ready=k==='h');all({t:'lobby',mem})}
+  if(inBattle&&host){inBattle=false;window._mpRelicOverride=null;bar.style.display='none';all({t:'end'});Object.entries(mem).forEach(([k,m])=>m.ready=k==='h');all({t:'lobby',mem})}
   if(!el('app').querySelector('[data-mp="menu"],[data-mp="lobby"]'))el('app').insertAdjacentHTML('afterbegin',`<div class="pn row sp" style="margin-bottom:8px"><span>${peer?'ตี้ '+esc(code)+': เลือกด่านด้านล่าง':'เล่นด้วยกันสูงสุด 3 คน'}</span><button data-mp="${peer?'lobby':'menu'}">👥 ${peer?'ดูตี้':'Multiplayer'}</button></div>`);
  };
 }
@@ -42249,7 +42261,7 @@ window.addEventListener('click',e=>{
   e.stopImmediatePropagation();const a=b.dataset.mp;
   if(a==='menu')menu();else if(a==='create')create();else if(a==='join')join(el('mpCode').value);
   else if(a==='close')hide();else if(a==='lobby')lobby();else if(a==='leave')leave();
-  else if(a==='pick'){const id=b.dataset.id;host?setPick('h',id,eq[id]):send(conn,{t:'pick',id,eq:eq[id]})}
+  else if(a==='pick'){const id=b.dataset.id,rl=relOf(id,eq[id]);host?setPick('h',id,eq[id],rl):send(conn,{t:'pick',id,eq:eq[id],rel:rl})}
   else if(a==='go')send(conn,{t:'go'});
   else if(a==='ready')send(conn,{t:'ready'});else if(a==='stage'){hide();rBossSelect()}
   else if(a==='invite'){invOpen=!invOpen;lobby()}
