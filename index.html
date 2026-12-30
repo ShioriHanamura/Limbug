@@ -42855,7 +42855,7 @@ const baseCss=new Set(document.querySelectorAll('style'));
 function fxHtml(){
  const css=[...document.querySelectorAll('style')].filter(x=>!baseCss.has(x)).map(x=>x.outerHTML).join('');
  const ov=[...document.body.children].filter(e=>{
-  if(e===box||e===bar||ROOTS.includes(e.id)||['frBox','fbBox','fbBtn'].includes(e.id)||/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)||e.querySelector('input[type=password],input[type=email]'))return false;
+  if(e===box||e===bar||ROOTS.includes(e.id)||['frBox','fbBox','fbBtn','home','idp'].includes(e.id)||/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)||e.querySelector('input[type=password],input[type=email]'))return false;
   const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&c.opacity!=='0';
  }).map(e=>e.outerHTML).join('');
  return ov?css+ov:'';
@@ -45257,5 +45257,7 @@ stOpen=function(u,h,ls,rs_){const ok=_so.apply(this,arguments);if(ok&&G&&G.e){co
 })();
 </script>
 <script>if(window.mpInstall)window.mpInstall();</script>
+<style id="mp-guest-css">/* เพื่อนในตี้: ห้ามหน้าหลัก/หน้าเมนูของตัวเองบังจอการต่อสู้ */
+html.mp-guest #home,html.mp-guest #idp,html.mp-guest #frBox,html.mp-guest #fbBox{display:none!important}</style>
 </body>
 </html>
