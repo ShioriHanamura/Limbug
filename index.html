@@ -42695,7 +42695,7 @@ const all=m=>Object.values(conns).forEach(c=>send(c,m));
 
 function menu(){
  if(!sel.length)return rSetup();
- show(`<b>Multiplayer (สูงสุด ${MAX} คน)</b><div class="sm">เริ่มต้นด้วย 2 คนแรกในทีม และเปลี่ยนได้ในตี้ (ห้ามซ้ำกัน)</div>
+ show(`<b>Multiplayer (สูงสุด ${MAX} คน)</b><div class="sm">เลือกได้ 1–2 คน เริ่มต้นด้วย 2 คนแรกในทีม และเปลี่ยนได้ในตี้ (ห้ามซ้ำกัน)</div>
  <button class="go" data-mp="create">สร้างตี้</button><input id="mpCode" placeholder="รหัสตี้" maxlength="6" style="text-transform:uppercase"><button data-mp="join">เข้าร่วมตี้</button><button data-mp="close">ปิด</button>`);
 }
 const takenBy=(k,id)=>Object.entries(mem).find(([o,m])=>o!==k&&m.team.some(x=>x.id===id));
@@ -42710,17 +42710,17 @@ function setPick(k,id,e){
 function picker(){
  const mine=(mem[myId]||{}).team||[];
  const ids=[...new Set([...D.map(d=>d.id),...(window.SPECIAL_CHARS||[]).filter(c=>!c.isUnlocked||c.isUnlocked()).map(c=>c.id),...sel.filter(find),...mine.map(x=>x.id)])];
- return `<div class="sm">เลือกคนบาปของคุณ 2 คน (แตะอีกครั้งเพื่อเอาออก)</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">${ids.map(id=>{
+ return `<div class="sm">เลือกคนบาปของคุณ 1–2 คน (แตะอีกครั้งเพื่อเอาออก)</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">${ids.map(id=>{
   const t=takenBy(myId,id),on=mine.some(x=>x.id===id);
   return `<button data-mp="pick" data-id="${esc(id)}" ${t?'disabled':''} style="font-size:11px;${on?'border-color:var(--g);color:var(--g);':''}${t?'opacity:.35':''}">${on?'✔ ':''}${D.some(d=>d.id===id)?'':'★ '}${esc((find(id)||{}).name||id)}${t?'<br>🔒 '+esc(t[1].name):''}</button>`}).join('')}</div>`;
 }
 function lobby(){
  const top=box.firstElementChild?box.firstElementChild.scrollTop:0;
  const list=Object.entries(mem),mine=mem[myId]||{};
- const ok=list.length>1&&list.every(([k,m])=>m.team.length===2&&(k==='h'||m.ready));
+ const ok=list.length>1&&list.every(([k,m])=>m.team.length>=1&&(k==='h'||m.ready));
  show(`<b>ตี้ ${esc(code)} (${list.length}/${MAX})</b>${list.map(([k,m])=>`<div class="pn"><b>${esc(m.name)}</b> ${k==='h'?'👑':m.ready?'✅ พร้อม':'⏳ ยังไม่พร้อม'}<div class="row" style="justify-content:center">${m.team.map(face).join('')||'<span class="sm">ยังไม่ได้เลือก</span>'}</div></div>`).join('')}
  ${host?`<button data-mp="invite">${invOpen?'ซ่อนรายชื่อเพื่อน':'เชิญเพื่อน'}</button>${invOpen?invList():''}<button class="go" data-mp="stage" ${ok?'':'disabled'}>เลือกด่าน</button>`
- :`<button class="go" data-mp="ready" ${(mine.team||[]).length===2?'':'disabled'}>${mine.ready?'ยกเลิกเตรียมพร้อม':'กดเตรียมพร้อม'}</button>`}<button data-mp="leave">ออกจากตี้</button>${picker()}`);
+ :`<button class="go" data-mp="ready" ${(mine.team||[]).length>=1?'':'disabled'}>${mine.ready?'ยกเลิกเตรียมพร้อม':'กดเตรียมพร้อม'}</button>`}<button data-mp="leave">ออกจากตี้</button>${picker()}`);
  box.firstElementChild.scrollTop=top;
 }
 const sync=()=>{all({t:'lobby',mem});if(!inBattle)lobby()};
@@ -42815,7 +42815,7 @@ function fromGuest(c,m){
   conns[k]=c;mem[k]={name:String(m.name).slice(0,24),team,ready:false};sync();
  }else if(!mem[k])return;
  else if(m.t==='pick')setPick(k,m.id,m.eq);
- else if(m.t==='ready'&&!inBattle&&mem[k].team.length===2){mem[k].ready=!mem[k].ready;sync()}
+ else if(m.t==='ready'&&!inBattle&&mem[k].team.length>=1){mem[k].ready=!mem[k].ready;sync()}
  else if(m.t==='go'&&inBattle){if(G&&!G.busy){mem[k].go=!mem[k].go;tryTurn()}}
  else if(m.t==='click'&&inBattle)remote(k,m);
 }
@@ -42898,6 +42898,7 @@ function hook(){
   lead.forEach(u=>{if(u.bonus)refill(u)});
   return r;
  };
+ window.mpInstall=()=>{
  _turn=turn;
  turn=function(){
   if(!inBattle||!host||go)return _turn.apply(this,arguments);
@@ -42910,9 +42911,9 @@ function hook(){
   const old=eq[d.id];eq[d.id]=slot.eq;
   try{return _mk.apply(this,arguments)}finally{eq[d.id]=old}
  };
- const _start=start;
- start=function(){
-  if(!peer||!host||Object.keys(mem).length<2)return _start.apply(this,arguments);
+ let entering=false;
+ const withParty=_start=>function(){
+  if(entering||!peer||!host||Object.keys(mem).length<2)return _start.apply(this,arguments);
   flat=Object.entries(mem).flatMap(([k,m])=>m.team.map(x=>({...x,own:k})));
   const mineSel=sel;sel=flat.map(x=>x.id);
   const saved={...eq};
@@ -42921,9 +42922,14 @@ function hook(){
    flat.forEach(x=>{if(x.id===i.s&&x.eq===i.k)x.eq=undefined});
   }));inBattle=true;
   Object.values(mem).forEach(m=>m.go=false);
-  try{_start.apply(this,arguments);G.f.concat(G.b).forEach(u=>{const x=flat.find(y=>y.id===u.id)||flat[u.n-1];if(x)u._own=x.own})}
-  finally{sel=mineSel;Object.assign(eq,saved);sv()}
+  const before=G;entering=true;
+  try{_start.apply(this,arguments);if(G&&G!==before)G.f.concat(G.b).forEach(u=>{const x=flat.find(y=>y.id===u.id)||flat[u.n-1];if(x)u._own=x.own})}
+  finally{entering=false;sel=mineSel;Object.assign(eq,saved);sv();if(!G||G===before)inBattle=false}
+  if(!inBattle)return;
   bar.style.display='block';last={};push(true);
+ };
+ start=withParty(start);
+ ['startForgottenStage','startFlatBrokeGamblerStage'].forEach(n=>{if(typeof window[n]==='function')window[n]=withParty(window[n])});
  };
  const _boss=rBossSelect;
  rBossSelect=function(){
@@ -45250,5 +45256,6 @@ const _so=stOpen;
 stOpen=function(u,h,ls,rs_){const ok=_so.apply(this,arguments);if(ok&&G&&G.e){const k=(G.e.it||[]).findIndex(s=>s&&s.name===rs_);if(k>=0)document.getElementById('cs2').textContent=`[${L[k]}] ${rs_}`}return ok};
 })();
 </script>
+<script>if(window.mpInstall)window.mpInstall();</script>
 </body>
 </html>
