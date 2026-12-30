@@ -42786,7 +42786,7 @@ async function join(v){
 function leave(){
  const p=peer,wasGuest=!host&&inBattle;peer=conn=null;conns={};mem={};inBattle=false;host=false;bar.style.display='none';hide();
  if(p)p.destroy();
- if(wasGuest){fxBox.replaceChildren();closeM();el('clash').classList.remove('s');G=null;rSetup()}
+ if(wasGuest){document.documentElement.classList.remove('mp-guest');fxBox.replaceChildren();closeM();el('clash').classList.remove('s');G=null;rSetup()}
 }
 function fromGuest(c,m){
  const k=c.peer;
@@ -42821,7 +42821,8 @@ function remote(k,m){
  const ok=m.root==='modal'?modalOwner===k:(i>=0?ownerAt(i)===k:(n.id==='go'||/speed|stageOn|skip/i.test(m.c)));
  if(!ok)return deny(k,'ปุ่มนี้ให้หัวหน้าตี้หรือเจ้าของตัวละครกด');
  actor=k;fwd=true;if(m.root==='app')modalOwner=k;
- try{n.click()}finally{actor='h';fwd=false}
+ const picked=/pick\w*Sk/.test(m.c)?(n.querySelector('span')||n).textContent:'';
+ try{n.click()}finally{actor='h';fwd=false;setTimeout(()=>{push(true);if(picked)deny(k,'✔ เลือกแล้ว: '+picked)},150)}
 }
 function paint(){
  if(!inBattle||!host)return;
@@ -42834,7 +42835,10 @@ function paint(){
 const baseCss=new Set(document.querySelectorAll('style'));
 function fxHtml(){
  const css=[...document.querySelectorAll('style')].filter(x=>!baseCss.has(x)).map(x=>x.outerHTML).join('');
- const ov=[...document.body.children].filter(e=>e!==box&&e!==bar&&!ROOTS.includes(e.id)&&e.id!=='frBox'&&!/^(SCRIPT|STYLE)$/.test(e.tagName)&&/cs|cut|overlay|dual|homura|yuta|(^|[- ])ov($| )|Ov($| )/i.test(e.id+' '+e.getAttribute('class'))&&getComputedStyle(e).display!=='none').map(e=>e.outerHTML).join('');
+ const ov=[...document.body.children].filter(e=>{
+  if(e===box||e===bar||ROOTS.includes(e.id)||['frBox','fbBox','fbBtn'].includes(e.id)||/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)||e.querySelector('input[type=password],input[type=email]'))return false;
+  const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&c.opacity!=='0';
+ }).map(e=>e.outerHTML).join('');
  return ov?css+ov:'';
 }
 function push(force){
@@ -42843,7 +42847,7 @@ function push(force){
  const d={};
  ROOTS.forEach(id=>{const e=el(id),s=e.className+'\u0001'+e.innerHTML;if(force||last[id]!==s){last[id]=s;d[id]=[e.className,e.innerHTML]}});
  const fx=fxHtml();
- if(Object.keys(d).length||force||last.fx!==fx)all({t:'view',d,own:G&&G.f?G.f.map(u=>u._own||'h'):null,fx:last.fx!==fx||force?fx:undefined});
+ if(Object.keys(d).length||force||last.fx!==fx)all({t:'view',d,cls:document.body.className,own:G&&G.f?G.f.map(u=>u._own||'h'):null,fx:last.fx!==fx||force?fx:undefined});
  last.fx=fx;
 }
 const obs=new MutationObserver(()=>{if(!timer)timer=setTimeout(()=>{timer=0;push()},100)});
@@ -42883,7 +42887,7 @@ function hook(){
  };
  const _mk=mk;
  mk=function(d,n){
-  const slot=inBattle&&host&&flat[n-1];if(!slot)return _mk.apply(this,arguments);
+  const slot=inBattle&&host&&flat.find(x=>x.id===d.id);if(!slot)return _mk.apply(this,arguments);
   const old=eq[d.id];eq[d.id]=slot.eq;
   try{return _mk.apply(this,arguments)}finally{eq[d.id]=old}
  };
@@ -42925,8 +42929,7 @@ const release=()=>setTimeout(()=>{holding=false;held.splice(0).forEach(fromHost)
 window.addEventListener('pointerdown',e=>{if(!host&&inBattle&&el('app').contains(e.target))holding=true},true);
 window.addEventListener('pointerup',release,true);window.addEventListener('pointercancel',release,true);
 function applyView(){
- if(view===null||owners[view]!==myId)view=owners.indexOf(myId);
- if(view<0)return;
+ if(view===null||owners[view]!==myId)return;
  owners.forEach((o,i)=>{const c=el('c'+i);if(c){c.classList.toggle('bt-sel',i===view);c.classList.toggle('qb-active',i===view)}});
  document.querySelectorAll('#bt-roster button[data-i],.btl-qtab[data-idx]').forEach(b=>b.classList.toggle('on',+(b.dataset.i??b.dataset.idx)===view));
 }
@@ -42936,14 +42939,15 @@ function fromHost(m){
  else if(m.t==='deny'){const d=document.createElement('div');d.textContent=m.why;bar.appendChild(d);setTimeout(()=>d.remove(),2500)}
  else if(m.t==='lobby'){mem=m.mem;if(!inBattle)lobby()}
  else if(m.t==='view'){
-  if(!inBattle){inBattle=true;G=null;hide();bar.style.display='block'}
+  if(!inBattle){inBattle=true;G=null;hide();document.documentElement.classList.add('mp-guest');bar.style.display='block'}
   for(const id in m.d){if(!ROOTS.includes(id))continue;el(id).className=m.d[id][0];el(id).replaceChildren(clean(m.d[id][1]))}
   if(m.own)owners=m.own;
+  if(typeof m.cls==='string')document.body.className=m.cls;
   if(typeof m.fx==="string")fxBox.replaceChildren(clean(m.fx));
   applyView();
  }
- else if(m.t==='bar'){bar.replaceChildren(clean(m.h));bar.insertAdjacentHTML('beforeend','<br><button class="go" data-mp="go" style="width:auto;padding:8px 18px">⚔️ พร้อมปะทะ / ยกเลิก</button> <button data-mp="leave">ออกจากตี้</button>')}
- else if(m.t==='end'){fxBox.replaceChildren();inBattle=false;bar.style.display='none';closeM();el('clash').classList.remove('s');rSetup();lobby()}
+ else if(m.t==='bar'){bar.replaceChildren(clean(m.h));bar.insertAdjacentHTML('beforeend','<br><button data-mp="go" style="font-size:11px;padding:3px 8px;border-color:var(--g)">⚔️ ปะทะ/ยกเลิก</button> <button data-mp="leave" style="font-size:11px;padding:3px 8px">ออก</button>')}
+ else if(m.t==='end'){document.documentElement.classList.remove('mp-guest');fxBox.replaceChildren();inBattle=false;bar.style.display='none';closeM();el('clash').classList.remove('s');rSetup();lobby()}
 }
 window.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-mp]');
@@ -42971,6 +42975,10 @@ window.addEventListener('click',e=>{
   const card=cardOf(n),k=c?[...(card||el(root)).querySelectorAll('[data-c]')].filter(x=>x.getAttribute('data-c')===c).indexOf(n):0;
   while(n.id!==root){path.unshift([...n.parentElement.children].indexOf(n));n=n.parentElement}
   send(conn,{t:'click',root,path,c,k,card:card&&card.id});
+  if(card&&/pick\w*Sk/.test(c)){
+   const group=c.slice(0,c.lastIndexOf(','));
+   card.querySelectorAll('[data-c]').forEach(x=>{if(x.getAttribute('data-c').startsWith(group+','))x.classList.toggle('on',x===n)});
+  }
  }else if(!fwd){
   const n=e.target.closest('[onclick]'),i=n?cardIdx(n):-1;
   if(i>=0&&ownerAt(i)!=='h'&&!/^(event\.stopPropagation\(\);)?skInfo/.test(n.getAttribute('onclick'))){e.stopImmediatePropagation();e.preventDefault()}
@@ -43011,5 +43019,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 })();
 </script>
 <style>#fbBtn{display:none!important}</style>
+<style>html.mp-guest #hmBack{display:none!important}</style>
 </body>
 </html>
