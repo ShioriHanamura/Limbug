@@ -35787,7 +35787,9 @@ if(typeof window.rebuildStatusRegistry==='function')window.rebuildStatusRegistry
   }
   window.RELIC_API={
 addT4:n=>{RS.tickets.t4+=n;saveState();},
-    getState:()=>RS,getCharBonuses,getRelicImg,getRelicSet,createRelic,
+    getState:()=>RS,getCharBonuses,getRelicImg,getRelicSet,createRelic,fmtStat,
+    statRows:cid=>{const c=getAllChars().find(x=>x.id===cid);if(!c)return[];const d=getCharCardData(c),b=getCharBonuses(cid);
+      return[['HP',d.totalHp],['ATK',d.atk],['DEF',d.def],['SPD',d.totalSpd],['CRIT Rate',(b.critRate||0)+'%'],['CRIT DMG','+'+(b.critDmg||0)+'%'],['Healing Boost',(b.healBoost||0)+'%'],['Stagger Rate',(b.stagRate||0)+'%']];},
     addExpToRelic,instantMaxRelic,salvageRelic,resetRelicSubs,equipRelic,unequipSlot,
     addDrop:(rel)=>{if(!rel)return;RS.items.unshift(rel);saveState();},
     openModal:(charId)=>{if(charId)window._relModalChar=charId;window._relModalSlot='all';window.renderRelicPage('setup');}
@@ -36185,17 +36187,18 @@ if(typeof hurt==='function'&&!window._relHurtHook){
     let body='';
 
     if(RUI.view==='equip'){
-      const list=chars.map(c=>`<button type="button" class="rx-ch${c.id===cid?' on':''}" aria-label="${esc(c.name)}" title="${esc(c.name)}" onclick="_relSelectChar('${c.id}')">${face(c,'rx-face')}${c.relCnt?`<i>${c.relCnt}</i>`:''}</button>`).join('');
+      const list=chars.map(c=>`<button type="button" class="rx-ch${c.id===cid?' on':''}" aria-label="${esc(c.name)}" title="${esc(c.name)}" onclick="_relSelectChar('${c.id}')">${face(c,'rx-face')}<span class="rx-chname">${esc(c.name)}</span>${c.relCnt?`<i>${c.relCnt}</i>`:''}</button>`).join('');
       const slots=SLOTS.map(sl=>{
         const it=relById(eqMap[sl]);if(it)mainVal(it);
-        return `<button type="button" class="rx-slot s-${sl}" onclick="_rxOpen('${sl}')" aria-label="${SLOT_META[sl].th}"><span class="rx-orb">${it?`<img src="${getRelicImg(it)}" alt="">`:'＋'}</span><em>${it?'+'+it.lv:SLOT_META[sl].th}</em></button>`;
+        const info=it?`<b>${esc(getRelicSet(it.setId)?.name||it.name)}</b><span class="rx-main">${esc(fmtStat(it.mainStat,it.mainVal))}</span><small>${it.subs.map(x=>esc(fmtStat(x.stat,x.val))).join(' • ')}</small>`:'<small>แตะเพื่อใส่</small>';
+        return `<button type="button" class="rx-card" onclick="_rxOpen('${sl}')"><span class="rx-orb">${it?`<img src="${getRelicImg(it)}" alt="">`:'＋'}</span><span class="rx-info"><em>${SLOT_META[sl].th}${it?' +'+it.lv:''}</em>${info}</span></button>`;
       }).join('');
       const idns=(!cur.sp&&cur.ownedIdns.length>1)?`<select aria-label="Identity" onchange="_relSwitchIdn('${cid}',this.value)">${cur.ownedIdns.map(x=>`<option value="${x.k}" ${x.k===cur.eqk?'selected':''}>${esc(x.n)}</option>`).join('')}</select>`:`<div class="sm">${esc(cur.idName)}</div>`;
       const rows=[['HP',cur.totalHp],['ATK',cur.atk],['DEF',cur.def],['SPD',cur.totalSpd],['Healing Boost',(b.healBoost||0)+'%'],['Stagger Rate',(b.stagRate||0)+'%'],['CRIT Rate',(b.critRate||0)+'%'],['CRIT DMG','+'+(b.critDmg||0)+'%']]
         .map(([k,v])=>`<div class="rx-row"><span>${k}</span><b>${v}</b></div>`).join('');
       body=`<div class="rx-equip">
         <div class="rx-chars" data-scroll="chars">${list}</div>
-        <div class="rx-ring">${face(cur,'rx-hero')}${slots}</div>
+        <div class="rx-cards">${slots}</div>
         <div class="rx-side" data-scroll="side">${idns}${roleSelect(cur)}${rows}<h3>เซ็ตเอฟเฟกต์</h3>${setHtml(b.sets)}
           <div class="rx-btns"><button type="button" onclick="_rxAuto()">สวมใส่อัตโนมัติ</button><button type="button" onclick="_rxSets()">📁 ชุดที่บันทึก</button><button type="button" onclick="_rxOpen('head')">เปลี่ยน</button><button type="button" ${SLOTS.some(sl=>eqMap[sl])?'':'disabled'} onclick="_relClearOne('${cid}')">ถอดทั้งหมด</button><button type="button" onclick="_relOverview()">📋 ใครใส่อะไร</button></div></div>
       </div>`;
@@ -39371,7 +39374,7 @@ function draw(){
  if(view==='team')return drawTeam();
  const a=A.acc[A.user],team=sel.length?sel:D.map(d=>d.id),id=team[art%team.length];
  const d=D.find(x=>x.id===id)||(window.SPECIAL_CHARS||[]).find(x=>x.id===id)||D[0],i=IDN[eq[d.id]];
- home.innerHTML=`<div id="hmTop"><button type="button" class="fr" data-h="news" aria-label="Notification">📢<small>แจ้งเตือน</small></button><button type="button" class="fr" data-h="mail" aria-label="Mailbox">✉️<small>จดหมาย</small>${dot.style.display==='none'?'':'<i>!</i>'}</button><button type="button" class="fr" data-h="set" aria-label="Settings">⚙️<small>ตั้งค่า</small></button></div>
+ home.innerHTML=`<div id="hmTop"><button type="button" class="fr" data-h="news" aria-label="Notification">📢<small>แจ้งเตือน</small>${(()=>{try{return localStorage.getItem('lcbNewsRead')==='2026-12-30'}catch(e){return false}})()?'':'<i data-news-dot aria-label="ยังไม่ได้อ่าน" style="width:12px;height:12px;min-width:0;padding:0;border-radius:50%;background:#ef4444"></i>'}</button><button type="button" class="fr" data-h="mail" aria-label="Mailbox">✉️<small>จดหมาย</small>${dot.style.display==='none'?'':'<i>!</i>'}</button><button type="button" class="fr" data-h="set" aria-label="Settings">⚙️<small>ตั้งค่า</small></button></div>
 <div id="hmWin" class="fr"><div class="hmSide"><button type="button" class="fr" data-go="relic" aria-label="Relic">🏺</button><button type="button" class="fr" data-go="special" aria-label="ตัวละครพิเศษ">✦</button></div>
 <button type="button" id="hmArt" class="fr" data-h="art" aria-label="เปลี่ยนตัวละครที่แสดง"><div class="pt pt-${pid(d.id,(i||{}).n)}"></div>${sharp(d,i)}<span>${esc(d.name)}${i?`<br><small>${esc(i.n)}</small>`:''}</span></button></div>
 <div id="hmBan"><button type="button" class="fr" data-go="extract">IDENTITY EXTRACTION<small>สุ่ม Identity และไอเทม</small></button><button type="button" class="fr" data-go="drive">BOSS DRIVE<small>เลือกบอสและเข้าด่าน</small></button><button type="button" class="fr" data-go="dispense">EXCHANGE<small>แลก Identity / Items / Relic</small></button></div>
@@ -39434,7 +39437,7 @@ home.addEventListener('click',e=>{
  else if(h==='prof')chip.querySelector('[data-prof]').click();
  else if(h==='mail'){$('mb').innerHTML='';gift.click()}
  else if(h==='set')settings();
- else if(h==='news')popup(`<h2>แจ้งเตือน</h2><div class="pn sm">• หน้าหลักแบบใหม่<br>• แยก User / Nickname และเปลี่ยนรูปโปรไฟล์ได้<br>• แก้ Identity หายหลังโหลดใหม่</div>${dot.style.display==='none'?'':'<div class="pn sm" style="margin-top:6px">🎁 มีของขวัญรอรับในจดหมาย</div>'}`);
+ else if(h==='news'&&(document.querySelector('[data-news-dot]')?.remove(),(()=>{try{localStorage.setItem('lcbNewsRead','2026-12-30')}catch(e){}})(),true))popup(`<h2>แจ้งเตือน</h2><div class="pn sm">ทางเรามีการแก้บัค, เพิ่มId ใหม่2 id, บอสใหม่, ระบบเพื่อนและ multiplayer, รีริกเซ็ทใหม่, เสียงเพลง, เควส, ปรับสมดุล, ระดับความยาก, โปรไฟล์และการปรับหน้ารีริกใหม่</div><div class="pn sm" style="margin-top:6px">• หน้าหลักแบบใหม่<br>• แยก User / Nickname และเปลี่ยนรูปโปรไฟล์ได้<br>• แก้ Identity หายหลังโหลดใหม่</div>${dot.style.display==='none'?'':'<div class="pn sm" style="margin-top:6px">🎁 มีของขวัญรอรับในจดหมาย</div>'}`);
 });
 /* ปุ่มกลับหน้าหลัก บนทุกหน้าที่ไม่ใช่การต่อสู้ */
 function addBack(){
@@ -41692,11 +41695,13 @@ function paint(){
     return;
   }
   view=null;
+  const ava=l=>{let a='';try{a=String(JSON.parse((profiles[other(l)]||{}).card).av||'').replace(/[^\w-]/g,'')}catch(e){}
+    return a?`<span class="pt pt-${a}" style="width:44px;height:44px;flex:none;border-radius:50%;background-size:cover;background-position:center 16%"></span>`:'<span style="width:44px;text-align:center;font-size:28px">👤</span>'};
   const inc=all.filter(([,l])=>l.status==='pending'&&l.from!==me.uid).map(([id,l])=>`<div class="fr-row"><span class="fr-n">${name(l)}<span class="fr-s">ขอเป็นเพื่อน</span></span><button type="button" data-a="ok" data-id="${esc(id)}">รับ</button><button type="button" data-a="del" data-id="${esc(id)}">ปฏิเสธ</button></div>`).join('');
   const out=all.filter(([,l])=>l.status==='pending'&&l.from===me.uid).map(([id,l])=>`<div class="fr-row"><span class="fr-n">${name(l)}<span class="fr-s">รอตอบรับ</span></span><button type="button" data-a="del" data-id="${esc(id)}">ยกเลิก</button></div>`).join('');
   const rank={lobby:0,battle:0,away:1,'':2};
   const fr=all.filter(([,l])=>l.status==='ok').map(([id,l])=>({id,l,s:status(profiles[other(l)])})).sort((a,b)=>rank[a.s.k]-rank[b.s.k])
-    .map(({id,l,s})=>`<div class="fr-row"><span class="fr-dot ${s.k}"></span><span class="fr-n">${name(l)}<span class="fr-s">${esc(s.t)}</span></span><button type="button" data-a="view" data-id="${esc(id)}">โปรไฟล์</button></div>`).join('');
+    .map(({id,l,s})=>`<div class="fr-row">${ava(l)}<span class="fr-dot ${s.k}"></span><span class="fr-n">${name(l)}<span class="fr-s">${esc(s.t)}</span></span><button type="button" data-a="view" data-id="${esc(id)}">โปรไฟล์</button></div>`).join('');
   h.innerHTML=inc+(fr||'<p>ยังไม่มีเพื่อน ส่งรหัสของคุณให้เพื่อน หรือใส่รหัสของเพื่อนด้านบน</p>')+out;
 }
 
@@ -44776,23 +44781,37 @@ const art=x=>{const n=x.i&&x.i.n,j=n&&typeof ARTN!=='undefined'?ARTN.indexOf(n):
   return j>=0&&ARTF[j]?`<img src="${ARTF[j]}" alt="">`:`<i class="pt pt-${pid(x.id,n)}"></i>`};
 const mini=x=>`<div><div class="art">${art(x)}</div><div class="nm">${esc(x.title)}<br><b>${esc(x.name)}</b></div></div>`;
 const list=a=>a.map(info).filter(Boolean);
-const relicData=x=>{const R=window.RELIC_API;if(!R)return[];const st=R.getState(),m=st.equipped[x.id+'@'+(x.i?x.i.k:'')]||{};
-  return Object.values(m).map(uid=>st.items.find(t=>t.uid===uid)).filter(Boolean).map(t=>({setId:t.setId,slot:t.slot,lv:t.lv,mainStat:t.mainStat,mainVal:t.mainVal}))};
-const relics=arr=>{const R=window.RELIC_API;if(!R)return'';
-  const h=(Array.isArray(arr)?arr:[]).slice(0,8).map(it=>{const s=R.getRelicSet(it.setId)||{},src=R.getRelicImg(it);
-    return`<div class="rel">${src?`<img src="${src}" alt="">`:'🏺'}<div><b>${esc(s.name||it.setId)}</b><br>${esc(it.slot)} • Lv.${esc(it.lv)} • ${esc(it.mainStat)} +${Math.round((it.mainVal||0)*10)/10}</div></div>`}).join('');
-  return h||'<div class="rel">ยังไม่ได้ใส่ Relic</div>'};
+const wornKey=id=>D.some(d=>d.id===id)&&eq[id]||'';
+// Identity พื้นฐานในรายการใช้คีย์ว่าง แต่ Relic อาจเก็บไว้ใต้คีย์ Identity ที่สวมอยู่
+const idnKey=x=>{if(x.i)return x.i.k;const w=wornKey(x.id);return IDL.some(i=>i.k===w&&i.base)?w:''};
+const statsOf=x=>{const R=window.RELIC_API;return R&&R.statRows&&idnKey(x)===wornKey(x.id)?R.statRows(x.id):[]};
+const relicData=x=>{const R=window.RELIC_API;if(!R)return[];const st=R.getState(),m=st.equipped[x.id+'@'+idnKey(x)]||{};
+  return Object.values(m).map(uid=>st.items.find(t=>t.uid===uid)).filter(Boolean).map(t=>({setId:t.setId,slot:t.slot,lv:t.lv,mainStat:t.mainStat,mainVal:t.mainVal,subs:(t.subs||[]).map(u=>({stat:u.stat,val:u.val}))}))};
+const fmt=(k,v)=>{const R=window.RELIC_API;return esc(R&&R.fmtStat?R.fmtStat(String(k),Math.round((+v||0)*10)/10):k+'+'+v)};
+const relics=(arr,stats)=>{const R=window.RELIC_API;if(!R)return'';
+  const items=(Array.isArray(arr)?arr:[]).slice(0,8),sum={},sets={};
+  const cards=items.map(it=>{const s=R.getRelicSet(it.setId)||{},src=R.getRelicImg(it),subs=Array.isArray(it.subs)?it.subs.filter(Boolean).slice(0,6):[];
+    sets[it.setId]=(sets[it.setId]||0)+1;
+    [{stat:it.mainStat,val:it.mainVal},...subs].forEach(u=>sum[u.stat]=(sum[u.stat]||0)+(+u.val||0));
+    return`<div class="rel">${src?`<img src="${src}" alt="">`:'🏺'}<div><b>${esc(s.name||it.setId)}</b> Lv.${esc(it.lv)}<br><span class="main">${fmt(it.mainStat,it.mainVal)}</span><br>${subs.map(u=>fmt(u.stat,u.val)).join(' • ')}</div></div>`}).join('');
+  const grid=rows=>`<div class="stats">${rows.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+  const total=Object.entries(sum).map(([k,v])=>`<span>${fmt(k,v)}</span>`).join('');
+  const fx=Object.entries(sets).filter(([,n])=>n>=2).map(([id,n])=>{const s=R.getRelicSet(id)||{};return`<div>✓ <b>${esc(s.name||id)}</b> 2 ชิ้น: ${esc(s.desc2||'')}${n>=4?'<br>✓ 4 ชิ้น: '+esc(s.desc4||''):''}</div>`}).join('');
+  return(stats.length?'<h4>สเตตัส</h4>'+grid(stats):'')+(cards?`<h4>Relic</h4>${cards}<h4>รวมจาก Relic</h4><div class="total">${total}</div>${fx?'<div class="rel fx"><div>'+fx+'</div></div>':''}`:'<div class="rel">ยังไม่ได้ใส่ Relic</div>')};
 const box=document.createElement('div');box.id='pfx';document.body.appendChild(box);
 // ตัวตั้งปก (แยกจากโปรไฟล์): อย่างน้อย 1 ถ้ายังไม่เคยเลือกใช้ตัวแรกของทีม
 const covers=()=>{const c=list(load().cover).slice(0,5);if(c.length)return c;
   const id=(sel.length&&person(sel[0]))?sel[0]:D[0].id;return list([id+'|'+(D.some(x=>x.id===id)&&eq[id]||'')])};
 let mode='',friend=null;
 const mine=()=>{const P=load(),A=window.AUTH,a=(A.acc&&A.acc[A.user])||{},m=window.MGR.get();
-  return{v:1,nk:a.nk||A.user,user:A.user,av:a.av,lv:m.lv,xp:m.xp,show:list(P.show).map(x=>x.key),
-    team:sel.map(id=>id+'|'+(D.some(x=>x.id===id)&&eq[id]||'')).filter(k=>info(k)),rel:list(P.show).map(relicData),date:new Date().toISOString().slice(0,10)}};
+  const team=sel.map(id=>id+'|'+wornKey(id)).filter(k=>info(k));
+  const shown=list(P.show).length?list(P.show):list(team.slice(0,3));
+  return{v:1,nk:a.nk||A.user,user:A.user,av:a.av,lv:m.lv,xp:m.xp,show:shown.map(x=>x.key),
+    team,rel:shown.map(relicData),st:shown.map(statsOf),date:new Date().toISOString().slice(0,10)}};
 const clean=o=>{const keys=(a,n)=>(Array.isArray(a)?a:[]).filter(k=>typeof k==='string').slice(0,n);
   return{nk:String(o.nk||'?').slice(0,30),user:String(o.user||'').slice(0,30),av:String(o.av||'').replace(/[^\w-]/g,''),lv:+o.lv||1,xp:+o.xp||0,
-    show:keys(o.show,3),team:keys(o.team,30),rel:(Array.isArray(o.rel)?o.rel:[]).slice(0,3).map(r=>(Array.isArray(r)?r:[]).filter(t=>t&&typeof t==='object')),date:String(o.date||'').slice(0,10)}};
+    show:keys(o.show,3),team:keys(o.team,30),rel:(Array.isArray(o.rel)?o.rel:[]).slice(0,3).map(r=>(Array.isArray(r)?r:[]).filter(t=>t&&typeof t==='object')),
+    st:(Array.isArray(o.st)?o.st:[]).slice(0,3).map(r=>(Array.isArray(r)?r:[]).filter(Array.isArray).slice(0,10).map(([k,v])=>[String(k).slice(0,30),String(v).slice(0,20)])),date:String(o.date||'').slice(0,10)}};
 let onBack=null,onDel=null;
 function draw(){
   if(mode){
@@ -44802,16 +44821,16 @@ function draw(){
   }
   const P=friend||mine(),own=!friend,need=window.MGR.need(P.lv);
   const team=list(P.team);
-  const show=P.show.map((k,n)=>({x:info(k),r:P.rel[n]})).filter(o=>o.x);
+  const show=P.show.map((k,n)=>({x:info(k),r:P.rel[n],s:(P.st||[])[n]||[]})).filter(o=>o.x);
   const btn=(a,t)=>own?`<button type="button" data-a="${a}">${t}</button>`:'';
-  const manage=x=>own&&(x.i?x.i.k:'')===(D.some(d=>d.id===x.id)&&eq[x.id]||'')?`<button type="button" data-rel="${esc(x.id)}">🏺 จัดการ Relic</button>`:own?'<div class="rel">สวม Identity นี้ก่อนจึงจัด Relic ได้</div>':'';
+  const manage=x=>own&&idnKey(x)===wornKey(x.id)?`<button type="button" data-rel="${esc(x.id)}">🏺 จัดการ Relic</button>`:own?'<div class="rel">สวม Identity นี้ก่อนจึงจัด Relic ได้</div>':'';
   box.innerHTML=`<div class="w"><h3><span>${own?'โปรไฟล์':'โปรไฟล์เพื่อน • ข้อมูลวันที่ '+esc(P.date)}</span><button type="button" data-a="${own?'close':'back'}">${own?'✖ ปิด':'⬅ กลับ'}</button></h3>
 <div class="box" style="display:flex;gap:10px;align-items:center"><div class="pt pt-${P.av}" style="width:64px;height:64px;flex:none;border:2px solid #e0b060;border-radius:10px;background-size:cover"></div>
 <div style="flex:1;min-width:0"><b style="font-size:18px">${esc(P.nk)}</b><div style="font-size:12px">@${esc(P.user)}<br>Manager Lv.${P.lv} • ${P.xp}/${need} XP</div></div>${btn('edit','✏️')}</div>
 ${own?'<div class="row5" style="margin-top:8px"><button type="button" data-a="friends">👥 ดูของเพื่อน</button></div>':''}
 <h3><span>ทีม (${team.length})</span></h3><div class="box">${team.length?`<div class="row5">${team.map(mini).join('')}</div>`:'ยังไม่ได้จัดทีม'}</div>
 <h3><span>ตัวละครและ Relic (${show.length}/3)</span>${btn('show','เลือก')}</h3>
-${show.map(o=>`<div class="box show">${mini(o.x)}<div style="min-width:0">${relics(o.r)}${manage(o.x)}</div></div>`).join('')||'<div class="box">ยังไม่ได้เลือก</div>'}${!own&&onDel?'<button type="button" data-a="unfriend" style="width:100%;margin-top:12px">ลบเพื่อน</button>':''}</div>`;
+${show.map(o=>`<div class="box show">${mini(o.x)}<div style="min-width:0">${relics(o.r,o.s)}${manage(o.x)}</div></div>`).join('')||'<div class="box">ยังไม่ได้เลือก</div>'}${!own&&onDel?'<button type="button" data-a="unfriend" style="width:100%;margin-top:12px">ลบเพื่อน</button>':''}</div>`;
 }
 const open=()=>{mode='';friend=null;draw();box.classList.add('s');box.scrollTop=0};
 box.addEventListener('click',e=>{
@@ -44848,5 +44867,37 @@ new MutationObserver(paint).observe(home,{childList:true});
 paint();
 })();
 </script>
+<style id="rx-pfx-readable">
+/* อ่านง่ายขึ้น */
+.rx-equip{grid-template-columns:76px minmax(0,1.2fr) minmax(0,.9fr)}
+#rx .rx-ch{width:100%;height:auto;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.rx-chname{font-size:10px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rx-cards{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-width:0;min-height:0}
+#rx .rx-card{display:flex;gap:10px;align-items:center;text-align:left;padding:8px;flex-shrink:0}
+.rx-card .rx-orb{width:56px;height:56px;flex:none}
+.rx-info{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:13px}
+.rx-info em{font-style:normal;color:#f5c76b;font-weight:800}
+.rx-info small{font-size:12px;color:#cbd5e1;line-height:1.4}
+.rx-main{color:#fbbf24;font-weight:700;font-size:15px}
+.rx-row{font-size:14px}.rx-set{font-size:12px}#rx .rx-btns button{min-height:40px;font-size:13px}
+@media (orientation:portrait){
+#rx{height:auto;min-height:0;overflow:visible}
+.rx-equip,.rx-change{flex:none;grid-template-columns:minmax(0,1fr)}
+.rx-equip{grid-template-rows:none}
+.rx-equip .rx-chars{gap:6px}#rx .rx-equip .rx-ch{width:68px}
+.rx-cards,.rx-equip .rx-side{overflow:visible}
+.rx-change{grid-template-rows:none}
+.rx-grid{max-height:34vh}
+.rx-center .rx-big{width:96px}
+}
+#pfx .show h4{margin:8px 0 4px;font-size:13px;color:#f0c975}
+#pfx .show .rel{font-size:12px;line-height:1.5;align-items:flex-start}
+#pfx .show .rel img{width:44px;height:44px}
+#pfx .rel .main{color:#fbbf24;font-weight:700}
+#pfx .stats{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:12px}
+#pfx .stats div{display:flex;justify-content:space-between;gap:4px;border-bottom:1px solid #ffffff1a}
+#pfx .total{display:flex;flex-wrap:wrap;gap:4px;font-size:12px;margin-bottom:4px}
+#pfx .total span{background:#ffffff14;border-radius:6px;padding:2px 6px}
+</style>
 </body>
 </html>
