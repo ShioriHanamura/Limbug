@@ -40504,6 +40504,7 @@ const wrap=(fn,get)=>function(){
   if(after&&after!==before&&after.length){document.getElementById('g4Cs')?.remove();play(after)}
   return r;
 };
+window.GX_PLAY=play;
 pull=wrap(pull,()=>lastPull);
 if(window.pullOC)window.pullOC=wrap(window.pullOC,()=>window._ocLast);
 if(window.pullSig)window.pullSig=wrap(window.pullSig,()=>window._sigLast);
@@ -47849,7 +47850,7 @@ const rollOne=()=>{
       const unit=srcPool[Math.floor(Math.random()*srcPool.length)];
       const dup=grantUnit(unit);
       return {
-        r:3,exc:pickExc,pityHit:isHardPity,
+        r:3,exc:pickExc,pityHit:isHardPity,unit,
         name:unit.n||unit.k,
         sub:(pickExc?'🌟 ตัวเฉพาะ':(isOCUnit(unit)?'🌌 OC 3★':'🏢 Limbus 3★'))+(dup?' (ซ้ำ → Shard +30)':' (ใหม่!)'),
         icon:pickExc?'👑':'★★★'
@@ -47910,6 +47911,15 @@ const pullSpecial=n=>{
   lastMsg=`สุ่ม ${cnt} โรล (ใช้ ${cost.toLocaleString()} Lunacy) → แต้มสะสม +${cnt} (รวม <b>${ST.spark}/${SPARK_COST}</b>)${got3?` • <b style="color:#fde047">ได้ 3★ ×${got3}${gotExc?` (ตัวเฉพาะ ×${gotExc})`:''}!</b>`:''}`;
   if(typeof beep==='function')beep(gotExc?1100:(got3?880:540),.18,'triangle');
   if(typeof rGacha==='function')rGacha();
+  if(window.GX_PLAY){
+    document.getElementById('g4Cs')?.remove();
+    window.GX_PLAY(lastResults.map(r=>{
+      if(r.unit)return {...r.unit,item:null,kind:null,qty:1};
+      const id=r.icon==='💡'?'bulb':r.icon==='🧩'?'shard':'';
+      const img=r.img||(id&&typeof ITEM_ART!=='undefined'?ITEM_ART[id]:'')||'';
+      return {kind:'mat',name:r.name,star:r.r,img};
+    }));
+  }
 };
 
 const exchangeSpecial=k=>{
