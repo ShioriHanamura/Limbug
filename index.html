@@ -41863,45 +41863,82 @@ function invList(){
  if(!fr.length)return '<div class="sm">ยังไม่มีเพื่อน เพิ่มได้ที่ปุ่ม Friends</div>'+share;
  return fr.map(f=>`<div class="row sp"><span class="sm"><b>${esc(f.name)}</b><br>${esc(f.t)}</span><button data-mp="inv" data-id="${esc(f.code)}" ${f.k&&f.code?'':'disabled'}>${esc(invState[f.code]||'เชิญ')}</button></div>`).join('')+share;
 }
+const reply=(c,m)=>{if(!c)return;if(c.open)c.send(m);else c.once('open',()=>c.send(m))};
 function sendInvite(fc){
  const F=window.FRIENDS;if(!host||!peer||!F||!F.code()||!fc)return;
- const room=code,set=t=>{if(code!==room)return;invState[fc]=t;if(!inBattle&&box.style.display!=='none')lobby()};
+ const p=peer,room=code,target=INV+fc;
+ const set=t=>{if(code!==room)return;invState[fc]=t;if(!inBattle&&box.style.display!=='none')lobby()};
  set('กำลังส่ง…');
- const c=peer.connect(INV+fc,{reliable:true});let got=false;
+ if(p.disconnected&&!p.destroyed)p.reconnect();
+ const c=p.connect(target,{reliable:true});
+ let got=false,timer=0;
+ const done=(msg,close)=>{
+  if(got&&msg!=='เข้าร่วม ✓'&&msg!=='ปฏิเสธ')return;
+  got=true;clearTimeout(timer);
+  if(p.off)p.off('error',onPeerErr);
+  set(msg);
+  if(close)try{c.close()}catch(_){}
+ };
+ const onPeerErr=e=>{
+  if(e&&e.type==='peer-unavailable'&&String(e.message||'').includes(target))
+   done('เพื่อนออฟไลน์/ยังไม่รีเฟรช',true);
+ };
+ p.on('error',onPeerErr);
  c.on('open',()=>send(c,{t:'invite',from:F.code(),room}));
- c.on('error',()=>{if(!got){got=true;set('ติดต่อไม่ได้ ลองใหม่')}});
- c.on('data',m=>{got=true;set(m.t==='seen'?'ส่งแล้ว รอตอบ':m.t==='busy'?'เพื่อนไม่ว่าง':m.t==='no'?'ปฏิเสธ':'เข้าร่วม ✓');if(m.t!=='seen')c.close()});
- setTimeout(()=>{if(!got){set('ติดต่อไม่ได้ ลองใหม่');c.close()}},8000);
+ c.on('error',e=>done('เชื่อมต่อ P2P ไม่ได้ ('+(e&&e.type||'err')+')',true));
+ c.on('close',()=>{if(!got)done('ติดต่อไม่ได้ ลองส่งรหัสตี้',false)});
+ c.on('data',m=>{
+  if(!m)return;
+  if(m.t==='seen'){got=true;clearTimeout(timer);if(p.off)p.off('error',onPeerErr);set('ส่งแล้ว รอตอบ');return}
+  if(m.t==='busy')return done('เพื่อนไม่ว่าง',true);
+  if(m.t==='notfriend')return done('เพื่อนยังไม่เห็นรายชื่อ',true);
+  if(m.t==='no')return done('ปฏิเสธ',true);
+  if(m.t==='yes')return done('เข้าร่วม ✓',true);
+ });
+ timer=setTimeout(()=>{if(!got)done('เชื่อมต่อ P2P หมดเวลา (ลองส่งรหัสตี้)',true)},12000);
 }
 const pop=document.createElement('div');
 pop.style.cssText='position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:100000;display:none;max-width:420px;margin:auto;background:#171213;border:1px solid #d4a94f;border-radius:10px;padding:12px';
 document.body.append(pop);
-const closeAsk=t=>{if(!ask)return;clearTimeout(ask.timer);if(t)send(ask.c,{t});ask=null;pop.style.display='none'};
+const closeAsk=t=>{if(!ask)return;clearTimeout(ask.timer);if(t)reply(ask.c,{t});ask=null;pop.style.display='none'};
 const busy=()=>!!(peer||ask||(typeof G!=='undefined'&&G&&G.e&&document.querySelector('#app #boss')));
 function onInvite(c,m){
  const F=window.FRIENDS,f=F&&m&&m.t==='invite'&&F.list().find(x=>x.code===m.from);
- if(!f||!/^[A-Z0-9]{6}$/.test(m.room))return c.close();
- if(busy())return send(c,{t:'busy'});
+ if(!f||!/^[A-Z0-9]{6}$/.test(m.room)){reply(c,{t:'notfriend'});setTimeout(()=>{try{c.close()}catch(_){}},300);return}
+ if(busy())return reply(c,{t:'busy'});
  ask={c,room:m.room,timer:setTimeout(()=>closeAsk('no'),60000)};
  pop.innerHTML=`<div style="margin-bottom:8px">👥 <b>${esc(f.name)}</b> เชิญคุณเข้าตี้</div><div class="row"><button class="go" data-inv-a="yes">เข้าร่วม</button><button data-inv-a="no">ปฏิเสธ</button></div>`;
- pop.style.display='block';send(c,{t:'seen'});
+ pop.style.display='block';reply(c,{t:'seen'});
 }
 pop.addEventListener('click',e=>{
  const b=e.target.closest('[data-inv-a]');if(!b||!ask)return;
  const room=ask.room,yes=b.dataset.invA==='yes';closeAsk(yes?'yes':'no');
  if(yes&&!peer)join(room);
 });
+let inboxRetry=0;
 async function listen(){
  const want=(window.FRIENDS&&window.FRIENDS.code())||'';
  if(want===inboxCode){if(inbox&&inbox.disconnected&&!inbox.destroyed)inbox.reconnect();return}
- if(inbox)inbox.destroy();inbox=null;inboxCode=want;
+ if(inbox){try{inbox.destroy()}catch(_){}}inbox=null;inboxCode=want;
  if(!want)return;
  try{await lib()}catch(e){inboxCode='';return}
  if(inboxCode!==want||inbox)return;
  const p=inbox=new Peer(INV+want,peerCfg);
- p.on('connection',c=>c.on('data',m=>onInvite(c,m)));
- p.on('error',e=>{if(e.type==='unavailable-id'&&inbox===p){p.destroy();inbox=null;setTimeout(()=>{inboxCode=''},30000)}});
+ p.on('connection',c=>{
+  c.on('data',m=>onInvite(c,m));
+  c.on('error',()=>{});
+ });
+ p.on('disconnected',()=>{if(inbox===p&&!p.destroyed)p.reconnect()});
+ p.on('error',e=>{
+  if(inbox!==p)return;
+  if(e.type==='unavailable-id'||e.type==='network'||e.type==='server-error'){
+   try{p.destroy()}catch(_){}inbox=null;
+   clearTimeout(inboxRetry);inboxRetry=setTimeout(()=>{inboxCode=''},e.type==='unavailable-id'?5000:8000);
+  }
+ });
 }
+window.addEventListener('pagehide',()=>{clearTimeout(inboxRetry);if(inbox){try{inbox.destroy()}catch(_){}inbox=null;inboxCode=''}});
+listen();
 setInterval(listen,5000);
 
 const peerCfg={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
