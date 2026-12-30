@@ -41853,7 +41853,21 @@ function menu(){
  <button class="go" data-mp="create">สร้างตี้</button><input id="mpCode" placeholder="รหัสตี้" maxlength="6" style="text-transform:uppercase"><button data-mp="join">เข้าร่วมตี้</button><button data-mp="close">ปิด</button>`);
 }
 const takenBy=(k,id)=>Object.entries(mem).find(([o,m])=>o!==k&&m.team.some(x=>x.id===id));
-const face=x=>{const d=find(x.id)||{},i=IDN[x.eq];return `<div style="text-align:center;width:92px"><div class="av pt pt-${esc(pid(x.id,(i||{}).n))}" style="width:56px;height:66px;margin:auto"></div><div class="sm"><b>${esc(d.name||x.id)}</b><br>${esc((i||{}).n||'')}</div></div>`};
+const relBadge=x=>{
+ const r=x&&x.rel;
+ const sets=(r&&r.sets&&typeof r.sets==='object')?Object.entries(r.sets).filter(([,n])=>+n>0):[];
+ const total=sets.reduce((s,[,n])=>s+(+n||0),0);
+ const hasStat=r&&Object.entries(r).some(([k,v])=>k!=='sets'&&typeof v==='number'&&v>0);
+ if(!total&&!hasStat)return `<div style="margin-top:3px;font-size:9.5px;color:#fca5a5;border:1px solid #7f1d1d;background:#450a0a99;border-radius:5px;padding:1px 4px">ยังไม่ใส่รีริก</div>`;
+ const pills=sets.sort((a,b)=>b[1]-a[1]).slice(0,2).map(([sid,n])=>{
+  const s=window.RELIC_API&&window.RELIC_API.getRelicSet?window.RELIC_API.getRelicSet(sid):null;
+  const nm=String((s&&s.name)||sid).split(' ')[0];
+  const on=+n>=2;
+  return `<div style="font-size:9px;line-height:1.25;color:${on?'#fde68a':'#d1d5db'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nm)} ×${+n}</div>`;
+ }).join('');
+ return `<div style="margin-top:3px;font-size:9.5px;color:#86efac;border:1px solid ${total>=4?'#d4a94f':'#166534'};background:#14532d66;border-radius:5px;padding:1px 4px">🏺 ${total?total+' ชิ้น':'ใส่แล้ว'}${pills}</div>`;
+};
+const face=x=>{const d=find(x.id)||{},i=IDN[x.eq];return `<div style="text-align:center;width:104px"><div class="av pt pt-${esc(pid(x.id,(i||{}).n))}" style="width:56px;height:66px;margin:auto"></div><div class="sm"><b>${esc(d.name||x.id)}</b><br>${esc((i||{}).n||'')}</div>${relBadge(x)}</div>`};
 function setPick(k,id,e,rel){
  const m=mem[k];if(!m||inBattle||!find(id))return;
  const i=m.team.findIndex(x=>x.id===id);
@@ -43115,30 +43129,36 @@ if(typeof turn==='function'){
     const r=await _ot.apply(this,arguments);
     try{
       if(typeof G!=='undefined'&&G&&Array.isArray(G.f)){
+        let mlmDirty=false;
         G.f.forEach(u=>{
           if(!isMLM(u)||u.hp<=0)return;
           ensureMLM(u);
           // Clear Stagger once at end of turn
-          if(u.stag&&!u.mlmStagCleared){
-            u.stag=0;u.mlmStagCleared=1;
+          if((u.stag||u.sgNext)&&!u.mlmStagCleared){
+            u.stag=0;u.sgNext=0;u.mlmStagCleared=1;mlmDirty=true;
             if(typeof log==='function')log(`✨ <b>${u.name}</b> ล้างสถานะ Stagger ตอนจบเทิร์น (1 รอบ)!`,'#fde68a');
           }
           // Returning Bloodlust stage promotion at 10 stacks
           if(u.mlmRbl>=10&&u.mlmStage<3){
             u.mlmStage+=1;
             u.mlmRbl=0;
-            syncMLMSkills(u);
+            syncMLMSkills(u);mlmDirty=true;
             if(typeof log==='function'){
               log(`🔥 <b>${u.name}</b> อัปขั้น <b>Returning Bloodlust ${ROMAN[u.mlmStage]}</b>! (ATK +${u.mlmStage*10}%, ลดดาเมจ -${u.mlmStage*10}%)`,'#ff4d6d');
             }
             playMLMCs(`RETURNING BLOODLUST ${ROMAN[u.mlmStage]}`,u.mlmStage===2?'Red Coins Unleashed':'The Spear Awakens',u.mlmStage===2?'เปลี่ยนทุกสกิลเป็นเหรียญแดง (Unbreakable)!':'เปลี่ยนเป็นสกิล 1-2 / 2-2 / 3-2 (แทง เหรียญแดง)',u,1450);
           }else if(u.mlmStage===3&&u.mlmRbl>=10){
-            syncMLMSkills(u);
+            syncMLMSkills(u);mlmDirty=true;
             if(typeof log==='function'){
               log(`⚡ <b>${u.name}</b>: Returning Bloodlust III เต็ม 10! เสกสกิล <b>3-3: The Sphere — Endless Nightmare</b> (4 เหรียญแดง ดวลไม่ได้)!`,'#fde68a');
             }
           }
         });
+        if(mlmDirty){
+          if(typeof setBonus==='function')setBonus();
+          if(typeof assign==='function')assign();
+          if(typeof rBattle==='function')rBattle();
+        }
       }
     }catch(err){}
     return r;
