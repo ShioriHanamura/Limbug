@@ -45234,7 +45234,7 @@ const mult=()=>typeof G!=='undefined'&&G&&G._df?1+LV[G._df][1]:1;
 const apply=()=>{
   if(typeof G==='undefined'||!G||!G.e)return;
   if(G._df===undefined){
-    const k=G.e._stageId||diff;G._dfKey=k;G._df=picked(load(),k);
+    const k=G.e._stageId||diff;G._dfKey=k;G._df=window.__rushLv??picked(load(),k);
     if(G._df&&typeof log==='function')log(`🔥 ระดับ <b>${LV[G._df][0]}</b> • ศัตรู HP/ATK/DEF +${LV[G._df][1]*100}% • ค่าเหรียญศัตรู +${G._df} • รางวัลดรอป +${LV[G._df][1]*100}%`,'#fb923c');
   }
   // ค่าเหรียญศัตรูบวกตามระดับ: Normal +0 ... Merciless +4 (บวกครั้งเดียวต่อสกิล)
@@ -45260,8 +45260,8 @@ if(typeof end==='function'){const f=end;end=function(win){
   g._dfWin=1;
   const k=g._dfKey,lv=g._df||0,s=load();
   if(!k||dummy(k))return r;
-  const first=lv>cleared(s,k);
-  s.clear[k]=Math.max(cleared(s,k),lv);save(s);
+  const first=!g._rush&&lv>cleared(s,k);
+  if(!g._rush){s.clear[k]=Math.max(cleared(s,k),lv);save(s);}
   const b=LV[lv][1],got=[];
   if(b){
     const now=snap(),rs=window.RELIC_API?.getState(),roll=x=>Math.floor(x)+(Math.random()<x%1?1:0);
@@ -46144,5 +46144,90 @@ window.TEAM_SYNERGIES={DEFS:SYN_DEFS,evalSetup,evalBattle,open:openSynModal};
 @media (max-height:620px){#clash{padding:6px}#clash .box{zoom:.72;max-height:calc((100dvh - 12px)/.72);padding:8px}#clash .stg{min-height:0;margin:4px 0}}
 @media (max-height:400px){#clash .box{zoom:.62;max-height:calc((100dvh - 12px)/.62)}}
 </style>
+
+<script id="boss-rush">
+(()=>{
+const LV=['Normal','Hard','Expert','Deadly','Merciless'],HEAL=.3;
+let pick=0;
+// รางวัลผ่านครบทุกเวฟ [Lunacy, Ticket IV, หลอดไฟ]
+const RW=[[1500,3,3],[2000,4,4],[2600,5,5],[3400,7,7],[4200,10,10]];
+const state=()=>{try{return Object.assign({clear:{},pick:{}},JSON.parse(localStorage.getItem('lcbDiffV1')||'{}'))}catch(e){return{clear:{},pick:{}}}};
+const top=()=>state().clear.bossrush??-1;
+const txt=(l,t,b)=>[`Lunacy +${l}`,t&&`Ticket IV ×${t}`,b&&`💡 ${b}`].filter(Boolean).join(' • ');
+const reward=(R,win)=>{
+  let [l,t,b]=RW[R.lv],note='';
+  if(win){
+    const s=state(),best=s.clear.bossrush??-1;
+    if(R.lv>best){
+      l*=2;t*=2;b*=2;note='<br>✨ ผ่านครั้งแรก รางวัล ×2'+(LV[R.lv+1]?`<br>🔓 ปลดล็อก <b>${LV[R.lv+1]}</b>`:'');
+      s.clear.bossrush=R.lv;try{localStorage.setItem('lcbDiffV1',JSON.stringify(s))}catch(e){}
+    }
+  }else{l=Math.round(l*.5*R.i/R.q.length);t=0;b=0;} // แพ้: ได้ครึ่งหนึ่งตามสัดส่วนเวฟที่ผ่าน
+  if(!l&&!t&&!b)return '';
+  if(l)window.GEM_API?.add(l);
+  if(t)window.RELIC_API?.addT4(t);
+  if(b&&typeof bagI!=='undefined'&&bagI){bagI.own=bagI.own||{};bagI.own.bulb=(parseInt(bagI.own.bulb,10)||0)+b;if(typeof svI==='function')svI();}
+  return `<br>🎁 รางวัล Boss Rush: <b>${txt(l,t,b)}</b>${note}`;
+};
+const ids=()=>[...new Set(BOSS_LIST.map(b=>b.id).concat('the_outcast'))].filter(k=>!/dummy/i.test(k));
+const units=g=>[...(g.f||[]),...(g.b||[])];
+const launch=(R,old)=>{
+  const k=R.q[R.i];
+  window._inForgottenStage=0;window.__rushLv=R.lv;
+  try{ if(k==='the_outcast')window.startOutcastStage(); else{diff=k;start(k);} }
+  finally{delete window.__rushLv;}
+  G._rush=R;
+  if(old){
+    const prev=new Map(units(old).map(u=>[u.id,u])),all=units(G);
+    all.forEach(u=>{const o=prev.get(u.id);if(!o)return;
+      u.hp=o.hp>0?Math.min(u.max,Math.round(u.max*(o.hp/o.max+HEAL))):0;u.sp=o.sp;});
+    all.sort((a,b)=>(b.hp>0)-(a.hp>0));
+    const n=G.f.length;G.f=all.slice(0,n);G.b=all.slice(n);
+    Object.assign(G.res,old.res);
+  }
+  rBattle();
+  log(`🔥 <b>BOSS RUSH</b> เวฟ ${R.i+1}/${R.q.length}: <b>${G.e.name}</b> (${LV[R.lv]})`,'#fb923c');
+};
+window.startBossRush=()=>{
+  if(!sel.length){rSetup();return;}
+  pick=Math.min(pick,top()+1);
+  const q=ids();for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}
+  launch({q,i:0,lv:pick});
+};
+const _end=end;
+end=function(win){
+  const g=G,R=g&&g._rush,modal=$('modal');
+  if(!R)return _end.apply(this,arguments);
+  if(g._rushDone)return;
+  modal.classList.remove('s');
+  const r=_end.apply(this,arguments);
+  if(!modal.classList.contains('s'))return r; // บอสแค่เปลี่ยนเฟส
+  g._rushDone=1;
+  const mb=$('mb'),more=win&&R.i+1<R.q.length,loot=more?'':reward(R,win);
+  g.busy=more?1:0; // ล็อกเฉพาะระหว่างรอเวฟ
+  mb.querySelectorAll('button[onclick*="start("]').forEach(b=>b.remove());
+  mb.insertAdjacentHTML('afterbegin',`<div class="pn" style="text-align:center;border-color:#fb923c;margin-bottom:8px"><b>BOSS RUSH</b> • ${LV[R.lv]}<br>${more?`ผ่านเวฟ ${R.i+1}/${R.q.length} — บอสตัวถัดไปกำลังมา…`:win?`🏆 ชนะครบทั้ง ${R.q.length} เวฟ!`:`ไปได้ถึงเวฟ ${R.i+1}/${R.q.length}`}${loot}</div>`);
+  if(more)setTimeout(()=>{if(G!==g)return;closeM();g.busy=0;R.i++;launch(R,g);},3000);
+  return r;
+};
+const _rb=rBattle;
+rBattle=function(){
+  const r=_rb.apply(this,arguments),R=G&&G._rush;
+  if(R&&!$('brHud'))$('app').insertAdjacentHTML('afterbegin',`<div id="brHud" class="pn sm" style="text-align:center;border-color:#fb923c">🔥 Boss Rush • เวฟ <b>${R.i+1}/${R.q.length}</b> • ${LV[R.lv]}</div>`);
+  return r;
+};
+const card=()=>{
+  const grid=document.querySelector('#app .boss-grid');
+  if(!grid||$('brCard'))return;
+  grid.insertAdjacentHTML('afterbegin',`<div id="brCard" class="pn" style="grid-column:1/-1;border-color:#fb923c"><b style="font-size:17px;color:#fed7aa">🔥 Boss Rush</b><div class="sm">สุ่มลำดับบอสทั้งหมด ${ids().length} ตัว (รวม Golden Apple) • ระหว่างเวฟ คนที่รอดฟื้น HP 30% คนที่ตายไม่ฟื้น</div><div class="row" style="gap:4px;margin:8px 0;flex-wrap:wrap">${LV.map((n,i)=>`<button type="button" data-l="${i}" ${i>top()+1?'disabled':''}>${i>top()+1?'🔒 ':''}${n}</button>`).join('')}</div><div class="sm" id="brRw" style="margin-bottom:8px"></div><button type="button" class="go" onclick="startBossRush()">เริ่ม Boss Rush</button></div>`);
+  const bs=$('brCard').querySelectorAll('[data-l]');
+  const paint=()=>bs.forEach(b=>{const on=+b.dataset.l===pick;b.style.borderColor=on?'#fb923c':'';b.style.fontWeight=on?'800':'';b.setAttribute('aria-pressed',on);});
+  const paintRw=()=>{$('brRw').innerHTML=`🎁 ผ่านครบ: ${txt(...RW[pick])}${pick>top()?' • <b>ครั้งแรก ×2</b>':''}`;};
+  pick=Math.min(pick,top()+1);
+  bs.forEach(b=>b.onclick=()=>{pick=+b.dataset.l;paint();paintRw();});paint();paintRw();
+};
+new MutationObserver(card).observe($('app'),{childList:true,subtree:true});card();
+})();
+</script>
 </body>
 </html>
