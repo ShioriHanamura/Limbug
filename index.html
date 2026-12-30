@@ -42080,7 +42080,44 @@ const cardIdx=n=>{const k=cardOf(n);if(k)return +k.id.slice(1);const f=el('field
  return -1};
 const ownerAt=i=>(G&&G.f[i]&&G.f[i]._own)||'h';
 const deny=(k,why)=>send(conns[k],{t:'deny',why});
+function runSkillCmd(k,c){
+ if(!G||G.busy||!c)return false;
+ const parseVal=v=>{v=String(v).trim();if(v==='null')return null;if(/^'.*'$/.test(v)||/^".*"$/.test(v))return v.slice(1,-1);const n=Number(v);return Number.isFinite(n)?n:v};
+ let mt;
+ if((mt=/^\s*pickSk\(\s*(\d+)\s*,\s*([^)]+?)\s*\)\s*;?\s*$/.exec(c))){
+  const i=+mt[1],s=parseVal(mt[2]),u=G.f&&G.f[i];
+  if(!u||u.hp<=0||ownerAt(i)!==k){deny(k,'ปุ่มนี้ให้เจ้าของตัวละครกด');return true}
+  if(s==='ego'&&!(u.ego&&typeof afford==='function'&&afford(u.ego))){deny(k,'ทรัพยากร E.G.O ไม่พอ');return true}
+  actor=k;fwd=true;
+  try{if(typeof pickSk==='function')pickSk(i,s);else return false;}finally{actor='h';fwd=false;setTimeout(()=>push(true),60)}
+  const sk=uSkill(u);if(sk&&sk.name)deny(k,'✔ เลือกแล้ว: '+sk.name);
+  return true;
+ }
+ if((mt=/^\s*pickXSk\(\s*(\d+)\s*,\s*(\d+)\s*,\s*([^)]+?)\s*\)\s*;?\s*$/.exec(c))){
+  const i=+mt[1],j=+mt[2],s=parseVal(mt[3]),u=G.f&&G.f[i];
+  if(!u||u.hp<=0||ownerAt(i)!==k){deny(k,'ปุ่มนี้ให้เจ้าของตัวละครกด');return true}
+  actor=k;fwd=true;
+  try{if(typeof pickXSk==='function')pickXSk(i,j,s);else return false;}finally{actor='h';fwd=false;setTimeout(()=>push(true),60)}
+  return true;
+ }
+ if((mt=/^\s*setTg\(\s*(\d+)\s*,\s*([^)]+?)\s*\)\s*;?\s*$/.exec(c))){
+  const i=+mt[1],tg=parseVal(mt[2]),u=G.f&&G.f[i];
+  if(!u||u.hp<=0||ownerAt(i)!==k){deny(k,'ปุ่มนี้ให้เจ้าของตัวละครกด');return true}
+  actor=k;fwd=true;
+  try{if(typeof setTg==='function')setTg(i,tg);else return false;}finally{actor='h';fwd=false;setTimeout(()=>push(true),60)}
+  return true;
+ }
+ if((mt=/^\s*setXtg\(\s*(\d+)\s*,\s*(\d+)\s*,\s*([^)]+?)\s*\)\s*;?\s*$/.exec(c))){
+  const i=+mt[1],j=+mt[2],tg=parseVal(mt[3]),u=G.f&&G.f[i];
+  if(!u||u.hp<=0||ownerAt(i)!==k){deny(k,'ปุ่มนี้ให้เจ้าของตัวละครกด');return true}
+  actor=k;fwd=true;
+  try{if(typeof setXtg==='function')setXtg(i,j,tg);else return false;}finally{actor='h';fwd=false;setTimeout(()=>push(true),60)}
+  return true;
+ }
+ return false;
+}
 function remote(k,m){
+ if(m&&m.root==='app'&&runSkillCmd(k,m.c))return;
  let n=el(m.root);if(!n||!ROOTS.includes(m.root))return;
  const card=/^c\d+$/.test(m.card)?el(m.card):null;
  const hit=m.c?same(card||n,m.c)[m.k]:null;
@@ -42093,12 +42130,47 @@ function remote(k,m){
  const picked=/pick\w*Sk/.test(m.c)?(n.querySelector('span')||n).textContent:'';
  try{n.click();tagPopups()}finally{actor='h';fwd=false;setTimeout(()=>{push(true);if(picked)deny(k,'✔ เลือกแล้ว: '+picked)},150)}
 }
+const MU_L='ABCDEFGHIJKLMNOP';
+const uSkill=u=>{
+ if(!u)return null;
+ if(u.sel==='ego')return u.ego||null;
+ if(['guard','counter','evade'].includes(u.sel)){
+  if(u.def&&u.def.cl&&typeof hsDef==='function')return hsDef(u);
+  return u.def||null;
+ }
+ const c=u.sk&&u.tray&&u.sk[u.tray[u.sel===1?1:0]];
+ return c?(typeof hsPick==='function'?(hsPick(u,c)||c):c):null;
+};
+const pickLines=k=>{
+ if(!G||!G.f)return '';
+ const E=G.e,open=E&&!(E.stag||E._grVuln>0),it=(open&&Array.isArray(E.it))?E.it:[];
+ return G.f.filter(u=>(u._own||'h')===k&&u.hp>0&&!u.overwatch&&!u._isIca).map(u=>{
+  const sk=uSkill(u),sn=sk&&sk.name?sk.name:'-';
+  const isDef=['guard','counter','evade'].includes(u.sel);
+  const ti=(Number.isInteger(u.tg)&&u.tg>=0&&it[u.tg])?u.tg:-1;
+  const tg=ti>=0?`⚔ [${MU_L[ti]||ti+1}] ${esc(it[ti].name)}`:(isDef?'🛡 ตั้งรับ':'➡ ตีตรง');
+  let line=`<div style="font-size:11px;opacity:.92;padding-left:6px">• ${esc(u.name)}: <b style="color:var(--g)">${esc(sn)}</b> → ${tg}</div>`;
+  if(Array.isArray(u.xtray)&&u.xtray.length){
+   u.xtray.forEach((xi,idx)=>{
+    const xs=u.sk&&u.sk[xi],xn=xs&&xs.name?xs.name:'-';
+    const xti=(Array.isArray(u.xtg)&&Number.isInteger(u.xtg[idx])&&u.xtg[idx]>=0&&it[u.xtg[idx]])?u.xtg[idx]:-1;
+    const xtg=xti>=0?`⚔ [${MU_L[xti]||xti+1}] ${esc(it[xti].name)}`:'➡ ตีตรง';
+    line+=`<div style="font-size:11px;opacity:.85;padding-left:14px">+ เสริม: <b style="color:var(--g)">${esc(xn)}</b> → ${xtg}</div>`;
+   });
+  }
+  return line;
+ }).join('');
+};
 function paint(){
  if(!inBattle||!host)return;
  const need=Object.keys(mem),r=need.filter(k=>mem[k].go).length,b=el('go');
  const t=`เริ่มการปะทะ (พร้อม ${r}/${need.length})`;
  if(b&&G&&!G.busy&&b.textContent!==t)b.textContent=t;
- const h=need.map(k=>`${esc(mem[k].name)}: ${esc(tname(mem[k].team))} ${mem[k].go?'✅':'…'}`).join('<br>');
+ const h=need.map(k=>{
+  const head=`<b>${esc(mem[k].name)}</b> ${mem[k].go?'✅':'…'}`;
+  const lines=pickLines(k);
+  return lines?head+lines:`${head}: ${esc(tname(mem[k].team))}`;
+ }).join('<div style="height:3px"></div>');
  if(bar.innerHTML!==h){bar.innerHTML=h;all({t:'bar',h})}
 }
 const baseCss=new Set(document.querySelectorAll('style'));
@@ -42228,8 +42300,13 @@ function clean(h){
 }
 let owners=[],view=null,holding=false,held=[];
 const fxBox=document.createElement('div');document.body.appendChild(fxBox);
-const release=()=>setTimeout(()=>{holding=false;held.splice(0).forEach(fromHost)},60);
-window.addEventListener('pointerdown',e=>{if(!host&&inBattle&&el('app').contains(e.target))holding=true},true);
+let holdTimer=0;
+const release=()=>{clearTimeout(holdTimer);holdTimer=0;setTimeout(()=>{holding=false;held.splice(0).forEach(fromHost)},60)};
+window.addEventListener('pointerdown',e=>{
+ if(!host&&inBattle&&el('app').contains(e.target)&&e.target.closest('button,[data-c]')){
+  holding=true;clearTimeout(holdTimer);holdTimer=setTimeout(release,1200);
+ }
+},true);
 window.addEventListener('pointerup',release,true);window.addEventListener('pointercancel',release,true);
 function applyView(){
  if(view===null||owners[view]!==myId)return;
