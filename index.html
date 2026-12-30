@@ -1144,7 +1144,7 @@ if(!Number.isFinite(t.hp))t.hp=Number.isFinite(t.max)?t.max:100;
 if(t.sh>0){const b=Math.min(t.sh,d);t.sh-=b;d-=b}
 t.hp-=d;
 if(t===G.e&&P(t,'rupture')>0)hsRupture();
-['rupture','sinking'].forEach(k=>{let p=P(t,k);if(p>0){if(k==='rupture'&&typeof window._ruinDmgMult==='function')p=Math.round(p*window._ruinDmgMult());t.hp-=p;d+=p;dec(t,k)}});
+['rupture','sinking'].forEach(k=>{let p=P(t,k);if(p>0){if(k==='sinking'){d+=window.sinkDmg(t,p);dec(t,k);return;}if(k==='rupture'&&typeof window._ruinDmgMult==='function')p=Math.round(p*window._ruinDmgMult());t.hp-=p;d+=p;dec(t,k)}});
 if(t!==G.e)abRevive(t);
 return d;
 }
@@ -15148,7 +15148,7 @@ const sc = skObj ? (skObj.c || 0) : 0;
 if (sp >= 6 && sc > 0) {
 const deluge = sp * sc;
 delete E.st.sinking;
-const d = hurt(E, deluge, 1);
+const d = window.sinkDmg(E, deluge);
 log(`🌊💥 <b>SINKING DELUGE!</b> ล้าง Sinking ${sp}/${sc} → ระเบิดดาเมจ Gloom <b style="color:#60a5fa;font-size:15px">-${d}</b>!`, '#38bdf8');
 if (typeof stHit === 'function' && stOn) await stHit('l', 'DELUGE -' + d, '#38bdf8', 'pierce');
 if (typeof chk === 'function') chk();
@@ -35050,6 +35050,7 @@ if(typeof window.rebuildStatusRegistry==='function')window.rebuildStatusRegistry
       ['rupture','sinking'].forEach(k=>{
         let p=P(t,k);
         if(p>0){
+          if(k==='sinking'){d+=window.sinkDmg(t,p);dec(t,k);return;}
           if(k==='rupture'&&typeof window._ruinDmgMult==='function')p=Math.round(p*window._ruinDmgMult());
           t.hp-=p;d+=p;if(typeof dec==='function')dec(t,k);
         }
@@ -41025,19 +41026,19 @@ if(typeof pid==='function'){
 // ── Skills (Separate Coin Power scaling by Bleed + Charge spend on S3) ──
 const mkH=(name,sin,type,base,cp,coins,hd,opts,desc)=>({name,sin,type,base,cp,coins,fx:'',hd,...opts,desc});
 const HD_SK=[
-  mkH('Ishbosh: Stock Strike','wrath','blunt',5,4,2,'s1',
-    {ammoCoins:2,ammoPerCoin:2,cap:3,div:4},
-    'ใช้กระสุน 2 นัด/เหรียญ (หมด: เปลี่ยนเป็นทุบ, ดาเมจ -40%, Clash Power -2) • Coin Power +1 ต่อทุก 4 Bleed ศัตรู [สูงสุด +3] • C1: +2 Charge Count & +2 Bleed (1) • C2: +2 Charge Count & +2 Bleed (1)'),
-  mkH('Nocturne: Rapid Barrage','envy','pierce',4,3,4,'s2',
-    {ammoCoins:4,ammoPerCoin:5,cap:4,div:4},
-    'ใช้กระสุน 5 นัด/เหรียญ (หมด: เปลี่ยนเป็นทุบ, ดาเมจ -40%, Clash Power -2) • Coin Power +1 ต่อทุก 4 Bleed ศัตรู [สูงสุด +4] • C1–C2: +1 Charge Count & +2 Bleed (1) • C3–C4: +2 Charge Count & +2 Bleed (1)'),
-  mkH('Grand Finale: Pianist’s Overture','lust','pierce',6,4,4,'s3',
-    {ammoCoins:4,ammoPerCoin:7,ammoDumpLast:1,cap:6,div:3,spendChg:6},
-    'จ่าย Charge สูงสุด 6 (+1 Coin Power ต่อทุก 2 ที่จ่าย [สูงสุด +3]) • Coin Power +1 ต่อทุก 3 Bleed ศัตรู [สูงสุด +6] • ใช้กระสุน 7 นัด/เหรียญ (C1–C3) และเหรียญท้ายจ่ายกระสุนที่เหลือทั้งหมด (+6% DMG ต่อนัดที่จ่าย) • หมด: ทุบ, ดาเมจ -40%, Clash Power -2 • C1–C3: +3 Bleed (1) • C4: +4 Bleed (2)')
+  mkH('Ishbosh: Stock Strike','wrath','blunt',4,3,2,'s1',
+    {ammoCoins:2,ammoPerCoin:2,cap:2,div:4},
+    'ใช้กระสุน 2 นัด/เหรียญ (หมด: เปลี่ยนเป็นทุบ, ดาเมจ -40%, Clash Power -2) • Coin Power +1 ต่อทุก 4 Bleed ศัตรู [สูงสุด +2] • C1: +2 Charge Count & +2 Bleed (1) • C2: +2 Charge Count & +2 Bleed (1)'),
+  mkH('Nocturne: Rapid Barrage','envy','pierce',4,2,4,'s2',
+    {ammoCoins:4,ammoPerCoin:5,cap:2,div:4},
+    'ใช้กระสุน 5 นัด/เหรียญ (หมด: เปลี่ยนเป็นทุบ, ดาเมจ -40%, Clash Power -2) • Coin Power +1 ต่อทุก 4 Bleed ศัตรู [สูงสุด +2] • C1–C2: +1 Charge Count & +2 Bleed (1) • C3–C4: +2 Charge Count & +2 Bleed (1)'),
+  mkH('Grand Finale: Pianist’s Overture','lust','pierce',5,2,4,'s3',
+    {ammoCoins:4,ammoPerCoin:7,ammoDumpLast:1,cap:3,div:3,spendChg:6},
+    'จ่าย Charge สูงสุด 6 (+1 Coin Power ต่อทุก 3 ที่จ่าย [สูงสุด +2]) • Coin Power +1 ต่อทุก 3 Bleed ศัตรู [สูงสุด +3] • ใช้กระสุน 7 นัด/เหรียญ (C1–C3) และเหรียญท้ายจ่ายกระสุนที่เหลือทั้งหมด (+2% DMG ต่อนัดที่จ่าย) • หมด: ทุบ, ดาเมจ -40%, Clash Power -2 • C1–C3: +3 Bleed (1) • C4: +4 Bleed (2)')
 ];
 
 const HD_DEF_CTR={type:'counter',name:'Gehenna Discipline',sin:'lust',base:7,cp:5,coins:1,cl:0,clashable:0,counter:1,hd:'def',fx:'s:bleed:2:1',desc:'Counter (ราคะ) • สวนกลับเมื่อถูกโจมตี • เมื่อกระสุนหมดจะเปลี่ยนเป็น Evade (ริษยา) และรีโหลดเต็ม 49 นัดตอนจบเทิร์น'};
-const HD_DEF_EV={type:'evade',name:'Elegant Nocturne Step',sin:'envy',base:5,cp:9,coins:1,cl:0,evade:1,hd:'ev',fx:'',desc:'Evade (ริษยา • ใช้งานเมื่อกระสุนหมด) • หลบพ้นได้รับ Final Power +1 ต่อเหรียญที่หลบพ้น เทิร์นหน้า (สูงสุด 3/เทิร์น) • จบเทิร์นรีโหลดเต็ม 49 นัด (5/การต่อสู้)'};
+const HD_DEF_EV={type:'evade',name:'Elegant Nocturne Step',sin:'envy',base:4,cp:6,coins:1,cl:0,evade:1,hd:'ev',fx:'',desc:'Evade (ริษยา • ใช้งานเมื่อกระสุนหมด) • หลบพ้นได้รับ Final Power +1 ต่อเหรียญที่หลบพ้น เทิร์นหน้า (สูงสุด 3/เทิร์น) • จบเทิร์นรีโหลดเต็ม 49 นัด (5/การต่อสู้)'};
 
 const HD_PA=[
   ['The beauty of the pianist','lust',0,0,{},'3★ โจมตี • เข้าด่านพร้อมคัทซีนและบัฟ • ดาเมจ +25% • Final Power +1 • กระสุน 49 นัด • Auto-dodge ในเทิร์นแรก • กระสุนหมด → สกิลกันเปลี่ยนเป็นหลบ (ริษยา) และรีโหลดตอนจบเทิร์น (5/การต่อสู้) • หลบพ้น: Final Power +1/เหรียญที่หลบพ้น เทิร์นหน้า (3/เทิร์น)'],
@@ -41336,12 +41337,12 @@ if(typeof atk==='function'){
     G._hdS3ChgCp=0;
     if(sk&&sk.hd==='s3'&&sk.spendChg){
       const spentC=spendChg(u,sk.spendChg);
-      G._hdS3ChgCp=Math.floor(spentC/2);
+      G._hdS3ChgCp=Math.floor(spentC/3);
       if(spentC>0&&typeof log==='function')log(`⚡🎹 <b>${u.name}</b> จ่าย <b>${spentC} Charge</b> → S3 <b>Coin Power +${G._hdS3ChgCp}</b>!`,'#c084fc');
     }
     if(sk&&sk.hd==='s3'&&sk.ammoDumpLast&&!noAmmo){
       const remAfterFirst3=Math.max(0,u.hdAmmo-sk.ammoPerCoin*Math.max(0,(coins||4)-1));
-      if(remAfterFirst3>0)G._hdDumpBonus=Math.min(3.0,remAfterFirst3*0.06);
+      if(remAfterFirst3>0)G._hdDumpBonus=Math.min(0.6,remAfterFirst3*0.02);
     }
     if(noAmmo&&typeof log==='function')log(`⚠️🔫 <b>${u.name}</b> กระสุนหมด! ใช้ <b>${sk.name}</b> ต่อแบบ <b>ทุบ (Blunt)</b> และดาเมจ <b>-40%</b> • Clash Power <b>-2</b>`,'#fca5a5');
     try{return await _oatk.call(this,u,effSk,coins,stag);}
@@ -41412,7 +41413,7 @@ window.blInfo=function(i){
 <div class="lc-sp-line"><b>[The beauty of the pianist]</b> เข้าด่านพร้อม<b>คัทซีนและบัฟ</b> (+3 Charge Count &amp; +1 Protection) • สร้างดาเมจเพิ่มขึ้น <b>+25%</b> • <b>Final Power +1</b> • กระสุนเริ่มต้น <b>49 นัด</b> • <b>Auto-Dodge ในเทิร์นแรก</b></div>
 <div class="lc-sp-line"><b>[กระสุน &amp; รีโหลด]</b> ทำงานแบบเดียวกับ Mika/Don Quixote: เมื่อกระสุนหมด <b>ไม่ยกเลิกสกิล/เหรียญ</b> แต่<b>ดาเมจ -40%</b>, <b>Clash Power -2</b> และเปลี่ยนประเภทโจมตีเป็น<b>ทุบ (Blunt)</b> • เมื่อกระสุนหมด สกิลกันจะเปลี่ยนเป็น<b>หลบ (Evade • ริษยา)</b> และ<b>รีโหลดเต็ม 49 นัดตอนจบเทิร์น</b> (สูงสุด <b>5 ครั้ง/การต่อสู้</b>)</div>
 <div class="lc-sp-line"><b>[หลบพ้น]</b> เมื่อหลบพ้นจะได้รับ <b>Final Power +1 ต่อเหรียญที่หลบพ้น</b> มีผลเทิร์นหน้า (สูงสุด <b>3/เทิร์น</b>)</div>
-<div class="lc-sp-line"><b>[Coin Power แยกสกิล]</b> S1: +1 ต่อทุก 4 Bleed ศัตรู [สูงสุด +3] • S2: +1 ต่อทุก 4 Bleed ศัตรู [สูงสุด +4] • S3: +1 ต่อทุก 3 Bleed ศัตรู [สูงสุด +6] + จ่ายสูงสุด 6 Charge (+1/2 Charge)</div>
+<div class="lc-sp-line"><b>[Coin Power แยกสกิล]</b> S1: +1 ต่อทุก 4 Bleed ศัตรู [สูงสุด +2] • S2: +1 ต่อทุก 4 Bleed ศัตรู [สูงสุด +2] • S3: +1 ต่อทุก 3 Bleed ศัตรู [สูงสุด +3] + จ่ายสูงสุด 6 Charge (+1/3 Charge)</div>
 <div class="lc-sp-line"><b>[Defense]</b> ปกติ: Counter (ราคะ) • กระสุนหมด: Evade (ริษยา)</div>
 </div></div></div>`;
 };
@@ -46254,6 +46255,29 @@ const _turn=turn;turn=async function(){
   rBattle();
   return r;
 };
+})();
+</script>
+
+<script id="sinking-rules">
+// Sinking: โดนตี 1 ครั้ง = เสีย SP ตาม Potency แล้ว Count -1
+// ไม่มีสติ หรือ SP ถึง -45 แล้ว ส่วนที่เหลือเป็นดาเมจ Gloom
+(()=>{
+const SP_BOSS=['leiheng','sancho','masterdq','kafka','matthias'];
+const hasSP=t=>t!==G.e||G.e._stageId==='fbg'||SP_BOSS.includes(G.e.id||diff);
+window.sinkDmg=(t,amount)=>{
+  let rest=amount;
+  if(hasSP(t)){
+    const sp=Number.isFinite(t.sp)?t.sp:0,loss=Math.max(0,Math.min(rest,sp+45));
+    t.sp=sp-loss;rest-=loss;
+  }
+  if(rest>0&&t===G.e){
+    const b=BOSS_LIST.find(x=>x.id===(G.e.id||diff));
+    if(b&&b.weak&&b.weak.includes('gloom'))rest=Math.round(rest*1.25);
+  }
+  t.hp-=rest;
+  return rest;
+};
+ST.sinking=[ST.sinking[0],'Sinking: โดนตีเสีย SP = Potency แล้ว Count -1 • ไม่มีสติหรือ SP -45 จะรับดาเมจ Gloom แทน'];
 })();
 </script>
 </body>
