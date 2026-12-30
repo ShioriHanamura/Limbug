@@ -36024,7 +36024,7 @@ if(typeof hurt==='function'&&!window._relHurtHook){
     const relCnt=SLOTS.filter(sl=>!!eqMap[sl]).length;
     // Owned Identities for this sinner (only non-special sinners)
     const ownedIdns=(!c.sp&&typeof IDL!=='undefined'&&Array.isArray(IDL))
-      ? IDL.filter(x=>x.c===c.id&&(x.base||(typeof inv!=='undefined'&&inv[x.k])))
+      ? IDL.filter(x=>x.s===c.id&&(x.base||(typeof inv!=='undefined'&&inv[x.k])))
       : [];
     return {...c,idn,eqk,idName,idStars,ptCls,atk,def,totalHp,totalSpd,relCnt,ownedIdns};
   };
@@ -36297,7 +36297,7 @@ if(typeof hurt==='function'&&!window._relHurtHook){
   };
   window._relStepIdn=(cid,dir)=>{
     if(typeof IDL==='undefined'||!Array.isArray(IDL))return;
-    const list=IDL.filter(x=>x.c===cid&&(x.base||(typeof inv!=='undefined'&&inv[x.k])));
+    const list=IDL.filter(x=>x.s===cid&&(x.base||(typeof inv!=='undefined'&&inv[x.k])));
     if(list.length<=1)return;
     const curK=(typeof eq!=='undefined'&&eq)?eq[cid]:null;
     const idx=Math.max(0,list.findIndex(x=>x.k===curK));
