@@ -52939,36 +52939,56 @@ function makeUnit(id,ownerName,snap={},side=0){
   return{id,who:ownerName,name:o.name,o,relic,pa:o._duelPa,res:o._duelRes,eidLv,relCnt:o._duelRelCnt,idnKey:s.idnKey||null,side};
 }
 
+function getSpecialGauge(o){
+  const g=[];
+  if(o.id==='sakuya')g.push(`⏱️ SC ${o.spellCard||0}/5`);
+  if(o.id==='homura')g.push(`💜 MP ${o.magPow||0}/15`);
+  if(o.id==='yuta')g.push(`💍 TL ${o.trueLove||0}/30${o.rikaDead?' (Rika ตาย)':''}`);
+  if(o.id==='gilgamesh')g.push(`👑 Mana ${o.gilMana||0}/100${o.gilManaLock>0?` (ล็อก ${o.gilManaLock}T)`:''}`);
+  if(o.id==='reimu')g.push(`☯️ SC ${o.rmSpell||0}/9`);
+  if(o.id==='meiling')g.push(`🌈 SC ${o.mlSp||0}/9${o.mlAutoEv?' (Auto-Dodge)':''}`);
+  if(o.id==='merlin')g.push(`🌸 Mana ${o.mrMana||0}/100${o.mrLock>0?` (ล็อก ${o.mrLock}T)`:''}`);
+  if(o.duel>0||o.book>0)g.push(`⚔️ Duel ${o.duel||0}/5 • Book ${o.book||0}/3`);
+  if(o.grace>0||o.pr>0)g.push(`📜 Grace ${o.grace||0}/9${o.pr?` • บท ${o.pr}/3`:''}`);
+  if(o.rmImmob>0)g.push(`🔒 Immobilized`);
+  return g;
+}
+
 function getSpecials(o){
   const list=[];
+  const chg=(o.st&&o.st.charge&&o.st.charge.p)||0;
   if(o.id==='sakuya'&&typeof window.activateSakuyaTimeStop==='function'){
     const c=o.spellCard||0;
-    list.push({k:'sakuya_ts',label:`⏱️ Time Stop (Spell Card ${c}/5)`,ok:c>=5});
+    list.push({k:'sakuya_ts',label:`⏱️ Time Stop (Spell Card ${c}/5)`,ok:c>=5&&!o.timeStopActive});
   }
   if(o.id==='homura'&&typeof window.activateHomuraTimeStop==='function'){
     const c=o.magPow||0;
-    list.push({k:'homura_ts',label:`⏱️ Time Stop (MagPow ${c}/15)`,ok:c>=15});
+    list.push({k:'homura_ts',label:`⏱️ Time Stop (MagPow ${c}/15)`,ok:c>=15&&!o.hrTimeStop});
   }
   if(o.id==='yuta'){
     if(typeof window.activateTrueLoveBeam==='function'){
       const c=o.trueLove||0;
-      list.push({k:'yuta_beam',label:`💜 True Love Beam (${c}/30)`,ok:c>=30});
+      list.push({k:'yuta_beam',label:`💜 True Love Beam (${c}/30${o.rikaDead?' • ต้องมี Rika':''})`,ok:!o.rikaDead&&c>=30});
     }
-    if(typeof window.activateComeHereRika==='function'){
-      list.push({k:'yuta_rika',label:`🖤 Come Here, Rika`,ok:!o.rikaSummoned&&!o._rikaUsed});
+    if(typeof window.activateComeHereRika==='function'&&o.rikaDead){
+      list.push({k:'yuta_rika',label:`🖤 Come Here, Rika (Charge ${chg}/15)`,ok:chg>=15});
     }
   }
-  if(o.id==='gil'&&typeof window.activateEnumaElish==='function'){
-    list.push({k:'gil_ee',label:`🌟 Enuma Elish`,ok:(o.sp>=0&&!o._eeUsed)});
+  if(o.id==='gilgamesh'&&typeof window.activateEnumaElish==='function'){
+    const m=o.gilMana||0;
+    list.push({k:'gil_ee',label:`👑 Enuma Elish (Mana ${m}/100${o.gilManaLock>0?' • ล็อก '+o.gilManaLock+'T':''})`,ok:m>=100&&!(o.gilManaLock>0)});
   }
   if(o.id==='reimu'&&typeof window.activateFantasySeal==='function'){
-    list.push({k:'reimu_fs',label:`⛩️ Fantasy Seal`,ok:!o._fsUsed});
+    const c=o.rmSpell||0;
+    list.push({k:'reimu_fs',label:`☯️ Fantasy Seal (Spell Card ${c}/9)`,ok:c>=9});
   }
   if(o.id==='meiling'&&typeof window.activateMlAutoDodge==='function'){
-    list.push({k:'meiling_ad',label:`🥋 Auto-Dodge`,ok:!o._adUsed});
+    const c=o.mlSp||0;
+    list.push({k:'meiling_ad',label:`🌈 Colorful Rain: Auto-Dodge (${c}/9)`,ok:c>=9});
   }
   if(o.id==='merlin'&&typeof window.activateGardenAvalon==='function'){
-    list.push({k:'merlin_ga',label:`🌸 Garden of Avalon`,ok:!o._gaUsed});
+    const m=o.mrMana||0;
+    list.push({k:'merlin_ga',label:`🌸 Garden of Avalon (Mana ${m}/100${o.mrLock>0?' • ล็อก '+o.mrLock+'T':''})`,ok:m>=100&&!(o.mrLock>0)});
   }
   return list;
 }
@@ -53023,6 +53043,7 @@ function viewUnit(u){
     ego,
     res:{...u.res},
     specials:getSpecials(o),
+    gauges:getSpecialGauge(o),
     paName:(u.pa&&u.pa[0]&&u.pa[0][0])||'',
     paDesc:(u.pa&&u.pa[0]&&u.pa[0][5])||'',
     relStats:{
@@ -53145,6 +53166,7 @@ async function withSide(p,fn){
     if(typeof hurt==='function'){
       window.hurt=function(t,raw,mult=1){
         if(t===d){
+          if(def._duelGFlags&&def._duelGFlags._mrAvalon)return 0;
           const prevO=window._mpRelicOverride,prevP=(typeof PA!=='undefined'?PA[d.id]:undefined);
           window._mpRelicOverride={[d.id]:def.relic};
           if(typeof PA!=='undefined'&&def.pa)PA[d.id]=def.pa;
@@ -53166,13 +53188,17 @@ async function withSide(p,fn){
         if(duelStage)return cs0.call(this,arg1,msArg,unitArg);
       };
     }
-    G={
+    att._duelGFlags=att._duelGFlags||{};
+    def._duelGFlags=def._duelGFlags||{};
+    G=Object.assign({
       turn,busy:0,logs:[],res:att.res,
       f:[a],b:[],pv:{c:[a],s:[]},e:d,
       dante:0,tree:{},treeAt:0,
       _isDuel:true,_duelSide:p,_duelU:[a,d]
-    };
-    return await fn(a,d,att,def);
+    },att._duelGFlags);
+    const _res=await fn(a,d,att,def);
+    ['_mrAvalon','_rmDmgMult'].forEach(k=>{if(G&&G[k])att._duelGFlags[k]=G[k];else if(att._duelGFlags)delete att._duelGFlags[k];});
+    return _res;
   }catch(err){
     console.warn('duel err',a.id,err);
     logArr.push(`⚠️ ${att.who}: ${err.message}`);
@@ -53281,12 +53307,12 @@ async function runSpecial(p,spKey){
     const beforeHp=d.hp;
     if(spKey==='sakuya_ts'&&(o.spellCard||0)>=5){await window.activateSakuyaTimeStop(0);ts=true;logArr.push(`⏱️ ${u.who} ใช้ Time Stop (Sakuya)!`)}
     else if(spKey==='homura_ts'&&(o.magPow||0)>=15){await window.activateHomuraTimeStop(0);ts=true;logArr.push(`⏱️ ${u.who} ใช้ Time Stop (Homura)!`)}
-    else if(spKey==='yuta_beam'&&(o.trueLove||0)>=30){await window.activateTrueLoveBeam(0);logArr.push(`💜 ${u.who} ใช้ True Love Beam → -${Math.max(0,Math.round(beforeHp-d.hp))}`)}
-    else if(spKey==='yuta_rika'){await window.activateComeHereRika(0);o._rikaUsed=1;logArr.push(`🖤 ${u.who} เรียก Rika!`)}
-    else if(spKey==='gil_ee'){await window.activateEnumaElish(0);o._eeUsed=1;logArr.push(`🌟 ${u.who} ใช้ Enuma Elish!`)}
-    else if(spKey==='reimu_fs'){await window.activateFantasySeal(0);o._fsUsed=1;logArr.push(`⛩️ ${u.who} ใช้ Fantasy Seal!`)}
-    else if(spKey==='meiling_ad'){window.activateMlAutoDodge(0);o._adUsed=1;logArr.push(`🥋 ${u.who} เปิด Auto-Dodge!`)}
-    else if(spKey==='merlin_ga'){window.activateGardenAvalon(0);o._gaUsed=1;logArr.push(`🌸 ${u.who} เปิด Garden of Avalon!`)}
+    else if(spKey==='yuta_beam'&&!o.rikaDead&&(o.trueLove||0)>=30){await window.activateTrueLoveBeam(0);logArr.push(`💜 ${u.who} ใช้ True Love Beam → -${Math.max(0,Math.round(beforeHp-d.hp))}`)}
+    else if(spKey==='yuta_rika'&&o.rikaDead&&((o.st&&o.st.charge&&o.st.charge.p)||0)>=15){await window.activateComeHereRika(0);logArr.push(`🖤 ${u.who} เรียก Rika กลับมา!`)}
+    else if(spKey==='gil_ee'&&(o.gilMana||0)>=100&&!(o.gilManaLock>0)){await window.activateEnumaElish(0);logArr.push(`👑 ${u.who} ใช้ Enuma Elish → -${Math.max(0,Math.round(beforeHp-d.hp))}`)}
+    else if(spKey==='reimu_fs'&&(o.rmSpell||0)>=9){await window.activateFantasySeal(0);logArr.push(`☯️ ${u.who} ใช้ Fantasy Seal → -${Math.max(0,Math.round(beforeHp-d.hp))}`)}
+    else if(spKey==='meiling_ad'&&(o.mlSp||0)>=9){window.activateMlAutoDodge(0);logArr.push(`🌈 ${u.who} เปิด Colorful Rain (Auto-Dodge ทั้งเทิร์น)!`)}
+    else if(spKey==='merlin_ga'&&(o.mrMana||0)>=100&&!(o.mrLock>0)){window.activateGardenAvalon(0);logArr.push(`🌸 ${u.who} เปิด Garden of Avalon (อมตะ 1 เทิร์น)!`)}
   });
   return ts;
 }
@@ -53300,7 +53326,7 @@ async function resolve(){
   for(let p=0;p<2;p++){
     const o=U[p].o;
     o.scTurnGain=o.mpTurnGain=o.tlTurnGain=0;o.rikaGuardUsed=0;
-    o.g=o.c=o.ev=o.evb=0;o.sh=0;
+    if(!o.mlAutoEv){o.g=o.c=o.ev=o.evb=0;}o.sh=0;
     if(SP2[p])ts[p]=await runSpecial(p,SP2[p]);
     if(!conn){duelRunning=false;return}
   }
@@ -53319,7 +53345,7 @@ async function resolve(){
         else if(dt==='counter'){o.c=1;logArr.push(`⚔️ ${U[p].who} ตั้งท่าสวนกลับ (Counter)`)}
       }
     }
-    const canAtk=[allow[0]&&!U[0].o.stag&&!!sk[0],allow[1]&&!U[1].o.stag&&!!sk[1]];
+    const canAtk=[allow[0]&&!U[0].o.stag&&!U[0].o.rmImmob&&!!sk[0],allow[1]&&!U[1].o.stag&&!U[1].o.rmImmob&&!!sk[1]];
     if(canAtk[0]&&sk[0].sin)U[0].res[sk[0].sin]=(U[0].res[sk[0].sin]||0)+1;
     if(canAtk[1]&&sk[1].sin)U[1].res[sk[1].sin]=(U[1].res[sk[1].sin]||0)+1;
     U.forEach((u,p)=>{
@@ -53409,7 +53435,13 @@ async function resolve(){
       const nl=P(a,'nail');if(nl>0){add(a,'bleed',Math.min(6,nl),1);dec(a,'nail')}
       const bn=P(a,'burn');if(bn>0){a.hp-=bn;dec(a,'burn');logArr.push(`🔥 ${att.who} โดน Burn -${bn}`)}
       if(typeof abRevive==='function')abRevive(a);
-      if(a.id==='sakuya'&&!ts[p])a.spellCard=Math.min(5,(a.spellCard||0)+Math.max(0,Math.min(2,n)-(a.scTurnGain||0)));
+      if(a.id==='sakuya'&&!ts[p]){a.spellCard=Math.min(5,(a.spellCard||0)+Math.max(0,Math.min(2,n)-(a.scTurnGain||0)));a.timeStopActive=0;}
+      if(a.id==='homura'){a.hrTimeStop=0;}
+      if(a.id==='gilgamesh'){if(a.gilManaLock>0)a.gilManaLock--;else a.gilMana=Math.min(100,(a.gilMana||0)+25);}
+      if(a.id==='merlin'){if(a.mrLock>0)a.mrLock--;else a.mrMana=Math.min(100,(a.mrMana||0)+25);if(att._duelGFlags)delete att._duelGFlags._mrAvalon;}
+      if(a.id==='reimu'){a.rmSpell=Math.min(9,(a.rmSpell||0)+Math.max(1,Math.min(2,n)));}
+      if(a.id==='meiling'){a.mlSp=Math.min(9,(a.mlSp||0)+Math.max(1,Math.min(2,n)));a.mlAutoEv=0;}
+      if(a.rmImmob>0)a.rmImmob=0;
       if(typeof hsEnd==='function')hsEnd(a);
       const tKeys=typeof TEMP!=='undefined'&&Array.isArray(TEMP)?TEMP:['atkUp','atkDown','fragile','protection','haste','bind'];
       tKeys.forEach(k=>delete a.st[k]);
@@ -53520,6 +53552,7 @@ function card(u,label,side,cls){
       </div>
       <div class="sm">HP ${u.hp} / ${u.max}</div>
       <div class="duel-bar ${cls}"><i style="width:${hpPct}%"></i>${shPct>0?`<b class="sh" style="width:${shPct}%"></b>`:''}<b class="thr" style="left:50%"></b><b class="thr" style="left:25%"></b></div>
+      ${(u.gauges&&u.gauges.length)?`<div class="duel-meta">${u.gauges.map(g=>`<span class="duel-chip eid">${esc(g)}</span>`).join('')}</div>`:''}
       <div class="duel-meta">${stHtml}</div>
       ${resHtml?`<div class="duel-res">${resHtml}</div>`:''}
     </div>
