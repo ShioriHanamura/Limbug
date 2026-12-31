@@ -4903,7 +4903,15 @@ if(n===10&&!res.some(i=>i.r>=2))res[9]=one(true);
 res.forEach(i=>{if(!i.item)inv[i.k]=(inv[i.k]||0)+1});
 pulls+=n;lastPull=res;sv();svI();beep(res.some(i=>i.r==3)?1200:700,.35,'sine');rGacha();
 };
-const _idCard=idCard;
+const _idCard0=idCard;
+const _idCard=function(i,k,own){
+  let h=_idCard0.apply(this,arguments);
+  if(i&&window.eidBadge&&inv[i.k])h=h.replace(/(<div class="av [^>]*style=")([^"]*">)/,(m,a,b)=>a+'position:relative;'+b+window.eidBadge(i.k,'top:4px;left:4px'));
+  if(!(k>=0)||!i||!window.eidDupText)return h;
+  const list=(window._ocLast&&window._ocLast[k]===i)?window._ocLast:lastPull;
+  const d=window.eidDupText(i.k,list.slice(k+1).filter(o=>o&&o.k===i.k).length);
+  return d?h.replace('<b>',`<div style="color:#fde047;font-weight:800">${d}</div><b>`):h;
+};
 idCard=function(i,k,own){return i&&i.item?itemCard(i.item):_idCard(i,k,own)};
 function rInv(){
 const slots=bagI.slot.map((k,j)=>`<div class="pn" style="text-align:center;border-style:dashed">${k?iImg(k,56)+`<div>${ITEMS[k].n}</div><button onclick="eqItem(null,${j})">ถอด</button>`:`<div class="sm">ช่องที่ ${j+1}: ว่าง</div>`}</div>`).join('');
@@ -36261,7 +36269,8 @@ if(typeof hurt==='function'&&!window._relHurtHook){
     const rb=getCharBonuses(c.id);
     const baseHp=(baseObj&&(baseObj.hp||baseObj.max))||120;
     const baseSpd=(baseObj&&(Array.isArray(baseObj.spd)?baseObj.spd[0]:baseObj.spd))||4;
-    const totalHp=Math.max(1,Math.round((baseHp+(rb.hpFlat||0))*(1+(rb.hpPct||0)/100)));
+    const eidLv=preview&&window.eidLevel?window.eidLevel(preview):0;
+    const totalHp=Math.max(1,Math.round((baseHp+(rb.hpFlat||0))*(1+(rb.hpPct||0)/100)*(1+(eidLv>=1?.1:0)+(eidLv>=4?.1:0))));
     const totalSpd=baseSpd+(rb.spd||0);
     const eqMap=RS.equipped[c.id]||{};
     const relCnt=SLOTS.filter(sl=>!!eqMap[sl]).length;
@@ -36269,7 +36278,7 @@ if(typeof hurt==='function'&&!window._relHurtHook){
     const ownedIdns=(!c.sp&&typeof IDL!=='undefined'&&Array.isArray(IDL))
       ? IDL.filter(x=>x.s===c.id&&(x.base||(typeof inv!=='undefined'&&inv[x.k])))
       : [];
-    return {...c,idn,eqk,idName,idStars,ptCls,atk,def,totalHp,totalSpd,relCnt,ownedIdns};
+    return {...c,eidLv,idn,eqk,idName,idStars,ptCls,atk,def,totalHp,totalSpd,relCnt,ownedIdns};
   };
 
   // ── หน้า Relic แบบใหม่: หน้าสวมใส่ + หน้าเปลี่ยนชิ้น ──
@@ -36437,7 +36446,7 @@ if(typeof hurt==='function'&&!window._relHurtHook){
         return `<button type="button" class="rx-slot s-${sl}" onclick="_rxOpen('${sl}')" aria-label="${SLOT_META[sl].th}"><span class="rx-orb">${it?`<img src="${getRelicImg(it)}" alt="">`:'＋'}</span><em>${it?'+'+it.lv:SLOT_META[sl].th}</em></button>`;
       }).join('');
       const idns=(!cur.sp&&cur.ownedIdns.length>1)?`<select aria-label="Identity" onchange="_relSwitchIdn('${cid}',this.value)">${cur.ownedIdns.map(x=>`<option value="${x.k}" ${x.k===cur.eqk?'selected':''}>${esc(x.n)}</option>`).join('')}</select>`:`<div class="sm">${esc(cur.idName)}</div>`;
-      const rows=[['HP',cur.totalHp],['ATK',cur.atk],['DEF',cur.def],['SPD',cur.totalSpd],['Healing Boost',(b.healBoost||0)+'%'],['Stagger Rate',(b.stagRate||0)+'%'],['CRIT Rate',(b.critRate||0)+'%'],['CRIT DMG','+'+(b.critDmg||0)+'%'],['Slash DMG','+'+(b.slashDmg||0)+'%'],['Blunt DMG','+'+(b.bluntDmg||0)+'%'],['Pierce DMG','+'+(b.pierceDmg||0)+'%'],['Basic DMG','+'+(b.basicDmgPct||0)+'%'],['Effect Res',(b.effRes||0)+'%'],['Card Draw',(b.cardDraw||0)+'%'],['ลดดาเมจที่ได้รับ',(b.dmgRedPct||0)+'%'],['ฮีลเมื่อ HP ≤50%',(b.healLowPct||0)+'%']]
+      const rows=[['HP',cur.totalHp],['ATK',cur.atk],['DEF',cur.def],['SPD',cur.totalSpd],['Healing Boost',(b.healBoost||0)+'%'],['Stagger Rate',(b.stagRate||0)+'%'],['CRIT Rate',(b.critRate||0)+'%'],['CRIT DMG','+'+(b.critDmg||0)+'%'],['Slash DMG','+'+(b.slashDmg||0)+'%'],['Blunt DMG','+'+(b.bluntDmg||0)+'%'],['Pierce DMG','+'+(b.pierceDmg||0)+'%'],['Basic DMG','+'+(b.basicDmgPct||0)+'%'],['Effect Res',(b.effRes||0)+'%'],['Card Draw',(b.cardDraw||0)+'%'],['ลดดาเมจที่ได้รับ',(b.dmgRedPct||0)+'%'],['ฮีลเมื่อ HP ≤50%',(b.healLowPct||0)+'%'],['Eidolon',cur.eidLv+'/6']]
         .map(([k,v])=>`<div class="rx-row"><span>${k}</span><b>${v}</b></div>`).join('');
       body=`<div class="rx-equip">
         <div class="rx-chars" data-scroll="chars">${list}</div>
@@ -37621,7 +37630,8 @@ if(typeof hurt==='function'&&!window._relHurtHook){
     const c=exPrice(i)[cur],unit=cur==='sh'?'Shard':'Lunacy';
     const ok=cur==='sh'?getShards()>=c:!!(window.GEM_API&&window.GEM_API.spend(c));
     if(ok){if(cur==='sh')setShards(getShards()-c);inv[k]=(Number(inv[k])||0)+1;window.eidMark(k);sv();if(typeof beep==='function')beep(960,.16,'triangle');}
-    window._exToast=ok?`✅ แลก Identity: ${i.n} สำเร็จ (-${c} ${unit})`:`⚠️ ${unit} ไม่พอ (ต้องใช้ ${c})`;
+    const dup=ok?window.eidDupText(k):'';
+    window._exToast=ok?`✅ ${dup?dup+' • ':''}แลก Identity: ${i.n} สำเร็จ (-${c} ${unit})`:`⚠️ ${unit} ไม่พอ (ต้องใช้ ${c})`;
     window.renderExchangePage('identity');
   };
   window._exBuyLunacyId=k=>exBuyId(k,'lu');
@@ -37644,7 +37654,7 @@ if(typeof hurt==='function'&&!window._relHurtHook){
 
   window._exFind=v=>{window._exIdSearch=v;const q=v.trim().toLowerCase();document.querySelectorAll('#exx .exc').forEach(c=>c.style.display=c.dataset.q.includes(q)?'':'none')};
 window._exPick=k=>{const i=exList().find(x=>x.k===k);if(!i)return;const c=exPrice(i),own=!window.eidCanBuy(i)||window.eidBought(k);
-$('mb').innerHTML=`<div style="text-align:center"><div class="exbig">${getIdPortraitHtml(i)}</div><h2>${i.n}</h2></div>${own?`<div class="pn sm">${window.eidBought(k)?'แลกแล้ววันนี้ รีเซ็ต 07:00':'แลกเพิ่มไม่ได้แล้ว'}</div>`:`<div class="row" style="gap:8px"><button type="button" style="flex:1;padding:10px" ${getShards()<c.sh?'disabled':''} onclick="closeM();window._exBuyShardId('${k}')">🧩 ${c.sh} Shard</button><button type="button" style="flex:1;padding:10px" ${getLunacy()<c.lu?'disabled':''} onclick="closeM();window._exBuyLunacyId('${k}')">🌹 ${c.lu} Lunacy</button></div>`}<button type="button" style="width:100%;margin-top:8px" onclick="closeM()">ปิด</button>`;$('modal').classList.add('s')};
+$('mb').innerHTML=`<div style="text-align:center"><div class="exbig">${getIdPortraitHtml(i)}</div><h2>${i.n}</h2>${inv[k]&&window.eidCanBuy(i)?`<div class="sm">แลกแล้วจะปลด E${inv[k]}</div>`:''}</div>${own?`<div class="pn sm">${window.eidBought(k)?'แลกแล้ววันนี้ รีเซ็ต 07:00':'แลกเพิ่มไม่ได้แล้ว'}</div>`:`<div class="row" style="gap:8px"><button type="button" style="flex:1;padding:10px" ${getShards()<c.sh?'disabled':''} onclick="closeM();window._exBuyShardId('${k}')">🧩 ${c.sh} Shard</button><button type="button" style="flex:1;padding:10px" ${getLunacy()<c.lu?'disabled':''} onclick="closeM();window._exBuyLunacyId('${k}')">🌹 ${c.lu} Lunacy</button></div>`}<button type="button" style="width:100%;margin-top:8px" onclick="closeM()">ปิด</button>`;$('modal').classList.add('s')};
 window._exNav=a=>{if(G&&G.busy)return;G=null;if(a==='win'){rSetup();document.querySelector('#hmNav [data-go=window]')?.click()}else if(a==='sin')rSetup();else if(a==='drive')rBossSelect();else if(a==='th')rLib();else if(a==='ext'){window._sigTab=false;window._relGachaTab=0;rGacha()}else window.renderExchangePage()};
 window.renderExchangePage=(tab)=>{
     if(tab)window._exTab=tab;
@@ -37656,7 +37666,7 @@ window.renderExchangePage=(tab)=>{
     if(curTab==='identity'){
 const sec=window._exSec||'std';
 const list=exList().filter(i=>!(i&&(i.specialExclusive||i._isBuffLord||(window.SPECIAL_BANNER_POOL||[]).some(x=>x.k===i.k)))&&exIsOC(i)===(sec==='oc')).sort((a,b)=>b.r-a.r);
-bodyHtml=`<input type="search" class="exq" placeholder="ค้นหาชื่อ Identity หรือคนบาป" aria-label="ค้นหา Identity" value="${(window._exIdSearch||'').replace(/"/g,'&quot;')}" oninput="window._exFind(this.value)"><div class="shelf">${list.map(i=>`<button type="button" class="exc r${i.r}${inv[i.k]?' own':''}" data-q="${String(i.n+' '+i.s).toLowerCase().replace(/"/g,'')}" onclick="window._exPick('${i.k}')">${getIdPortraitHtml(i)}<u>${inv[i.k]?'✓ มีแล้ว':'🧩'+exPrice(i).sh}</u><i>${'◆'.repeat(i.r)}</i><b>${i.n}</b></button>`).join('')||'<div class="sm">ยังไม่มี Identity ในหมวดนี้</div>'}</div>`;
+bodyHtml=`<input type="search" class="exq" placeholder="ค้นหาชื่อ Identity หรือคนบาป" aria-label="ค้นหา Identity" value="${(window._exIdSearch||'').replace(/"/g,'&quot;')}" oninput="window._exFind(this.value)"><div class="shelf">${list.map(i=>`<button type="button" class="exc r${i.r}${inv[i.k]?' own':''}" data-q="${String(i.n+' '+i.s).toLowerCase().replace(/"/g,'')}" onclick="window._exPick('${i.k}')">${getIdPortraitHtml(i)}${window.eidBadge(i.k,'top:22px;left:4px')}<u>${!inv[i.k]?'🧩'+exPrice(i).sh:window.eidCanBuy(i)?'ปลด E'+inv[i.k]:window.eidLevel({idn:i})>=6?'E6 เต็ม':'✓ มีแล้ว'}</u><i>${'◆'.repeat(i.r)}</i><b>${i.n}</b></button>`).join('')||'<div class="sm">ยังไม่มี Identity ในหมวดนี้</div>'}</div>`;
 
 }else if(curTab==='items'){
       const itemKeys=(typeof ITEMS!=='undefined'?Object.keys(ITEMS):[]).filter(k=>k!=='shard'&&k!=='bulb'&&ITEMS[k]&&(ITEMS[k].r>=3||ITEMS[k].sigBox));
@@ -40292,12 +40302,12 @@ const pkArt=(sid,i)=>{const uq=!!(i&&(i._isBuffLord||i.specialExclusive));if(uq&
 function drawPick(){
  const d=D.find(x=>x.id===pkId),cur=IDN[eq[pkId]]||null;
  const list=IDL.filter(i=>i.s===pkId&&(pkAll||inv[i.k])&&(!pkR||i.r===pkR)).sort((a,b)=>b.r-a.r);
- const card=i=>{const on=(eq[pkId]||'')===(i?i.k:''),no=i&&!inv[i.k],uq=!!(i&&(i._isBuffLord||i.specialExclusive));return `<button type="button" class="card r${i?i.r:1}${on?' on':''}${no?' no':''}${uq?' exc-frame':''}" data-k="${i?i.k:''}" aria-pressed="${on}">${pkArt(pkId,i)}<u>${uq?'👑 ':' '}${'◆'.repeat(i?i.r:1)}</u>${on?'<em>SELECTED</em>':(uq?'<em style="background:#9f1239;color:#fef08a">UNIQUE</em>':'')}<b>${no?'ยังไม่มี<br>':''}${esc(i?(i.dispName||i.n):'LCB Sinner')}</b></button>`};
+ const card=i=>{const on=(eq[pkId]||'')===(i?i.k:''),no=i&&!inv[i.k],uq=!!(i&&(i._isBuffLord||i.specialExclusive));return `<button type="button" class="card r${i?i.r:1}${on?' on':''}${no?' no':''}${uq?' exc-frame':''}" data-k="${i?i.k:''}" aria-pressed="${on}">${pkArt(pkId,i)}<u>${uq?'👑 ':' '}${'◆'.repeat(i?i.r:1)}</u>${i&&window.eidBadge?window.eidBadge(i.k):''}${on?'<em>SELECTED</em>':(uq?'<em style="background:#9f1239;color:#fef08a">UNIQUE</em>':'')}<b>${no?'ยังไม่มี<br>':''}${esc(i?(i.dispName||i.n):'LCB Sinner')}</b></button>`};
  const sk=((cur||d).sk||[]).map(k=>{const c=(SIN[k.sin]||['','#777'])[1];return `<span class="skl" style="border-color:${c};background:${c}44">${esc(k.name||k.n||'')}</span>`}).join('');
  const nav=pk.querySelector('.who'),main=pk.querySelector('main'),x=nav?nav.scrollLeft:0,y=main&&main.dataset.id===pkId?main.scrollTop:0;
  pk.innerHTML=`<div class="pbar hd"><button type="button" data-a="back" aria-label="กลับ">⬅</button><h2>IDENTITIES: ${esc(d.name)}</h2>
  <button type="button" data-a="info"${cur?'':' disabled'}>« Details</button><button type="button" data-a="rar">▼ ${pkR?'◆'.repeat(pkR):'ทุกระดับ'}</button><button type="button" data-a="all">${pkAll?'☐ Obtained ☑ ALL':'☑ Obtained ☐ ALL'}</button></div>
- <div class="pbar who">${D.map(s=>`<button type="button" class="${s.id===pkId?'on':''}" data-s="${s.id}" aria-label="${esc(s.name)}">${pkArt(s.id,IDN[eq[s.id]])}</button>`).join('')}</div>
+ <div class="pbar who">${D.map(s=>`<button type="button" class="${s.id===pkId?'on':''}" data-s="${s.id}" aria-label="${esc(s.name)}" style="position:relative">${pkArt(s.id,IDN[eq[s.id]])}${window.eidBadge?window.eidBadge(eq[s.id],'bottom:2px;right:2px'):''}</button>`).join('')}</div>
  <main data-id="${pkId}">${!pkR||pkR===1?card(null):''}${list.map(card).join('')}</main>
  <aside class="side${cur&&(cur._isBuffLord||cur.specialExclusive)?' exc-frame':''}"><div class="art">${pkArt(pkId,cur)}</div><div><h3>Selected Identity<br>${esc(cur?(cur.dispName||cur.n):'LCB Sinner')}</h3>${sk}${cur&&cur._isBuffLord?`<div style="margin-top:6px;padding:6px 8px;border-radius:7px;border:1px solid #f43f5e;background:rgba(76,5,25,.62);font-size:10.5px;line-height:1.45;color:#fecdd3"><b style="color:#fde047">👑 In the of Lord (ความสามารถเพิ่มจากร่างเดิม)</b><br>• เข้าด่านพร้อมคัทซีน • Coin Power <b>+2</b> • ATK <b>+30%</b><br>• สกิลเป็น <b>เหรียญแดง (Unbreakable)</b> ทั้งหมด<br>• กองสกิล: S1 เหลือ <b>2</b> / S2 = <b>2</b> / S3 เพิ่มเป็น <b>2</b><br>• ล้างสตั้นตอนจบเทิร์น <b>1 ครั้ง/การต่อสู้</b><br>• เมื่อกันตายทำงาน เด้งเลือด <b>+30% Max HP</b> เทิร์นหน้า<br>• Max HP <b>+20%</b> • เลือด ≤50% ได้โล่ <b>+50% Max HP</b> (1/การต่อสู้)<br>• 3-2 &amp; 3-3 นับเป็น <b>โจมตีต่อเนื่อง (Follow-up)</b><br>• ปุ่มพิเศษ: <b>สั่งการเพื่อน 1 คนใช้ S3 ทันที</b> (CD 3 เทิร์น • ถ้าเป็น Heishou Pack จะใช้ <b>3-2</b> ร่วมทันที)</div>`:(cur&&cur.ab&&Array.isArray(cur.ab.txt)&&cur.ab.txt.length?`<div style="margin-top:5px;font-size:10px;color:#cbd5e1;line-height:1.35">${cur.ab.txt.slice(0,3).map(t=>'• '+esc(String(t))).join('<br>')}</div>`:'')}</div></aside>`;
  pk.querySelector('.who').scrollLeft=x;pk.querySelector('main').scrollTop=y;
@@ -40357,14 +40367,20 @@ function settings(){
  const submitCode=()=>{
   const v=($('stCode').value||'').trim(),msg=$('stCodeMsg');
   if(!v){msg.style.color='#fde68a';msg.textContent='กรุณากรอกโค้ด';return;}
+  if(v.toLowerCase()==='lunacy999'){
+    window.GEM_API.add(99999);
+    msg.style.color='#86efac';msg.textContent='ได้รับ 🌹 99,999 Lunacy!';
+    if(typeof beep==='function')beep(1200,.3,'sine');
+    return;
+  }
   if(v.toLowerCase()==='shiomura'){showAllAccounts();return;}
   if(v.toLowerCase()==='unlock_all'){
     let cnt=0;
     try{
       if(typeof inv!=='undefined'&&inv){
-        if(typeof IDL!=='undefined'&&Array.isArray(IDL))IDL.forEach(x=>{if(x&&x.k){if(!inv[x.k])cnt++;inv[x.k]=1;}});
-        if(Array.isArray(window.OC_POOL))window.OC_POOL.forEach(x=>{if(x&&x.k){if(!inv[x.k])cnt++;inv[x.k]=1;}});
-        if(Array.isArray(window.SPECIAL_BANNER_POOL))window.SPECIAL_BANNER_POOL.forEach(x=>{if(x&&x.k){if(!inv[x.k])cnt++;inv[x.k]=1;}});
+        if(typeof IDL!=='undefined'&&Array.isArray(IDL))IDL.forEach(x=>{if(x&&x.k){if(!inv[x.k])cnt++;inv[x.k]=inv[x.k]||1;}});
+        if(Array.isArray(window.OC_POOL))window.OC_POOL.forEach(x=>{if(x&&x.k){if(!inv[x.k])cnt++;inv[x.k]=inv[x.k]||1;}});
+        if(Array.isArray(window.SPECIAL_BANNER_POOL))window.SPECIAL_BANNER_POOL.forEach(x=>{if(x&&x.k){if(!inv[x.k])cnt++;inv[x.k]=inv[x.k]||1;}});
         if(Array.isArray(window.SPECIAL_CHARS))window.SPECIAL_CHARS.forEach(x=>{
           if(x&&x.unlockKey){if(!inv[x.unlockKey])cnt++;inv[x.unlockKey]=1;}
         });
@@ -40718,7 +40734,7 @@ const info=x=>{
   else{name=x.n;r=x.r||3;img=x.port||x.img||'';
     if(!img&&typeof ARTN!=='undefined'&&typeof ARTF!=='undefined')img=ARTF[ARTN.indexOf(x.n)]||'';
     if(!img)cls='pt pt-'+(x.pk||pid(x.s,pidN(x)))}
-  return {name,r:Math.min(4,Math.max(1,r||1)),img,cls,qty};
+  return {name,r:Math.min(4,Math.max(1,r||1)),img,cls,qty,k:x.item||x.kind?'':x.k};
 };
 const vidUrl={};
 // 1 = ได้ 1★ ล้วน, 2 = สูงสุด 2★, 3 = มี 3★ หรือ 4★
@@ -40727,6 +40743,7 @@ const bgm=busy=>{window._gxVid=busy;window._bgmSync?.()};
 function play(res){
   document.getElementById('gxa')?.remove();
   const list=res.map(info),el=document.createElement('div');
+  list.forEach((c,n)=>{c.dup=c.k&&window.eidDupText?window.eidDupText(c.k,list.filter((o,m)=>m>n&&o.k===c.k).length):'';});
   let idx=-1,vid=null;
   el.id='gxa';el.setAttribute('role','dialog');el.setAttribute('aria-label','ผลการสุ่มกาชา');
   el.innerHTML=`<button type="button" class="skip">ข้าม ⏭</button>`;
@@ -40736,7 +40753,7 @@ function play(res){
     const c=list[++idx];if(!c)return close();
     el.querySelector('.full')?.remove();
     const art=c.img?`<img class="art" src="${c.img}" alt="">`:`<div class="art ${c.cls}"></div>`;
-    el.insertAdjacentHTML('afterbegin',`<div class="full r${c.r}">${art}<div class="cap"><i>${'★'.repeat(c.r)}</i><b>${c.name}${c.qty>1?' ×'+c.qty:''}</b><small>${idx+1}/${list.length} • แตะเพื่อดูต่อ</small></div></div>`);
+    el.insertAdjacentHTML('afterbegin',`<div class="full r${c.r}">${art}<div class="cap"><i>${'★'.repeat(c.r)}</i><b>${c.name}${c.qty>1?' ×'+c.qty:''}</b>${c.dup?`<b style="color:#fde047">${c.dup}</b>`:''}<small>${idx+1}/${list.length} • แตะเพื่อดูต่อ</small></div></div>`);
     if(typeof beep==='function')beep(c.r>=3?1100:600,.12,'triangle');
   };
   const reveal=()=>{stopVid();if(idx<0)next()};
@@ -48156,7 +48173,7 @@ const rollOne=()=>{
       return {
         r:3,exc:pickExc,pityHit:isHardPity,unit,
         name:unit.n||unit.k,
-        sub:(pickExc?'🌟 ตัวเฉพาะ':(isOCUnit(unit)?'🌌 OC 3★':'🏢 Limbus 3★'))+(dup?' (ซ้ำ → Shard +30)':' (ใหม่!)'),
+        sub:(pickExc?'🌟 ตัวเฉพาะ':(isOCUnit(unit)?'🌌 OC 3★':'🏢 Limbus 3★'))+(dup?' ('+(window.eidDupText?window.eidDupText(unit.k)+' • ':'')+'Shard +30)':' (ใหม่!)'),
         icon:pickExc?'👑':'★★★'
       };
     }
@@ -52364,7 +52381,18 @@ if(typeof _draw1==='function'){const o=_draw1;_draw1=function(u){
 #eid .g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:640px;margin:14px auto}
 #eid .s{min-height:130px;border:0;color:#fff;font-size:12px;padding:18px 8px;background:linear-gradient(150deg,#4b4f86,#1d1b38);clip-path:polygon(12% 0,100% 8%,88% 100%,0 86%)}
 #eid .s.on{background:linear-gradient(150deg,#c9c2ff,#6d5bb0);color:#140f2e;font-weight:700}
-#eid .s b{display:block;font-size:22px}</style>
+#eid .s b{display:block;font-size:22px}
+#eid .who{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+#eid .who button,#eid .ids button{background:#ffffff12;border:2px solid #ffffff30;border-radius:8px;color:#eee;padding:3px;font-size:11px;line-height:1.25}
+#eid .who button{flex:0 0 66px}
+#eid .ids{display:flex;gap:7px;overflow-x:auto;align-items:stretch;padding-bottom:6px}
+#eid .ids button{flex:0 0 100px}
+#eid .who button.on,#eid .ids button.on{border-color:#fde047;background:#fde04730}
+#eid .who span,#eid .ids span{display:block;position:relative;aspect-ratio:1;overflow:hidden;border-radius:5px;margin-bottom:3px}
+#eid .ids span{aspect-ratio:3/4}
+#eid span>img,#eid span>i{display:block;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center 16%}
+#eid em{position:absolute;top:3px;left:3px;padding:0 5px;border-radius:6px;background:#fde047;color:#1f1300;font:800 11px/15px sans-serif}
+</style>
 <script id="eidolon-system">
 (()=>{
 let E={},B={};try{E=JSON.parse(localStorage.getItem('lcbEid'))||{};B=JSON.parse(localStorage.getItem('lcbBuyDay'))||{};}catch(e){}
@@ -52372,10 +52400,15 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const day=()=>new Date(Date.now()-7*36e5).toDateString();
 const DESC=['HP +10%','Coin Power +1','DMG +15%','HP +10%','Final Power +1','Coin Power +1 • DMG +25%'];
 const copies=k=>Number(inv[k])||0;
-const spare=k=>Math.max(0,copies(k)-1-(E[k]||0));
-window.eidBought=k=>B[k]===day();
+const lv=k=>Math.max(E[k]||0,Math.min(6,copies(k)-1));
+const spare=k=>Math.max(0,copies(k)-1-lv(k));
+// ข้อความบนการ์ดตัวซ้ำ (later = จำนวนใบเดียวกันที่อยู่ถัดไปในการสุ่มรอบนั้น)
+window.eidDupText=(k,later)=>{const c=copies(k)-(later||0);return c<2?'':c<=7?'ปลด E'+(c-1):'E6 เต็มแล้ว';};
+window.eidBought=()=>false;
 window.eidMark=k=>mark(k);
 window.eidLevel=u=>level(u);
+// ป้าย E บนรูปตัวละครที่มีแล้ว
+window.eidBadge=(k,pos)=>k&&inv[k]?`<span style="position:absolute;z-index:2;${pos||'top:18px;left:4px'};padding:0 5px;border-radius:6px;background:${lv(k)?'#fde047':'#000c'};color:${lv(k)?'#1f1300':'#e5e7eb'};border:1px solid #fde047;font:800 11px/15px sans-serif;pointer-events:none">E${lv(k)}</span>`:'';
 const mark=k=>{B[k]=day();save('lcbBuyDay',B);};
 window.eidCanBuy=i=>!inv[i.k]||(!i.noBuy&&!i.noExchange&&copies(i.k)<7);
 const cost=window.shardCost;window.shardCost=i=>cost(i)*2;
@@ -52386,26 +52419,46 @@ if(api&&api.exchange){const ex=api.exchange;api.exchange=function(k){if(eidBough
 function linked(c){const keys=[c.unlockKey],real=inv;try{inv=new Proxy(real,{get:(t,p)=>{if(typeof p==='string'&&IDN[p])keys.push(p);return t[p];}});if(c.isUnlocked)c.isUnlocked();}catch(e){}finally{inv=real;}return keys.filter(Boolean);}
 function level(u){
   if(!u||(typeof G!=='undefined'&&G&&u===G.e))return 0;
-  if(u._eid==null){const c=(window.SPECIAL_CHARS||[]).find(x=>x.id===u.id);u._eid=Math.max(0,...[u.idn&&u.idn.k,...(c?linked(c):[])].map(k=>E[k]||0));}
+  const key=(u.idn&&u.idn.k)||'';
+  if(u._eid==null||u._eidKey!==key){u._eidKey=key;const c=(window.SPECIAL_CHARS||[]).find(x=>x.id===u.id);const ks=[u.idn&&u.idn.k,...(c?linked(c):[])].filter(Boolean);u._eid=Math.max(0,...ks.map(lv));}
   return u._eid;
 }
 const c0=hsCp;hsCp=function(u){const l=level(u);return (c0.apply(this,arguments)||0)+(l>=2)+(l>=6);};
 const f0=hsFp;hsFp=function(u){return (f0.apply(this,arguments)||0)+(level(u)>=5);};
 const m0=hsMult;hsMult=function(u){const l=level(u);return (m0.apply(this,arguments)||0)+(l>=3?.15:0)+(l>=6?.25:0);};
-const s0=start;start=function(){const r=s0.apply(this,arguments);try{G.f.forEach(u=>{if(u._eidHp)return;u._eidHp=1;const l=level(u),m=1+(l>=1?.1:0)+(l>=4?.1:0);if(m>1){u.max=Math.round(u.max*m);u.hp=Math.round(u.hp*m);}});rBattle();}catch(e){}return r;};
+const eidHp=()=>G.f.forEach(u=>{if(u._eidHp)return;u._eidHp=1;const l=level(u),m=1+(l>=1?.1:0)+(l>=4?.1:0);if(m>1){u.max=Math.round(u.max*m);u.hp=Math.round(u.hp*m);}});
+const s0=start;start=function(){const r=s0.apply(this,arguments);try{eidHp();rBattle();}catch(e){}return r;};
+// ด่านเนื้อเรื่องไม่ได้เริ่มผ่าน start() จึงเติม HP ตอนวาดจอต่อสู้
+if(typeof rBattle==='function'){const rb=rBattle;rBattle=function(){try{if(G&&G.e&&G.e._stageId)eidHp();}catch(e){}return rb.apply(this,arguments);};}
 // ATK/DEF +5% ต่อขั้น
 const AD=window.ATK_DEF_API;
 if(AD)['atkVal','defVal'].forEach(n=>{const o=AD[n];AD[n]=function(u){const v=o.apply(this,arguments),l=level(u);return l?Math.round(v*(1+.05*l)):v;};});
-window.openEidolon=key=>{
+const art=(i,sid)=>{const j=i&&typeof ARTN!=='undefined'?ARTN.indexOf(i.n):-1,src=j>=0&&ARTF[j]?ARTF[j]:(i&&(i.port||i.img))||'';
+  return src?`<img src="${src}" alt="">`:`<i class="pt pt-${pid(sid,pidN(i))}"></i>`;};
+window.openEidolon=(key,sinner)=>{
   const own=IDL.filter(i=>inv[i.k]);
   if(!own.length){alert('ยังไม่มี Identity ที่ปลด Eidolon ได้');return;}
-  const k=own.some(i=>i.k===key)?key:own[0].k,l=E[k]||0;
+  // กลุ่มตามคนบาป (ตัวที่ไม่อยู่ใน 12 คนบาปรวมไว้กลุ่ม "อื่นๆ")
+  const sidOf=i=>D.some(d=>d.id===i.s)?i.s:'etc';
+  const groups=[...D.map(d=>({id:d.id,name:d.name})),{id:'etc',name:'อื่นๆ'}].filter(g=>own.some(i=>sidOf(i)===g.id));
+  const hit=own.find(i=>i.k===key);
+  const from=sinner||(hit&&sidOf(hit))||(document.getElementById('rx')&&window._relModalChar);
+  const sid=groups.some(g=>g.id===from)?from:groups[0].id;
+  const mine=own.filter(i=>sidOf(i)===sid);
+  const cur=(hit&&sidOf(hit)===sid&&hit)||mine.find(i=>i.k===eq[sid])||mine[0];
+  const k=cur.k,l=lv(k),name=groups.find(g=>g.id===sid).name;
   let el=document.getElementById('eid');if(!el){el=document.createElement('div');el.id='eid';document.body.appendChild(el);}
-  el.innerHTML=`<button class="x">✕ ปิด</button> <select>${own.map(i=>`<option value="${i.k}" ${i.k===k?'selected':''}>${i.n} (E${E[i.k]||0})</option>`).join('')}</select>
-  <p>Eidolon ${l}/6 • ATK/DEF +${l*5}% • ตัวซ้ำที่ใช้ได้ ${spare(k)}</p><div class="g">${DESC.map((d,n)=>`<button class="s${n<l?' on':''}" ${n===l&&spare(k)?'':'disabled'}><b>${n<l?'✦':'🔒'} ${n+1}</b>${d}<br>ATK/DEF +5%${n===l&&spare(k)?'<br>แตะเพื่อปลด':''}</button>`).join('')}</div>`;
+  const x=el.querySelector('.who')?.scrollLeft||0,y=el.querySelector('.ids')?.scrollLeft||0;
+  el.innerHTML=`<button class="x">✕ ปิด</button>
+  <div class="who">${groups.map(g=>{const i=own.find(o=>o.k===eq[g.id])||own.find(o=>sidOf(o)===g.id);return `<button data-s="${g.id}" class="${g.id===sid?'on':''}"><span>${art(i,i.s)}</span>${g.name}</button>`;}).join('')}</div>
+  <h3>Identity ของ ${name} (${mine.length})</h3>
+  <div class="ids">${mine.map(i=>`<button data-k="${i.k}" class="${i.k===k?'on':''}"><span>${art(i,i.s)}<em>E${lv(i.k)}</em></span>${i.n}</button>`).join('')}</div>
+  <p><b>${cur.n}</b><br>Eidolon ${l}/6 • ATK/DEF +${l*5}% • มีอยู่ ${copies(k)} ตัว • ${l<6?'ได้ซ้ำอีก 1 ตัวจะปลด E'+(l+1):'ปลดครบแล้ว'}</p><div class="g">${DESC.map((d,n)=>`<button class="s${n<l?' on':''}" disabled><b>${n<l?'✦':'🔒'} ${n+1}</b>${d}<br>ATK/DEF +5%</button>`).join('')}</div>`;
+  el.querySelector('.who').scrollLeft=x;
+  if(!sinner||key)el.querySelector('.ids').scrollLeft=y;
   el.querySelector('.x').onclick=()=>{el.remove();if(document.getElementById('rx'))window.renderRelicPage();};
-  el.querySelector('select').onchange=e=>openEidolon(e.target.value);
-  el.querySelectorAll('.s').forEach(b=>b.onclick=()=>{E[k]=l+1;save('lcbEid',E);openEidolon(k);});
+  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>openEidolon(null,b.dataset.s));
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>openEidolon(b.dataset.k,sid));
 };
 })();
 </script>
