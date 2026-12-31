@@ -52585,9 +52585,10 @@ window.CHAT={show,hub,recv};
 #duel .duel-card{display:flex;gap:10px;align-items:flex-start}
 #duel .duel-card.foe{border-color:#7f1d1d;background:linear-gradient(135deg,rgba(69,10,20,.65),rgba(20,15,6,.9))}
 #duel .duel-card.me{border-color:#854d0e;background:linear-gradient(135deg,rgba(66,46,10,.6),rgba(20,15,6,.9))}
-#duel img.duel-av,#duel .duel-av{width:76px;height:76px;object-fit:cover;flex:none;border-radius:10px;border:1.5px solid #d4af37;background:#1f1609}
-#duel .duel-meta{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}
-#duel .duel-chip{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:999px;font-size:11px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.38);color:#f3e8d8}
+#duel img.duel-av,#duel .duel-av{display:block;width:76px;height:76px;object-fit:cover;object-position:center top;flex:none;border-radius:10px;border:1.5px solid #d4af37;background-color:#1f1609;background-size:cover;background-position:center top;background-repeat:no-repeat}
+#duel .duel-meta{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0;align-items:center}
+#duel .duel-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:11px;line-height:1.3;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.38);color:#f3e8d8;max-width:100%}
+#duel .duel-chip.idn{border-radius:7px;word-break:break-word;white-space:normal}
 #duel .duel-chip.eid{border-color:#f59e0b;color:#fde68a}
 #duel .duel-chip.rel{border-color:#38bdf8;color:#bae6fd}
 #duel .duel-chip.stag{border-color:#ef4444;background:rgba(127,29,29,.7);color:#fecaca;font-weight:700}
@@ -52606,10 +52607,14 @@ window.CHAT={show,hub,recv};
 #duel .duel-log{max-height:240px;overflow:auto;font-size:12.5px;line-height:1.45;display:grid;gap:3px;padding:6px;background:rgba(0,0,0,.3);border-radius:8px}
 #duel .duel-log-row{padding:2px 6px;border-left:2px solid #d4af37;background:rgba(255,255,255,.03);border-radius:0 4px 4px 0}
 #duel .duel-res{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
-#duel .duel-info-ov{position:fixed;inset:0;z-index:100020;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px}
-#duel .duel-info-box{max-width:600px;width:100%;max-height:86vh;overflow:auto;background:#18120a;border:1.5px solid #d4af37;border-radius:12px;padding:14px;color:#f3e8d8}
+#duel .duel-info-ov{position:fixed;inset:0;z-index:100020;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:12px}
+#duel .duel-info-box{max-width:620px;width:100%;max-height:88vh;overflow:auto;background:#18120a;border:1.5px solid #d4af37;border-radius:12px;padding:14px;color:#f3e8d8;box-shadow:0 18px 60px rgba(0,0,0,.7)}
+#duel .duel-end-box{text-align:center;padding:18px 14px;border:1.5px solid #d4af37;background:radial-gradient(circle at 50% 0%,rgba(212,175,55,.18),rgba(20,15,6,.96) 70%)}
+#duel .duel-end-row{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0}
+#duel .duel-end-unit{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:110px}
 #clash{z-index:100010!important}
 .gcs-ov{z-index:100030!important}
+#al.duel-pt,#ar.duel-pt{background-size:cover!important;background-position:center top!important;background-repeat:no-repeat!important}
 </style>
 <button id="duelBtn" class="go">⚔️ DUEL (PVP)</button>
 <div id="duel"><div class="w"></div></div>
@@ -52626,6 +52631,7 @@ const esc=t=>String(t??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=(v,hi,lo=0)=>Math.max(lo,Math.min(hi,+v||0));
 
 let peer=null,pid='',conn=null,host=false,me=null,foe=null,turn=1,picks=[],usedSp=[],mine=null,theirs=null,theirSnap=null,logArr=[],wait=false,over=0,duelRunning=false,duelSpeed=1,duelStage=true;
+let _remoteStageOn=false,_savedArBg='',_savedArCls='';
 
 const pool=()=>{
   const a=[...(typeof D!=='undefined'?D:[]),...(window.SPECIAL_CHARS||[])];
@@ -52636,8 +52642,82 @@ const send=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
 const open=h=>{$d.style.display='block';W.innerHTML=h};
 const closeInfo=()=>{const el=$d.querySelector('.duel-info-ov');if(el)el.remove()};
 
+function getPtCls(u){
+  if(!u)return '';
+  const o=u.o||u;
+  try{
+    if(o._chIsCH)return 'occhrollo';
+    const idn=o.idn||(u.idnKey&&typeof IDN!=='undefined'&&IDN?IDN[u.idnKey]:null);
+    if(typeof pid==='function'&&typeof pidN==='function'){
+      const p=pid(o.id||u.id,pidN(idn));
+      if(p)return p;
+    }
+  }catch(e){}
+  return o.id||u.id||'';
+}
+
+function getDirectImg(id,idnKey,idnName){
+  try{
+    const idn=(idnKey&&typeof IDN!=='undefined'&&IDN)?IDN[idnKey]:null;
+    const c=get(id);
+    if(idn&&(idn.port||idn.img))return idn.port||idn.img;
+    if(c&&(c.port||c.img))return c.port||c.img;
+    if(window.WALP_ART&&WALP_ART[id]&&WALP_ART[id].port)return WALP_ART[id].port;
+    const nm=idnName||(idn&&idn.n);
+    if(nm&&typeof ARTN!=='undefined'&&typeof ARTF!=='undefined'){
+      const j=ARTN.indexOf(nm);
+      if(j>=0&&ARTF[j])return ARTF[j];
+    }
+  }catch(e){}
+  return '';
+}
+
+function avatarHtml(u,cls='duel-av'){
+  const pt=u.ptCls||getPtCls(u);
+  const direct=getDirectImg(u.id,u.idnKey,u.idnName);
+  /* ถ้ามีคลาส .pt-xxx ที่ตรงกับรูปจริง ให้ใช้ .pt เพื่อให้ขึ้นครบทุก Identity & OC แม้ไม่ได้ส่ง base64 */
+  if(pt&&direct&&!direct.startsWith('data:')){
+    return `<img class="${cls}" src="${esc(direct)}" alt="" onerror="this.outerHTML='<span class=&quot;${cls} pt pt-${esc(pt)}&quot;></span>'">`;
+  }
+  if(direct){
+    return `<img class="${cls}" src="${esc(direct)}" alt="">`;
+  }
+  return `<span class="${cls} pt pt-${esc(pt||u.id)}"></span>`;
+}
+
+function applyStagePortrait(el,ptCls,id,idnKey,idnName){
+  if(!el)return;
+  el.textContent='';
+  el.className='act duel-pt'+(ptCls?' pt pt-'+ptCls:'');
+  const direct=getDirectImg(id,idnKey,idnName);
+  if(direct&&(!ptCls||ptCls===id)){
+    el.style.backgroundImage=`url("${direct}")`;
+    el.style.backgroundColor='#1f1609';
+  }else if(ptCls){
+    el.style.backgroundImage='';
+    el.style.backgroundColor='';
+  }else if(direct){
+    el.style.backgroundImage=`url("${direct}")`;
+    el.style.backgroundColor='#1f1609';
+  }else{
+    el.style.backgroundImage='';
+    el.style.backgroundColor='#2a1c10';
+  }
+}
+
+function restoreClashRight(){
+  const ar=document.getElementById('ar');
+  if(ar){
+    ar.classList.remove('duel-pt');
+    ar.className=_savedArCls||'act';
+    ar.style.backgroundImage='';
+    ar.style.backgroundColor=_savedArBg||'';
+  }
+}
+
 function quit(msg){
   const c=conn;conn=me=foe=null;picks=[];usedSp=[];over=0;wait=false;duelRunning=false;
+  closeRemoteStage();
   if(c)try{setTimeout(()=>c.close(),200)}catch(e){}
   msg?open(`<div class="pn"><h3>${esc(msg)}</h3><button data-x>ปิด</button></div>`):($d.style.display='none');
 }
@@ -52652,6 +52732,81 @@ function lobby(){
     <button data-x>ปิด</button></div>`);
 }
 
+function closeRemoteStage(){
+  if(!_remoteStageOn)return;
+  _remoteStageOn=false;
+  try{if(typeof stClose==='function')stClose();else{const cl=document.getElementById('clash');if(cl)cl.classList.remove('s')}}catch(e){}
+  restoreClashRight();
+  if(conn&&$d)$d.style.display='block';
+}
+
+function handleRemoteStage(m){
+  if(!m||!duelStage)return;
+  const cl=document.getElementById('clash');if(!cl)return;
+  if(m.op==='open'){
+    _remoteStageOn=true;
+    const ar=document.getElementById('ar');
+    if(ar&&!_savedArCls){_savedArCls=ar.className;_savedArBg=ar.style.backgroundColor||''}
+    $d.style.display='none';
+    /* สลับซ้าย-ขวาให้ฝั่ง Guest เห็นตัวเองอยู่ซ้าย และเห็น Host อยู่ขวา */
+    const L=m.flip?m.right:m.left,R=m.flip?m.left:m.right;
+    const cn1=document.getElementById('cn1'),cs1=document.getElementById('cs1');
+    const cn2=document.getElementById('cn2'),cs2=document.getElementById('cs2');
+    const cm=document.getElementById('cm'),ct=document.getElementById('ct');
+    const cc1=document.getElementById('cc1'),cc2=document.getElementById('cc2');
+    const cp1=document.getElementById('cp1'),cp2=document.getElementById('cp2');
+    if(cn1)cn1.textContent=L.name||'';if(cs1)cs1.textContent=L.sub||'';
+    if(cn2)cn2.textContent=R.name||'';if(cs2)cs2.textContent=R.sub||'';
+    if(cm)cm.textContent=m.hdr||'DUEL CLASH';if(ct)ct.textContent='';
+    if(cc1)cc1.innerHTML='';if(cc2)cc2.innerHTML='';
+    if(cp1){cp1.textContent='';cp1.style.color=''}if(cp2)cp2.textContent='';
+    applyStagePortrait(document.getElementById('al'),L.ptCls,L.id,L.idnKey,L.idnName);
+    applyStagePortrait(document.getElementById('ar'),R.ptCls,R.id,R.idnKey,R.idnName);
+    updateRemoteBars(L,R);
+    cl.classList.add('s');
+  }else if(m.op==='round'){
+    const L=m.flip?m.right:m.left,R=m.flip?m.left:m.right;
+    const cm=document.getElementById('cm'),ct=document.getElementById('ct');
+    const cc1=document.getElementById('cc1'),cc2=document.getElementById('cc2');
+    const cp1=document.getElementById('cp1'),cp2=document.getElementById('cp2');
+    if(cm)cm.textContent=m.cm||'';
+    if(cc1)cc1.innerHTML=m.flip?m.cc2:m.cc1;
+    if(cc2)cc2.innerHTML=m.flip?m.cc1:m.cc2;
+    if(cp1)cp1.textContent=m.flip?m.cp2:m.cp1;
+    if(cp2)cp2.textContent=m.flip?m.cp1:m.cp2;
+    if(ct)ct.textContent=m.ct||'';
+    updateRemoteBars(L,R);
+  }else if(m.op==='hit'){
+    const L=m.flip?m.right:m.left,R=m.flip?m.left:m.right;
+    updateRemoteBars(L,R);
+    const side=m.flip?(m.side==='l'?'r':'l'):m.side;
+    const al=document.getElementById('al'),ar=document.getElementById('ar');
+    if(al&&ar){
+      ['lungeL','lungeR','recoilL','recoilR'].forEach(c=>{al.classList.remove(c);ar.classList.remove(c)});
+      void al.offsetWidth;
+      (side==='l'?al:ar).classList.add(side==='l'?'lungeL':'lungeR');
+      (side==='l'?ar:al).classList.add(side==='l'?'recoilR':'recoilL');
+    }
+    const fx=document.getElementById('fxc');
+    if(fx){fx.textContent=m.type==='pierce'?'🗡️':m.type==='slash'?'⚔️':'💥';if(typeof rs==='function')rs(fx,'fxpop')}
+    const fl=document.getElementById(side==='l'?'fr':'fl');
+    if(fl){fl.textContent=m.txt||'';fl.style.color=m.col||'#f0c975';if(typeof rs==='function')rs(fl,'flp')}
+    const stg=document.getElementById('stg');if(stg&&typeof rs==='function')rs(stg,'shake');
+  }else if(m.op==='close'){
+    closeRemoteStage();
+  }
+}
+
+function updateRemoteBars(L,R){
+  const hl=document.getElementById('hl'),hr=document.getElementById('hr');
+  const hlv=document.getElementById('hlv'),st1=document.getElementById('st1'),st2=document.getElementById('st2');
+  if(hl&&L)hl.style.width=Math.max(0,Math.min(100,(L.hp/Math.max(1,L.max))*100))+'%';
+  if(hr&&R)hr.style.width=Math.max(0,Math.min(100,(R.hp/Math.max(1,R.max))*100))+'%';
+  if(hlv&&L)hlv.innerHTML=`❤️ ${Math.max(0,Math.round(L.hp))}/${Math.round(L.max)}`;
+  if(st1&&L)st1.innerHTML=L.chips||'';
+  if(st2&&R)st2.innerHTML=R.chips||'';
+}
+
 function bind(c,h){
   conn=c;host=h;
   c.on('data',m=>{
@@ -52660,8 +52815,10 @@ function bind(c,h){
     else if(m.t==='no')quit('เพื่อนปฏิเสธคำท้า');
     else if(m.t==='pick'&&get(m.id)){theirs=m.id;theirSnap=m.st||null;start()}
     else if(m.t==='plan'&&h&&foe&&validPlan(m.s,foe.o)){picks[1]=m.s;usedSp[1]=m.sp||null;resolve()}
+    else if(m.t==='rematch'){choose()}
+    else if(m.t==='stage'&&!h){handleRemoteStage(m)}
     else if(m.t==='cs'&&!h){playRemoteCutscene(m.payload)}
-    else if(m.t==='state'&&!h){[foe,me]=m.f;turn=m.turn;logArr=m.log||[];over=m.over||0;wait=false;duelSpeed=m.speed||duelSpeed;duelStage=m.stage!==undefined?m.stage:duelStage;draw()}
+    else if(m.t==='state'&&!h){closeRemoteStage();[foe,me]=m.f;turn=m.turn;logArr=m.log||[];over=m.over||0;wait=false;duelSpeed=m.speed||duelSpeed;duelStage=m.stage!==undefined?m.stage:duelStage;draw()}
   });
   c.on('close',()=>{if(c===conn&&!over)quit('การเชื่อมต่อหลุด')});
 }
@@ -52694,7 +52851,6 @@ function choose(){
     <div style="display:flex;gap:8px;margin-top:10px"><button class="go" data-ready>พร้อมดวล</button><button data-x>ออก</button></div></div>`);
 }
 
-/* สร้าง Snapshot ค่าพลัง/Relic/Identity/Eidolon/Equipment ของเจ้าของตัวละคร */
 function buildSnap(id){
   const def=get(id);if(!def)return{};
   const idnKey=(typeof eq!=='undefined'&&eq&&eq[id])?eq[id]:null;
@@ -52725,7 +52881,6 @@ function buildSnap(id){
   return{id,idnKey,eidLv,relic,baseMax,items,relCnt,pa};
 }
 
-/* สร้าง Unit ของแต่ละฝั่งแยกขาดจากกัน (ไม่แชร์ Relic/Eidolon/Identity/PA/Sin ของอีกฝั่ง) */
 function makeUnit(id,ownerName,snap={},side=0){
   const def=get(id);
   const s=snap||{};
@@ -52759,7 +52914,6 @@ function makeUnit(id,ownerName,snap={},side=0){
   o._duelRelCnt=num(s.relCnt,12);
   o._duelItems=Array.isArray(s.items)?clone(s.items):[];
   o._duelRes=initRes();
-  /* คำนวณ HP จริงจาก base + Identity + Relic + Eidolon (E1 +10%, E4 +10%) แล้วคูณ 3 ให้สู้สมดุลใน PVP */
   const eidHpMult=1+(eidLv>=1?.1:0)+(eidLv>=4?.1:0);
   const rawMax=Math.max(100,num(s.baseMax,500000)||o.max||def.hp||500);
   const finalMax=Math.round(rawMax*eidHpMult)*3;
@@ -52772,7 +52926,7 @@ function makeUnit(id,ownerName,snap={},side=0){
   o.sgNext=0;
   o.sgd=[0,0];
   o.spd=Math.max(1,(o.spd||3)+(relic.spd||0));
-  return{id,who:ownerName,name:o.name,o,relic,pa:o._duelPa,res:o._duelRes,eidLv,relCnt:o._duelRelCnt,side};
+  return{id,who:ownerName,name:o.name,o,relic,pa:o._duelPa,res:o._duelRes,eidLv,relCnt:o._duelRelCnt,idnKey:s.idnKey||null,side};
 }
 
 function getSpecials(o){
@@ -52831,14 +52985,16 @@ function viewUnit(u){
     const sk=activeSkill(o,i)||o.sk[i];
     return{i,name:sk.name,base:sk.base,cp:sk.cp,coins:sk.coins||1,sin:sk.sin||'wrath',type:sk.type||'slash',unb:!!sk.unb,fx:sk.fx||''};
   });
-  const ego=o.ego?{name:o.ego.name,base:o.ego.base,cp:o.ego.cp,coins:o.ego.coins||1,sin:o.ego.sin||'pride',type:o.ego.type||'slash',cost:o.ego.cost||{},ok:affordEgo(o,u.res)}:null;
+  const ego=o.ego?{name:o.ego.name,base:o.ego.base,cp:o.ego.cp,coins:o.ego.coins||1,sin:o.ego.sin||'pride',type:o.ego.type||'slash',unb:!!o.ego.unb,fx:o.ego.fx||'',cost:o.ego.cost||{},ok:affordEgo(o,u.res)}:null;
   const relSets=u.relic&&u.relic.sets?Object.entries(u.relic.sets).map(([sid,cnt])=>{
     const s=(window.RELIC_API&&window.RELIC_API.getRelicSet)?window.RELIC_API.getRelicSet(sid):null;
     return{id:sid,name:s?s.name:sid,cnt,planar:!!(s&&s.planar)};
   }):[];
   return{
     id:u.id,who:u.who,name:u.name,
+    idnKey:u.idnKey||(o.idn&&o.idn.k)||null,
     idnName:(o.idn&&o.idn.n)||'Base',
+    ptCls:getPtCls(u),
     eidLv:u.eidLv||0,
     relCnt:u.relCnt||0,
     relSets,
@@ -52871,23 +53027,34 @@ function viewUnit(u){
   };
 }
 
-function playRemoteCutscene(payload){
-  if(!payload||typeof window.enqueueCutscene!=='function'||!duelStage)return;
-  try{
-    window.enqueueCutscene(Object.assign({},payload));
-  }catch(e){}
+function stageSnapshot(u,sub=''){
+  const o=u.o;
+  const chips=(typeof stChips==='function')?stChips(o):'';
+  return{
+    id:u.id,name:u.name,sub,
+    idnKey:u.idnKey||(o.idn&&o.idn.k)||null,
+    idnName:(o.idn&&o.idn.n)||'Base',
+    ptCls:getPtCls(u),
+    hp:Math.max(0,Math.round(o.hp||0)),
+    max:Math.max(1,Math.round(o.max||1)),
+    chips
+  };
 }
 
-/* สลับบริบทเกมจริงให้ฝั่ง attackerIdx เป็น G.f[0] และอีกฝั่งเป็น G.e โดยไม่ทำลาย DOM/Listener ของ #app */
+function playRemoteCutscene(payload){
+  if(!payload||typeof window.enqueueCutscene!=='function'||!duelStage)return;
+  try{window.enqueueCutscene(Object.assign({},payload))}catch(e){}
+}
+
+/* สลับบริบทเกมจริงให้ฝั่ง attackerIdx เป็น G.f[0] และอีกฝั่งเป็น G.e โดยไม่ทำลาย DOM และโชว์รูปทั้ง 2 ฝ่าย */
 async function withSide(p,fn){
   const q=1-p,U=[me,foe],att=U[p],def=U[q],a=att.o,d=def.o;
   const G0=(typeof G!=='undefined'?G:null);
   const ovr0=window._mpRelicOverride;
   const paA0=(typeof PA!=='undefined'?PA[a.id]:undefined);
   const paD0=(typeof PA!=='undefined'?PA[d.id]:undefined);
-  const log0=window.log;
-  const hurt0=window.hurt;
-  const cs0=window.enqueueCutscene;
+  const log0=window.log,hurt0=window.hurt,cs0=window.enqueueCutscene;
+  const stOpen0=window.stOpen,stHit0=window.stHit,stClose0=window.stClose;
   const stage0=(typeof stageOn!=='undefined'?stageOn:true);
   const spd0=(typeof speed!=='undefined'?speed:1);
   const skip0=(typeof skip!=='undefined'?skip:false);
@@ -52896,6 +53063,8 @@ async function withSide(p,fn){
   const dd=$d.style.display;
   const prevFoeDef=d.rank,prevFoeIt=d.it,prevFoeThr=d.thr;
   const origRb=(typeof rBattle==='function'?rBattle:null);
+  const ar=document.getElementById('ar');
+  if(ar&&!_savedArCls){_savedArCls=ar.className;_savedArBg=ar.style.backgroundColor||''}
 
   $d.style.display='none';
   if(h)h.style.display='none';
@@ -52911,9 +53080,33 @@ async function withSide(p,fn){
       if(att.pa)PA[a.id]=att.pa;
       if(a.id!==d.id&&def.pa)PA[d.id]=def.pa;
     }
-    /* กัน rBattle ไปเขียนทับ #app ตอนรันใน DUEL */
     if(origRb)window.rBattle=()=>{};
-    /* แยก Relic/PA/Eidolon ของผู้รับดาเมจจริง (รองรับแม้เป็นตัวละครเดียวกัน) */
+    /* รูปตัวละครจริงทั้ง 2 ฝ่าย + ส่งเปิดฉากให้ฝั่ง Guest เห็นด้วย */
+    if(typeof stOpen0==='function'){
+      window.stOpen=function(unit,hdr,ls,rs_){
+        const ok=stOpen0.call(this,unit,hdr,ls,rs_);
+        if(ok){
+          applyStagePortrait(document.getElementById('al'),getPtCls(att),att.id,att.idnKey,a.idn&&a.idn.n);
+          applyStagePortrait(document.getElementById('ar'),getPtCls(def),def.id,def.idnKey,d.idn&&d.idn.n);
+          send({t:'stage',op:'open',flip:p===0,hdr,left:stageSnapshot(att,ls||''),right:stageSnapshot(def,rs_||'')});
+        }
+        return ok;
+      };
+    }
+    if(typeof stHit0==='function'){
+      window.stHit=async function(side,txt,col,type){
+        send({t:'stage',op:'hit',flip:p===0,side,txt,col,type,left:stageSnapshot(att,''),right:stageSnapshot(def,'')});
+        return stHit0.call(this,side,txt,col,type);
+      };
+    }
+    if(typeof stClose0==='function'){
+      window.stClose=function(){
+        send({t:'stage',op:'close'});
+        const r=stClose0.call(this);
+        restoreClashRight();
+        return r;
+      };
+    }
     if(typeof hurt==='function'){
       window.hurt=function(t,raw,mult=1){
         if(t===d){
@@ -52926,9 +53119,7 @@ async function withSide(p,fn){
         return hurt0.call(this,t,raw,mult);
       };
     }
-    /* เก็บ Log จริงทั้งหมดเข้า Combat Log ของ DUEL */
     window.log=(msg)=>{const s=stripHtml(msg);if(s)logArr.push(s)};
-    /* ดักจับ Cutscene เพื่อส่งให้ฝั่ง Guest เล่นพร้อมกัน */
     if(typeof cs0==='function'){
       window.enqueueCutscene=function(arg1,msArg,unitArg){
         if(arg1&&typeof arg1==='object'){
@@ -52951,8 +53142,12 @@ async function withSide(p,fn){
     console.warn('duel err',a.id,err);
     logArr.push(`⚠️ ${att.who}: ${err.message}`);
   }finally{
-    try{if(typeof stClose==='function')stClose()}catch(e){}
+    try{if(typeof window.stClose==='function')window.stClose()}catch(e){}
+    restoreClashRight();
     if(origRb)window.rBattle=origRb;
+    window.stOpen=stOpen0;
+    window.stHit=stHit0;
+    window.stClose=stClose0;
     window.hurt=hurt0;
     window.log=log0;
     window.enqueueCutscene=cs0;
@@ -53050,7 +53245,6 @@ async function resolve(){
     const allow=[i<n?(!ts[1]||ts[0]):ts[0],i<n?(!ts[0]||ts[1]):ts[1]];
     if(!allow[0]&&!allow[1])continue;
     const sk=[allow[0]?pickSkillObj(U[0],rawK[0]):null,allow[1]?pickSkillObj(U[1],rawK[1]):null];
-    /* ถ้าเลือก Defense (Guard / Evade / Counter) */
     for(let p=0;p<2;p++){
       if(allow[p]&&rawK[p]==='def'){
         const o=U[p].o,dt=defObjOf(o).type;
@@ -53062,7 +53256,6 @@ async function resolve(){
     const canAtk=[allow[0]&&!U[0].o.stag&&!!sk[0],allow[1]&&!U[1].o.stag&&!!sk[1]];
     if(canAtk[0]&&sk[0].sin)U[0].res[sk[0].sin]=(U[0].res[sk[0].sin]||0)+1;
     if(canAtk[1]&&sk[1].sin)U[1].res[sk[1].sin]=(U[1].res[sk[1].sin]||0)+1;
-    /* สะสมเกจ OC จากเหรียญ */
     U.forEach((u,p)=>{
       if(!canAtk[p])return;
       const o=u.o,kc=sk[p].coins||1;
@@ -53072,15 +53265,12 @@ async function resolve(){
       o[g[1]]=(o[g[1]]||0)+addG;o[g[0]]=(o[g[0]]||0)+addG;
     });
     if(canAtk[0]&&canAtk[1]){
-      /* ปะทะเหรียญด้วยระบบ clash()/atk() จริงของเกม! */
       const lead=U[0].o.spd>=U[1].o.spd?0:1,other=1-lead;
       await withSide(lead,async(a,d,att,def)=>{
-        const es=toIntent(sk[other],a);
         const beforeD=d.hp,beforeA=a.hp;
-        /* แยกดวลจริงรอบต่อรอบโดยใช้ค่าพลัง, สถานะ, passive, coin power ของทั้งสองฝั่ง */
         let sc=sk[lead].coins||1,ec=sk[other].coins||1,r=1,cr=0;
         const calcPow=(unit,s,heads)=>s.base+heads*(s.cp+(typeof hsCp==='function'?hsCp(unit,s):0))+P(unit,'atkUp')-P(unit,'atkDown')+(typeof cb==='function'?cb(unit,s):0)+((unit.ab&&unit.ab.clash)||0)+(typeof hsClash==='function'?hsClash(unit,s):0)+(typeof hsFp==='function'?hsFp(unit,s):0);
-        const show=(typeof stOpen==='function')?stOpen(a,`DUEL CLASH • ช่อง ${i+1}`,sk[lead].name,sk[other].name):false;
+        const show=(typeof window.stOpen==='function')?window.stOpen(a,`DUEL CLASH • ช่อง ${i+1}`,sk[lead].name,sk[other].name):false;
         let guard=30;
         while(sc>0&&ec>0&&guard--){
           const blA=P(a,'bleed');if(blA>0){a.hp=Math.max(0,a.hp-blA);dec(a,'bleed')}
@@ -53089,14 +53279,16 @@ async function resolve(){
           const shD=Array.from({length:ec},()=>flip(d.sp,d));
           const pwA=calcPow(a,sk[lead],shA.filter(Boolean).length);
           const pwD=calcPow(d,sk[other],shD.filter(Boolean).length);
+          const cHtml=(cnt,tot,hd)=>Array.from({length:tot},(_,idx)=>idx<cnt?`<span class="coin ${hd[idx]?'h':''}"></span>`:'<span class="coin x"></span>').join('');
+          const cc1Html=cHtml(sc,sk[lead].coins||1,shA);
+          const cc2Html=cHtml(ec,sk[other].coins||1,shD);
+          const cmTxt=`CLASH • ช่อง ${i+1} • ROUND ${r}`;
+          const ctTxt=pwA>pwD?`${att.who} ชนะรอบ ${r}`:pwD>pwA?`${def.who} ชนะรอบ ${r}`:'เสมอ! ทอยใหม่';
           if(show){
-            const cHtml=(cnt,tot,hd)=>Array.from({length:tot},(_,idx)=>idx<cnt?`<span class="coin ${hd[idx]?'h':''}"></span>`:'<span class="coin x"></span>').join('');
-            const cm=$('cm'),cc1=$('cc1'),cc2=$('cc2'),cp1=$('cp1'),cp2=$('cp2'),ct=$('ct');
-            if(cm)cm.textContent=`CLASH • ช่อง ${i+1} • ROUND ${r}`;
-            if(cc1)cc1.innerHTML=cHtml(sc,sk[lead].coins||1,shA);
-            if(cc2)cc2.innerHTML=cHtml(ec,sk[other].coins||1,shD);
-            if(cp1)cp1.textContent=pwA;if(cp2)cp2.textContent=pwD;
-            if(ct)ct.textContent=pwA>pwD?`${att.who} ชนะรอบ ${r}`:pwD>pwA?`${def.who} ชนะรอบ ${r}`:'เสมอ! ทอยใหม่';
+            const cm=document.getElementById('cm'),cc1=document.getElementById('cc1'),cc2=document.getElementById('cc2'),cp1=document.getElementById('cp1'),cp2=document.getElementById('cp2'),ct=document.getElementById('ct');
+            if(cm)cm.textContent=cmTxt;if(cc1)cc1.innerHTML=cc1Html;if(cc2)cc2.innerHTML=cc2Html;
+            if(cp1)cp1.textContent=pwA;if(cp2)cp2.textContent=pwD;if(ct)ct.textContent=ctTxt;
+            send({t:'stage',op:'round',flip:lead===0,cm:cmTxt,cc1:cc1Html,cc2:cc2Html,cp1:pwA,cp2:pwD,ct:ctTxt,left:stageSnapshot(att,sk[lead].name),right:stageSnapshot(def,sk[other].name)});
             await sleep(650);
           }
           cr++;
@@ -53104,7 +53296,7 @@ async function resolve(){
           if(a.hp<=0||d.hp<=0)break;
           r++;
         }
-        if(show&&typeof stClose==='function')stClose();
+        if(show&&typeof window.stClose==='function')window.stClose();
         if(a.hp<=0||d.hp<=0)return;
         if(sc>0){
           const spG=10+cr*2;a.sp=Math.min(45,a.sp+spG);d.sp=Math.max(-45,d.sp-5*cr);
@@ -53116,7 +53308,6 @@ async function resolve(){
         }else if(ec>0){
           const spG=10+cr*2;d.sp=Math.min(45,d.sp+spG);a.sp=Math.max(-45,a.sp-5*cr);
           logArr.push(`ช่อง ${i+1}: ${def.who} ชนะปะทะ (${sk[other].name}) +${spG} SP`);
-          /* สลับมุมมองให้ผู้ชนะ (other) เป็น attacker ใช้ Relic/Eidolon/Passive ของตัวเองจริง! */
           await withSide(other,async(winU,loseU)=>{
             if(typeof abWin==='function')abWin(winU);if(typeof hsWin==='function')hsWin(winU);if(typeof fiWin==='function')fiWin(winU,sk[other]);
             await atk(winU,sk[other],ec,!!loseU.stag);
@@ -53131,7 +53322,6 @@ async function resolve(){
       const p=canAtk[0]?0:1;
       await withSide(p,async(a,d,att,def)=>{
         const before=d.hp;
-        /* ถ้าฝ่ายรับตั้งท่าหลบ / การ์ด / เคาเตอร์ ใช้ eatk() จริง! */
         if(d.ev||d.g||d.c){
           await eatk(d,toIntent(sk[p],d),sk[p].coins||1);
         }else{
@@ -53143,7 +53333,6 @@ async function resolve(){
     }
     if(!conn){duelRunning=false;return}
   }
-  /* จบเทิร์น: ประมวลผลสถานะและพาสซีฟแยกกันของแต่ละฝั่ง */
   for(let p=0;p<2;p++){
     await withSide(p,async(a,d,att)=>{
       if(a.hp<=0)return;
@@ -53164,53 +53353,90 @@ async function resolve(){
   sync();
 }
 
+function bossStyleSkillCard(sk,note){
+  if(typeof skBlock==='function'){
+    try{return skBlock(sk,note)}catch(e){}
+  }
+  const mn=(sk.base||0)*(sk.coins||1);let mx=0;for(let k=1;k<=(sk.coins||1);k++)mx+=(sk.base||0)+(sk.cp||0)*k;
+  const fx=(typeof fxList==='function')?fxList(sk.fx||''):'';
+  const tg=(typeof tag==='function')?tag(sk.sin||'wrath'):esc(sk.sin||'');
+  const tp=(typeof TYPE!=='undefined'&&TYPE[sk.type])?TYPE[sk.type]:esc(sk.type||'');
+  return `<div class="pn" style="margin:5px 0;padding:8px">
+    <div class="row sp"><b>${tg} ${esc(sk.name)}</b><span class="sm">${tp}</span></div>
+    ${note?`<div class="sm">${note}</div>`:''}
+    <div class="row" style="gap:12px;font-size:12px;margin:3px 0">
+      <span>พลังฐาน <b style="color:var(--g)">${sk.base||0}</b></span>
+      <span>พลังเหรียญ <b style="color:var(--g)">+${sk.cp||0}</b></span>
+      <span>เหรียญ <b style="color:#7dd3fc">${sk.coins||1}</b></span>
+    </div>
+    <div class="row" style="gap:2px;margin:2px 0">${Array.from({length:sk.coins||1},()=>`<span class="coin ${sk.unb?'u':''}" style="width:20px;height:20px"></span>`).join('')}</div>
+    <div class="sm">ดาเมจรวม (ก่อนตัวคูณ): ${Math.min(mn,mx)}–${Math.max(mn,mx)}</div>
+    ${fx}
+  </div>`;
+}
+
 function showInfo(side){
+  closeInfo();
   const V=host?[me,foe].map(viewUnit):[me,foe];
   const u=V[side];if(!u)return;
   const sets=(u.relSets||[]).map(s=>`<div class="sm">${s.planar?'🔮':'🏺'} <b>${esc(s.name)}</b> ×${s.cnt}</div>`).join('')||'<div class="sm">ไม่ได้ใส่ Relic</div>';
   const rs=u.relStats||{};
   const stHtml=Object.entries(u.st||{}).map(([k,v])=>`<span class="duel-chip">${esc(ST_NAME[k]||k)} ${v[0]}/${v[1]}</span>`).join('')||'<span class="sm">ไม่มีสถานะ</span>';
+  const skHtml=(u.sk||[]).map(s=>bossStyleSkillCard(s,`S${s.i+1}${s.unb?' • <b style="color:#fb7185">Unbreakable</b>':''}`)).join('');
+  const egoHtml=u.ego?`<h3>✨ E.G.O</h3>${bossStyleSkillCard(u.ego,Object.entries(u.ego.cost||{}).map(([k,v])=>(typeof tag==='function'&&typeof SIN!=='undefined'&&SIN[k])?tag(k,SIN[k][0]+'×'+v):`${k}×${v}`).join(' '))}`:'';
   const el=document.createElement('div');
   el.className='duel-info-ov';
   el.innerHTML=`<div class="duel-info-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h3 style="margin:0">📖 ${esc(u.name)} (${esc(u.who)})</h3>
-      <button data-close-info>ปิด</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        ${avatarHtml(u,'duel-av')}
+        <div style="min-width:0">
+          <h3 style="margin:0">${esc(u.name)}</h3>
+          <div class="sm">${esc(u.who)} • ${esc(u.idnName||'Base')}</div>
+        </div>
+      </div>
+      <button type="button" data-close-info style="flex:none;padding:6px 12px">✕ ปิด</button>
     </div>
-    <div class="duel-meta">
-      <span class="duel-chip">${esc(u.idnName)}</span>
+    <div class="duel-meta" style="margin-bottom:8px">
       <span class="duel-chip eid">Eidolon E${u.eidLv}</span>
       <span class="duel-chip rel">Relic ×${u.relCnt}</span>
+      <span class="duel-chip">HP ${u.hp}/${u.max}</span>
       <span class="duel-chip">SPD ${u.spd}</span>
       <span class="duel-chip">SP ${u.san}</span>
     </div>
-    <h4>🛡️ Passive</h4><div class="sm" style="margin-bottom:8px"><b>${esc(u.paName||'-')}</b>: ${esc(stripHtml(u.paDesc||''))}</div>
-    <h4>🏺 Relic &amp; Planar</h4>${sets}
-    <div class="sm" style="margin:4px 0 8px">HP+${rs.hpPct||0}% • ATK+${rs.atkPct||0}% • DEF+${rs.defPct||0}% • CRIT ${rs.critRate||0}%/${rs.critDmg||0}% • DMG Red ${rs.dmgRedPct||0}% • Basic+${rs.basicDmgPct||0}% • SPD+${rs.spd||0}</div>
-    <h4>✨ สถานะปัจจุบัน</h4><div class="duel-meta" style="margin-bottom:8px">${stHtml}</div>
-    <h4>⚔️ สกิล</h4>${(u.sk||[]).map(s=>`<div class="sm" style="margin:3px 0"><b>S${s.i+1} ${esc(s.name)}</b> (${s.base}+${s.cp}×${s.coins}) ${s.unb?'[Unbreakable]':''}</div>`).join('')}
-    ${u.ego?`<div class="sm" style="margin:4px 0"><b>E.G.O ${esc(u.ego.name)}</b> (${u.ego.base}+${u.ego.cp}×${u.ego.coins})</div>`:''}
-    <div class="sm" style="margin-top:4px"><b>Defense:</b> ${esc(u.def.name)} (${u.def.type}${u.def.cl?' • Clashable':''})</div>
+    <h4 style="margin:8px 0 4px">⚔️ สกิล</h4>${skHtml}
+    ${egoHtml}
+    <h4 style="margin:8px 0 4px">🛡️ สกิลป้องกัน</h4>
+    <div class="pn sm" style="margin:4px 0;padding:8px"><b>${esc(DEF_LABEL[u.def.type]||u.def.type)}: ${esc(u.def.name)}</b>${u.def.cl?' • 🔶 Clashable':''}</div>
+    <h4 style="margin:8px 0 4px">🛡️ Passive</h4>
+    <div class="pn sm" style="margin:4px 0;padding:8px"><b>${esc(u.paName||'-')}</b><br>${esc(stripHtml(u.paDesc||''))}</div>
+    <h4 style="margin:8px 0 4px">🏺 Relic &amp; Planar</h4>
+    <div class="pn sm" style="margin:4px 0;padding:8px">${sets}<div style="margin-top:4px">HP+${rs.hpPct||0}% • ATK+${rs.atkPct||0}% • DEF+${rs.defPct||0}% • CRIT ${rs.critRate||0}%/${rs.critDmg||0}% • DMG Red ${rs.dmgRedPct||0}% • Basic+${rs.basicDmgPct||0}% • SPD+${rs.spd||0}</div></div>
+    <h4 style="margin:8px 0 4px">✨ สถานะปัจจุบัน</h4>
+    <div class="duel-meta" style="margin-bottom:8px">${stHtml}</div>
+    <button type="button" data-close-info style="width:100%;margin-top:6px;padding:8px">ปิด</button>
   </div>`;
+  /* ผูก event ปิดบน overlay โดยตรง (กดปุ่มปิด หรือแตะพื้นหลังมืดด้านนอก) */
+  el.addEventListener('click',ev=>{
+    if(ev.target===el||ev.target.closest('[data-close-info]'))closeInfo();
+  });
   $d.appendChild(el);
 }
 
 function card(u,label,side,cls){
-  const c=get(u.id),img=c&&(c.img||c.port||(window.WALP_ART&&WALP_ART[u.id]&&WALP_ART[u.id].port));
-  const pt=typeof _ptCls==='function'?_ptCls(u):u.id;
   const hpPct=Math.max(0,Math.min(100,(u.hp/Math.max(1,u.max))*100));
   const shPct=Math.max(0,Math.min(100,(u.sh/Math.max(1,u.max))*100));
   const stHtml=Object.entries(u.st||{}).map(([k,x])=>`<span class="duel-chip">${esc(ST_NAME[k]||k)} ${x[0]}/${x[1]}</span>`).join('');
   const resHtml=u.res?SIN_KEYS.filter(k=>u.res[k]>0).map(k=>`<span class="tag" style="font-size:10px;padding:1px 5px;background:${(typeof SIN!=='undefined'&&SIN[k]&&SIN[k][1])||'#444'}">${(typeof SIN!=='undefined'&&SIN[k]&&SIN[k][0])||k} ${u.res[k]}</span>`).join(''):'';
   return`<div class="pn duel-card ${cls}">
-    ${img?`<img class="duel-av" src="${img}" alt="">`:`<span class="duel-av pt pt-${esc(pt)}"></span>`}
+    ${avatarHtml(u,'duel-av')}
     <div style="flex:1;min-width:0">
-      <div style="display:flex;justify-content:space-between;gap:6px;align-items:center">
-        <div><span class="sm">${label} • ${esc(u.who)}</span><div><b style="font-size:15px">${esc(u.name)}</b></div></div>
-        <button data-info="${side}" style="padding:3px 7px;font-size:11px">📖 ข้อมูล</button>
+      <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start">
+        <div style="min-width:0"><span class="sm">${label} • ${esc(u.who)}</span><div><b style="font-size:15px">${esc(u.name)}</b></div></div>
+        <button type="button" data-info="${side}" style="flex:none;padding:4px 8px;font-size:11px">📖 ข้อมูล</button>
       </div>
       <div class="duel-meta">
-        <span class="duel-chip">${esc(u.idnName||'Base')}</span>
+        <span class="duel-chip idn">${esc(u.idnName||'Base')}</span>
         <span class="duel-chip eid">E${u.eidLv||0}</span>
         <span class="duel-chip rel">Relic×${u.relCnt||0}</span>
         <span class="duel-chip">SPD ${u.spd||1}</span>
@@ -53227,6 +53453,27 @@ function card(u,label,side,cls){
   </div>`;
 }
 
+function endPanel(m,f){
+  const win=m.hp>0&&f.hp<=0,drawGame=m.hp<=0&&f.hp<=0;
+  const col=drawGame?'#fbbf24':win?'var(--g)':'var(--r)';
+  const ttl=drawGame?'DRAW':win?'VICTORY':'DEFEAT';
+  const msg=drawGame?`เสมอกับ ${esc(f.name)} ใน ${turn} เทิร์น`:win?`เอาชนะ ${esc(f.name)} (${esc(f.who)}) ได้ใน ${turn} เทิร์น!`:`พ่ายแพ้ให้ ${esc(f.name)} (${esc(f.who)}) ในเทิร์นที่ ${turn}...`;
+  return `<div class="pn duel-end-box">
+    <div class="sm" style="letter-spacing:.3em">ENCOUNTER RESULT</div>
+    <div class="big" style="font-size:40px;font-weight:900;color:${col};margin:4px 0">${ttl}</div>
+    <p class="sm">${msg}</p>
+    <div class="duel-end-row">
+      <div class="duel-end-unit">${avatarHtml(m,'duel-av')}<b>${esc(m.name)}</b><span class="sm">HP ${m.hp}/${m.max}</span></div>
+      <div style="align-self:center;font-size:22px;font-weight:900;color:var(--g)">VS</div>
+      <div class="duel-end-unit">${avatarHtml(f,'duel-av')}<b>${esc(f.name)}</b><span class="sm">HP ${f.hp}/${f.max}</span></div>
+    </div>
+    <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">
+      <button type="button" class="go" style="flex:1;min-width:140px;padding:10px" data-rematch>🔄 ดวลอีกครั้ง</button>
+      <button type="button" style="flex:1;min-width:140px;padding:10px" data-x>← กลับหน้า Drive</button>
+    </div>
+  </div>`;
+}
+
 function draw(){
   const V=host?[me,foe].map(viewUnit):[me,foe],[m,f]=V;
   const sk=m.sk||[];
@@ -53236,21 +53483,21 @@ function draw(){
   const spHtml=(m.specials&&m.specials.length)?`<div class="duel-spbox">${m.specials.map(s=>`<label class="duel-spopt ${s.ok?'':'dis'}"><input type="radio" name="duelSp" data-sp="${esc(s.k)}" ${s.ok?'':'disabled'}> ${esc(s.label)}</label>`).join('')}<label class="duel-spopt"><input type="radio" name="duelSp" data-sp="" checked> ไม่ใช้สกิลพิเศษ</label></div>`:'';
   open(`<div class="pn duel-hdr">
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-        <button data-x>← ออก</button>
+        <button type="button" data-x>← ออก</button>
         <b>TURN ${turn} • ${slots()} ช่อง</b>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
-        <button data-spd>⚡ ${duelSpeed}x</button>
-        <button data-stg>🎬 ฉาก: ${duelStage?'ON':'OFF'}</button>
+        <button type="button" data-spd>⚡ ${duelSpeed}x</button>
+        <button type="button" data-stg>🎬 ฉาก: ${duelStage?'ON':'OFF'}</button>
       </div>
     </div>
-    ${card(f,'ศัตรู',host?1:0,'foe')}
-    ${card(m,'คุณ',host?0:1,'me')}
-    ${over?`<div class="pn" style="text-align:center"><h2>${m.hp>0?'🏆 ชนะ!':f.hp>0?'💀 แพ้!':'🤝 เสมอ!'}</h2><button data-x class="go">กลับหน้าหลัก</button></div>`:
+    ${card(f,'ศัตรู',1,'foe')}
+    ${card(m,'คุณ',0,'me')}
+    ${over?endPanel(m,f):
       `<div class="pn">
         <div class="duel-slots">${Array.from({length:slots()},(_,i)=>`<label class="duel-slot"><span class="sm">ช่อง ${i+1}</span><select data-s>${optHtml}</select></label>`).join('')}</div>
         ${spHtml}
-        <button class="go" data-go ${wait?'disabled':''} style="width:100%;padding:10px">${wait?'⏳ รออีกฝ่ายเลือกสกิล…':'⚔️ เริ่มการปะทะ (CLASH!)'}</button>
+        <button type="button" class="go" data-go ${wait?'disabled':''} style="width:100%;padding:10px">${wait?'⏳ รออีกฝ่ายเลือกสกิล…':'⚔️ เริ่มการปะทะ (CLASH!)'}</button>
       </div>`}
     <div class="pn"><h2>COMBAT LOG</h2><div class="duel-log">${logArr.slice(-80).map(x=>`<div class="duel-log-row">${esc(x)}</div>`).join('')}</div></div>`);
   const lg=$d.querySelector('.duel-log');if(lg)lg.scrollTop=lg.scrollHeight;
@@ -53262,6 +53509,7 @@ W.onclick=e=>{
   if('info'in d){showInfo(+d.info);return}
   if('spd'in d){duelSpeed=duelSpeed===1?2:duelSpeed===2?3:1;draw();return}
   if('stg'in d){duelStage=!duelStage;draw();return}
+  if('rematch'in d){send({t:'rematch'});choose();return}
   if('x'in d){send({t:'no'});quit();return}
   if(d.inv){invite(d.inv);return}
   if('ready'in d){
@@ -53278,6 +53526,7 @@ W.onclick=e=>{
     if(host){picks[0]=s;usedSp[0]=sp;resolve()}else send({t:'plan',s,sp});
   }
 };
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeInfo()});
 B.onclick=lobby;
 
 setInterval(()=>{
@@ -53298,7 +53547,7 @@ setInterval(()=>{
     const f=m&&m.t==='duel'&&window.FRIENDS&&FRIENDS.list().find(x=>x.code===m.from);
     if(!f||conn){try{c.send({t:'no'})}catch(e){}return}
     bind(c,false);c.from=m.from;
-    open(`<div class="pn"><h2>⚔️ ${esc(f.name)} ท้าดวล PVP!</h2><div style="display:flex;gap:8px"><button class="go" data-ok>รับคำท้า</button><button data-x>ปฏิเสธ</button></div></div>`);
+    open(`<div class="pn"><h2>⚔️ ${esc(f.name)} ท้าดวล PVP!</h2><div style="display:flex;gap:8px"><button type="button" class="go" data-ok>รับคำท้า</button><button type="button" data-x>ปฏิเสธ</button></div></div>`);
     W.querySelector('[data-ok]').onclick=ev=>{ev.stopPropagation();send({t:'accept'});choose()};
   }));
 },700);
