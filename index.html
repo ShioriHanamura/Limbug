@@ -1019,7 +1019,7 @@ function dec(u,k){const s=u.st[k];if(s&&--s.c<=0)delete u.st[k];if(typeof stStat
 function stIco(t){return String(t).split(/(<[^>]*>)/).map(x=>x[0]==='<'?x:x.replace(/\b(Paralyze|Fragile|Protection|Haste|Bind)\b/g,w=>ST[w.toLowerCase()][0]+w)).join('')}
 function log(t,c){const l=$('log');if(!l)return;const tn=(typeof G!=='undefined'&&G&&G.turn)||1;if(l.dataset.lt!==String(tn)){l.dataset.lt=String(tn);const h=document.createElement('div');h.className='lg-t';h.textContent=`Turn ${tn}`;l.appendChild(h);}const p=document.createElement('div');const col=c||'#e5e7eb';p.className='lg-r';p.style.setProperty('--lc',col);p.innerHTML=`<span class="lg-b">T${tn}</span><span class="lg-x">${stIco(t)}</span>`;l.appendChild(p);while(l.childElementCount>220)l.removeChild(l.firstChild);l.scrollTop=l.scrollHeight;}
 function tag(sin,txt){return `<span class="tag" style="background:${SIN[sin][1]}">${txt||SIN[sin][0]}</span>`}
-function fxText(sk){if(!sk||!sk.fx)return '';return sk.fx.split('|').map(f=>{const[t,k,p,c,w]=f.split(':');return (k=='burst'?'Tremor Burst':(t=='s'?'ตัวเอง ':'ศัตรู ')+k+' '+p+'/'+c)+(w=='u'?' (เมื่อใช้)':'')}).join(', ')}
+function fxText(sk){if(!sk||typeof sk.fx!=='string'||!sk.fx)return '';return sk.fx.split('|').filter(Boolean).map(f=>{const[t,k,p,c,w]=f.split(':');return (k=='burst'?'Tremor Burst':(t=='s'?'ตัวเอง ':'ศัตรู ')+k+' '+p+'/'+c)+(w=='u'?' (เมื่อใช้)':'')}).join(', ')}
 function paraHit(u){const x=u&&u.st&&u.st.paralyze;if(!x||!(x.p>0))return false;if(--x.p<=0)delete u.st.paralyze;if(typeof stStatus==='function'&&stOn)stStatus();return true}
 function badges(u){return Object.entries(u.st).filter(([k,v])=>(v.c>0||(k==='charge'&&v.p>0))&&ST[k]).map(([k,v])=>`<span class="stt" title="${ST[k][1]}">${ST[k][0]}${v.p}/${v.c}</span>`).join('')}
 function hue(i){return `hsl(${i*47%360} 45% 32%)`}
@@ -1159,7 +1159,7 @@ function beep(f,d=.08,t='triangle'){try{ac=ac||new (window.AudioContext||window.
 function shake(id){const e=$(id);if(!e)return;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
 // ---------- ระบบต่อสู้ ----------
 function applyFx(u,sk,trig){
-if(!sk||!sk.fx)return;
+if(!sk||typeof sk.fx!=='string'||!sk.fx)return;
 const E=G.e;
 sk.fx.split(/[|,]+/).filter(Boolean).forEach(f=>{const[t,k,p,c,w]=f.split(':');if((w=='u')!=(trig=='u'))return;
 if(k=='burst'){const tp=P(E,'tremor');if(tp>0&&!E.stag){E.thr=!E.thr?0:Math.min(E.max,E.thr+tp);dec(E,'tremor');log(`〰️ <b>TREMOR BURST!</b> เร่ง Stagger +${tp}`,'#fde047');if(typeof chk==='function')chk();}}
@@ -37642,7 +37642,7 @@ if(typeof hurt==='function'&&!window._relHurtHook){
   const exPrice=i=>i.r>=4?{sh:400,lu:10000}:exIsOC(i)?{sh:200,lu:3800}:{sh:100,lu:1200};
   const exList=()=>[...new Map([...IDL,...(window.OC_POOL||[])].map(i=>[i.k,i])).values()];
   const exBuyId=(k,cur)=>{
-    const i=exList().find(x=>x.k===k);if(!i||!window.eidCanBuy(i)||window.eidBought(k))return;
+    const i=exList().find(x=>x.k===k);if(!i||i.eventExclusive||i.noExchange||i.enkikuHL||i.k==='ev-enkiku-honglu'||!window.eidCanBuy(i)||window.eidBought(k))return;
     const c=exPrice(i)[cur],unit=cur==='sh'?'Shard':'Lunacy';
     const ok=cur==='sh'?getShards()>=c:!!(window.GEM_API&&window.GEM_API.spend(c));
     if(ok){if(cur==='sh')setShards(getShards()-c);inv[k]=(Number(inv[k])||0)+1;window.eidMark(k);sv();if(typeof beep==='function')beep(960,.16,'triangle');}
@@ -37681,7 +37681,7 @@ window.renderExchangePage=(tab)=>{
     let bodyHtml='';
     if(curTab==='identity'){
 const sec=window._exSec||'std';
-const list=exList().filter(i=>!(i&&(i.specialExclusive||i._isBuffLord||(window.SPECIAL_BANNER_POOL||[]).some(x=>x.k===i.k)))&&exIsOC(i)===(sec==='oc')).sort((a,b)=>b.r-a.r);
+const list=exList().filter(i=>!(i&&(i.specialExclusive||i.eventExclusive||i.noExchange||i.enkikuHL||i.k==='ev-enkiku-honglu'||i._isBuffLord||(window.SPECIAL_BANNER_POOL||[]).some(x=>x.k===i.k)))&&exIsOC(i)===(sec==='oc')).sort((a,b)=>b.r-a.r);
 bodyHtml=`<input type="search" class="exq" placeholder="ค้นหาชื่อ Identity หรือคนบาป" aria-label="ค้นหา Identity" value="${(window._exIdSearch||'').replace(/"/g,'&quot;')}" oninput="window._exFind(this.value)"><div class="shelf">${list.map(i=>`<button type="button" class="exc r${i.r}${inv[i.k]?' own':''}" data-q="${String(i.n+' '+i.s).toLowerCase().replace(/"/g,'')}" onclick="window._exPick('${i.k}')">${getIdPortraitHtml(i)}${window.eidBadge(i.k,'top:22px;left:4px')}<u>${!inv[i.k]?'🧩'+exPrice(i).sh:window.eidCanBuy(i)?'ปลด E'+inv[i.k]:window.eidLevel({idn:i})>=6?'E6 เต็ม':'✓ มีแล้ว'}</u><i>${'◆'.repeat(i.r)}</i><b>${i.n}</b></button>`).join('')||'<div class="sm">ยังไม่มี Identity ในหมวดนี้</div>'}</div>`;
 
 }else if(curTab==='items'){
@@ -40460,9 +40460,10 @@ function addBack(){
  $('app').prepend(b);
 }
 new MutationObserver(addBack).observe($('app'),{childList:true});
-/* ทุกครั้งที่เกมเปิดหน้าจัดทีม ให้แสดงหน้าต่างแบบใหม่ */
+/* ยกเลิกหน้าจัดทีมแบบเก่าถาวร — ทุกครั้งที่เรียก rSetup ให้เปิดหน้าจัดทีมแบบใหม่เสมอ */
 const baseSetup=rSetup;
-rSetup=function(){const r=baseSetup.apply(this,arguments);if(!G)open('team');return r};
+window._openNewTeam=()=>{if(typeof G!=='undefined'&&G&&G.busy)return;G=null;const a=$('app');if(a)a.innerHTML='';open('team')};
+rSetup=function(){if(typeof G!=='undefined'&&G&&G.busy)return;G=null;const a=$('app');if(a)a.innerHTML='';open('team');try{document.querySelectorAll('#modal.s').forEach(()=>{})}catch(_){}};
 /* อัปเดตตัวเลขเมื่อปิดป๊อปอัป */
 new MutationObserver(()=>{if(home.classList.contains('s')&&!$('modal').classList.contains('s'))draw()}).observe($('modal'),{attributes:true,attributeFilter:['class']});
 addBack();open();
@@ -50248,6 +50249,11 @@ window.LP={reward(n){const p=load();p.xp+=n;save(p);track('win',1)},open(){app()
 .fgo-buy:disabled{opacity:.48;cursor:not-allowed}
 .fgo-item.sold{filter:grayscale(.85) brightness(.75)}
 .fgo-stamp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);padding:6px 14px;border:3px solid #dc2626;border-radius:50%;background:rgba(255,255,255,.85);color:#dc2626;font-size:20px;font-weight:900;letter-spacing:1px;pointer-events:none;box-shadow:0 0 12px rgba(220,38,38,.45)}
+.fgo-item.locked{filter:grayscale(.72) brightness(.88);border-color:#64748b!important}
+.fgo-item.locked:hover{transform:none!important;box-shadow:0 6px 16px rgba(0,0,0,.45)!important}
+.fgo-lock{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;border-radius:8px;background:rgba(15,23,42,.82);color:#f8fafc;text-align:center;pointer-events:none}
+.fgo-lock b{font-size:17px;font-weight:900;letter-spacing:2px;color:#fbbf24;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+.fgo-lock span{font-size:11px;font-weight:700;color:#e2e8f0;line-height:1.25}
 
 /* Sub-modal inside FGO event */
 .fgo-pop-bg{position:fixed;inset:0;z-index:9300;background:rgba(3,10,24,.76);display:flex;align-items:center;justify-content:center;padding:14px}
@@ -50283,7 +50289,7 @@ const EVENT_DATES='2026.12.31(THU) 12:00 - 2027.01.31(SUN) 23:59 (ICT)';
 
 // Exchange catalog — balanced for the game economy (8 items = clean 4x2 grid)
 const SHOP=[
-  {id:'enkiku_hl',   k:'ek_hl',  qty:1,   cost:600, stock:1,  name:'Hong Lu (Enkiku) 3★', rare:1},
+  {id:'enkiku_hl',   k:'ek_hl',  qty:1,   cost:1500, stock:1,  name:'Hong Lu (Enkiku) 3★', rare:1, reqEnkiku:1},
   {id:'lunacy_150',  k:'lunacy', qty:150, cost:120, stock:10, name:'Lunacy',         rare:1},
   {id:'lunacy_500',  k:'lunacy', qty:500, cost:350, stock:3,  name:'Lunacy',         rare:1},
   {id:'shard_25',    k:'shard',  qty:25,  cost:100, stock:12, name:'Shard',          rare:0},
@@ -50572,15 +50578,17 @@ const render=()=>{
       const bought=s.bought[it.id]||0;
       const rem=Math.max(0,it.stock-bought);
       const sold=rem<=0;
-      const can=!sold&&s.pts>=it.cost;
-      return `<div class="fgo-item ${it.rare?'rare':''} ${sold?'sold':''}">
+      const locked=!!(it.reqEnkiku&&!(window.ENKIKU_BOSS&&window.ENKIKU_BOSS.isFirstClearDone&&window.ENKIKU_BOSS.isFirstClearDone()));
+      const can=!sold&&!locked&&s.pts>=it.cost;
+      return `<div class="fgo-item ${it.rare?'rare':''} ${sold?'sold':''} ${locked?'locked':''}">
         <div class="fgo-item-well">
           ${itemIcon(it.k)}
           <span class="fgo-item-qty">${it.qty}</span>
         </div>
         <div class="fgo-item-name">${it.name}${it.qty>1?` ×${it.qty}`:''}</div>
         <div class="fgo-item-rem">Remaining ${rem}/${it.stock}</div>
-        <button type="button" class="fgo-buy" data-fgo-buy="${it.id}" ${can?'':'disabled'}>${CURR_ICO} ×${it.cost}</button>
+        <button type="button" class="fgo-buy" data-fgo-buy="${it.id}" ${can?'':'disabled'}>${locked?'LOCK':`${CURR_ICO} ×${it.cost}`}</button>
+        ${locked&&!sold?'<div class="fgo-lock"><b>LOCK</b><span>clear Enkiku first</span></div>':''}
         ${sold?'<div class="fgo-stamp">完</div>':''}
       </div>`;
     }).join('');
@@ -50655,6 +50663,8 @@ const open=(from)=>{
         const id=buyBtn.dataset.fgoBuy;
         const it=SHOP.find(x=>x.id===id);
         if(!it)return;
+        const isLocked=!!(it.reqEnkiku&&!(window.ENKIKU_BOSS&&window.ENKIKU_BOSS.isFirstClearDone&&window.ENKIKU_BOSS.isFirstClearDone()));
+        if(isLocked){toast('LOCK — clear Enkiku first');return;}
         const s2=load();
         const used=s2.bought[id]||0;
         if(used>=it.stock)return;
@@ -50779,6 +50789,9 @@ const mkEnkiku=()=>({
   res:{...RES},
   st:{},
   it:[],
+  img:IMG_PORT,
+  battleImg:IMG_PORT,
+  iconFit:'cover',
   _enkImg:IMG_PORT,
   _enkIcon:IMG_ICON,
   _enkP2:IMG_P2
@@ -50790,6 +50803,8 @@ const buildIntents=()=>{
   if(p2&&!E._p2Done){
     E._p2Done=1;
     E.phase=2;
+    E.img=IMG_P2;
+    E.battleImg=IMG_P2;
     E.stag=0;
     E.sp=Math.max(E.sp||0,25);
     if(typeof log==='function')log(`⚡ Chains of Heaven! <b>${NAME}</b> เข้าสู่ <b>Phase 2</b> — ล้าง Stagger, SP +25, Offense Lv Up +2 / Protection +1 และปลดล็อกท่า <b>Enuma Elish</b>!`,'#86efac');
@@ -50831,13 +50846,19 @@ const buildIntents=()=>{
 if(typeof start==='function'){
   const _origStart=start;
   start=function(bossId){
-    const want=bossId===ID||(typeof diff!=='undefined'&&diff===ID);
+    const want=bossId===ID||(!bossId&&typeof diff!=='undefined'&&diff===ID);
     if(!want)return _origStart.apply(this,arguments);
-    if(typeof sel==='undefined'||!sel.length){
-      alert('กรุณาจัดทีมก่อนเข้าต่อสู้');
-      if(typeof rSetup==='function')rSetup();
-      return;
+    if(typeof sel!=='undefined'&&(!Array.isArray(sel)||!sel.length)){
+      if(typeof D!=='undefined'&&Array.isArray(D)&&D.length){
+        sel=D.slice(0,Math.min(7,D.length)).map(d=>d.id);
+      }else{
+        alert('กรุณาจัดทีมก่อนเข้าต่อสู้');
+        if(typeof rSetup==='function')rSetup();
+        return;
+      }
     }
+    const prevDiff=typeof diff!=='undefined'?diff:'normal';
+    if(typeof diff!=='undefined')diff='normal';
     const r=_origStart.call(this,'normal');
     if(typeof G!=='undefined'&&G){
       G.e=mkEnkiku();
@@ -50849,6 +50870,7 @@ if(typeof start==='function'){
       }
       if(typeof rBattle==='function')rBattle();
     }
+    if(typeof diff!=='undefined'&&prevDiff!==ID)diff=prevDiff;
     return r;
   };
 }
@@ -50913,10 +50935,14 @@ if(typeof rBattle==='function'){
         const bossAv=app.querySelector('#boss .av');
         if(bossAv){
           const avImg=E.phase===2?IMG_P2:IMG_PORT;
-          bossAv.textContent='';
-          bossAv.style.background=`#0f172a url("${avImg}") center 15%/cover no-repeat`;
+          E.img=avImg;
+          E.battleImg=avImg;
+          bossAv.classList.add('boss-has-img');
+          bossAv.style.background='';
+          bossAv.style.backgroundImage='';
           bossAv.style.borderColor=E.phase===2?'#fde047':'#86efac';
           bossAv.style.boxShadow=E.phase===2?'0 0 18px rgba(250,204,21,.5)':'0 0 14px rgba(134,239,172,.45)';
+          bossAv.innerHTML=`<img src="${avImg}" alt="${SHORT}" style="width:100%;height:100%;display:block;object-fit:cover;object-position:center 15%">`;
         }
       }
     }catch(_){}
@@ -51013,15 +51039,19 @@ window.ENKIKU_BOSS={
   imgPort:IMG_PORT,imgIcon:IMG_ICON,imgP2:IMG_P2,
   isFirstClearDone:()=>{try{return !!localStorage.getItem(FIRST_KEY)}catch(_){return false}},
   start:()=>{
-    if(typeof sel==='undefined'||!sel.length){
-      alert('กรุณาจัดทีมก่อนเข้าต่อสู้');
-      document.getElementById('fgoEvRoot')?.remove();
-      if(typeof rSetup==='function')rSetup();
-      return;
+    if(typeof sel!=='undefined'&&(!Array.isArray(sel)||!sel.length)){
+      if(typeof D!=='undefined'&&Array.isArray(D)&&D.length){
+        sel=D.slice(0,Math.min(7,D.length)).map(d=>d.id);
+      }else{
+        alert('กรุณาจัดทีมก่อนเข้าต่อสู้');
+        document.getElementById('fgoEvRoot')?.remove();
+        if(typeof rSetup==='function')rSetup();
+        return;
+      }
     }
     document.querySelectorAll('.fgo-pop-bg').forEach(x=>x.remove());
     document.getElementById('fgoEvRoot')?.remove();
-    if(typeof diff!=='undefined')diff=ID;
+    if(typeof diff!=='undefined')diff='normal';
     start(ID);
   }
 };
@@ -51040,28 +51070,28 @@ const EK_ALT="data:image/webp;base64,UklGRgY+AABXRUJQVlA4IPo9AABw6QCdASpoAWgBPmE
 const isEK=u=>!!(u&&(u._isEnkikuHL||(u.idn&&u.idn.k===EK_K)||u.idnName===EK_N));
 
 const EK_S1={
-  name:'Transfiguration',sin:'envy',type:'pierce',base:5,cp:3,coins:2,
-  fx:{bleed:[2,1]},
-  desc:'[Coin 1] แปะ Bleed 2/+1 • [Coin 2] แปะ Bleed 2/+1 และได้ Poise +1/+1'
+  name:'Transfiguration',sin:'envy',type:'pierce',base:7,cp:4,coins:3,
+  fx:'e:bleed:3:2|s:poise:2:1|s:offUp:1:1',
+  desc:'[Coin 1-2] แปะ Bleed 3/+2 • [Coin 3] แปะ Bleed 3/+2, ได้ Poise +2/+1 และ Offense Level Up 1'
 };
 const EK_S2={
-  name:'Age of Babylon',sin:'pride',type:'blunt',base:6,cp:4,coins:2,
-  fx:{tremor:[3,1]},
-  desc:'[Coin 1] แปะ Tremor 3/+1 • [Coin 2] แปะ Tremor 3/+2 และ Bind 1 (1 เทิร์น)'
+  name:'Age of Babylon',sin:'pride',type:'blunt',base:8,cp:5,coins:3,
+  fx:'e:tremor:4:2|e:bind:1:1|e:fragile:1:1',
+  desc:'[Coin 1-2] แปะ Tremor 4/+2 • [Coin 3] แปะ Bind 1 และ Fragile 1 (1 เทิร์น)'
 };
 const EK_S3={
-  name:'Chains of Heaven',sin:'gloom',type:'pierce',base:7,cp:4,coins:3,
-  fx:{bind:2,sinking:[2,1],rupture:[3,1]},
-  desc:'[Coin 1] แปะ Bind 2 & Sinking 2/+1 • [Coin 2] แปะ Rupture 3/+1 • [Coin 3] แปะ Defense Level Down 2 และกระตุ้น Tremor Burst'
+  name:'Chains of Heaven',sin:'gloom',type:'pierce',base:10,cp:5,coins:4,unbreak:true,
+  fx:'e:bind:3:1|e:sinking:3:2|e:rupture:4:2|e:defDown:3:1|e:burst:0:0',
+  desc:'Unbreakable • แปะ Bind 3, Sinking 3/+2, Rupture 4/+2, Defense Level Down 3 และกระตุ้น Tremor Burst สร้างดาเมจเพิ่มตาม Tremor'
 };
 const EK_DEF={
-  name:'Presence Detection',sin:'sloth',type:'guard',base:7,cp:5,coins:1,
-  desc:'Guard • ฟื้นฟู HP +10% Max HP และได้รับ Protection 1 เทิร์นถัดไป'
+  name:'Presence Detection',sin:'sloth',type:'guard',base:10,cp:6,coins:2,
+  desc:'Guard • ฟื้นฟู HP +18% Max HP และได้รับ Protection 2 + Poise 2/+1'
 };
 
 const EK_PA=[
-  ['Clay of the Gods','gloom',3,0,{},'Combat Start: ฟื้นฟู HP +4% และเมื่อโจมตีศัตรูที่ติด Bind สร้างดาเมจเพิ่ม +20%'],
-  ['Presence Detection','sloth',3,0,{},'Support (3 Sloth): พันธมิตรที่ HP ต่ำสุดได้รับ Protection 1 เมื่อเริ่มเทิร์น']
+  ['Clay of the Gods','gloom',3,0,{},'Combat Start: ฟื้นฟู HP +8%, ได้รับ Poise +2/+1 และ Protection 1 • เมื่อโจมตีศัตรูที่ติด Bind สร้างดาเมจเพิ่ม'],
+  ['Presence Detection','sloth',3,0,{},'Support (3 Sloth): พันธมิตรที่ HP ต่ำสุดฟื้นฟู HP +6% และได้รับ Protection 2 เมื่อเริ่มเทิร์น']
 ];
 
 const EK_IDN={
@@ -51069,12 +51099,14 @@ const EK_IDN={
   n:EK_N,
   s:'honglu',
   r:3,
-  hp:24,
-  spd:5,
+  hp:32,
+  spd:7,
   hs:'Event • Fate/Grand Order',
   oc:true,
   eventExclusive:1,
   noPull:1,
+  noBuy:1,
+  noExchange:1,
   sk:[EK_S1,EK_S2,EK_S3],
   def:EK_DEF,
   p:EK_PA,
@@ -51120,12 +51152,28 @@ if(typeof turn==='function'&&!window._ekTurnWrap){
       if(typeof G!=='undefined'&&G&&Array.isArray(G.f)){
         const ekUnits=G.f.filter(u=>u&&u.hp>0&&isEK(u));
         ekUnits.forEach(u=>{
-          const h=Math.max(1,Math.round((u.max||100)*0.04));
+          const h=Math.max(2,Math.round((u.max||100)*0.08));
           if(u.hp<u.max){
             u.hp=Math.min(u.max,u.hp+h);
-            if(typeof log==='function')log(`🌿 <b>${u.name}</b> Clay of the Gods: ฟื้นฟู <b>+${h} HP</b>`,'#86efac');
+            if(typeof log==='function')log(`🌿 <b>${u.name}</b> Clay of the Gods: ฟื้นฟู <b>+${h} HP</b> • Poise +2/+1 • Protection 1`,'#86efac');
+          }
+          if(typeof add==='function'){
+            add(u,'poise',2,1);
+            add(u,'prot',1,0);
           }
         });
+        if(ekUnits.length){
+          const allies=G.f.filter(a=>a&&a.hp>0);
+          if(allies.length){
+            const low=[...allies].sort((a,b)=>(a.hp/(a.max||1))-(b.hp/(b.max||1)))[0];
+            if(low){
+              const ah=Math.max(1,Math.round((low.max||100)*0.06));
+              if(low.hp<low.max)low.hp=Math.min(low.max,low.hp+ah);
+              if(typeof add==='function')add(low,'prot',2,0);
+              if(typeof log==='function')log(`🌿 <b>Presence Detection</b>: ${low.name} ฟื้นฟู <b>+${ah} HP</b> & Protection 2`,'#86efac');
+            }
+          }
+        }
       }
     }catch(_){}
     return r;
@@ -51141,17 +51189,26 @@ if(typeof atk==='function'&&!window._ekAtkWrap){
     try{
       if(isHit&&typeof G!=='undefined'&&G&&G.e&&G.e.hp>0&&typeof add==='function'){
         if(sk.name==='Transfiguration'){
-          add(G.e,'bleed',2,1);
-          add(u,'poise',1,1);
+          add(G.e,'bleed',3,2);
+          add(u,'poise',2,1);
+          add(u,'offUp',1,0);
         }else if(sk.name==='Age of Babylon'){
-          add(G.e,'tremor',3,2);
+          add(G.e,'tremor',4,2);
           add(G.e,'bind',1,0);
+          add(G.e,'fragile',1,0);
         }else if(sk.name==='Chains of Heaven'){
-          add(G.e,'bind',2,0);
-          add(G.e,'sinking',2,1);
-          add(G.e,'rupture',3,1);
-          add(G.e,'defDown',2,0);
-          if(typeof log==='function')log(`⛓️ <b>${u.name}</b> Chains of Heaven — ตรึงเป้าหมาย & กระตุ้น Tremor Burst!`,'#86efac');
+          add(G.e,'bind',3,0);
+          add(G.e,'sinking',3,2);
+          add(G.e,'rupture',4,2);
+          add(G.e,'defDown',3,0);
+          const tr=(G.e.st&&G.e.st.tremor&&G.e.st.tremor.p)||0;
+          if(tr>0){
+            const burst=Math.max(5,tr*2);
+            G.e.hp=Math.max(0,G.e.hp-burst);
+            if(typeof log==='function')log(`⛓️ <b>${u.name}</b> Chains of Heaven — Tremor Burst <b>-${burst} HP</b> & ตรึงเป้าหมาย!`,'#86efac');
+          }else{
+            if(typeof log==='function')log(`⛓️ <b>${u.name}</b> Chains of Heaven — ตรึงเป้าหมาย & ลดเกราะ!`,'#86efac');
+          }
         }
       }
     }catch(_){}
@@ -51167,10 +51224,13 @@ if(typeof useDefense==='function'&&!window._ekDefWrap){
     const r=_oDefEK.apply(this,arguments);
     try{
       if(u&&isEK(u)&&u.hp>0){
-        const h=Math.max(1,Math.round((u.max||100)*0.10));
+        const h=Math.max(2,Math.round((u.max||100)*0.18));
         u.hp=Math.min(u.max,u.hp+h);
-        if(typeof add==='function')add(u,'prot',1,0);
-        if(typeof log==='function')log(`🌿 <b>${u.name}</b> Presence Detection: Guard +<b>${h} HP</b> & Protection 1`,'#86efac');
+        if(typeof add==='function'){
+          add(u,'prot',2,0);
+          add(u,'poise',2,1);
+        }
+        if(typeof log==='function')log(`🌿 <b>${u.name}</b> Presence Detection: Guard +<b>${h} HP</b>, Protection 2 & Poise +2/+1`,'#86efac');
       }
     }catch(_){}
     return r;
