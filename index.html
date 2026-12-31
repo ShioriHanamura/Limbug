@@ -54972,6 +54972,7 @@ function startFight(kind,opts){
     const units=[...G.f,...G.b];
     units.forEach((u,i)=>{const w=activeSlots[i];if(w!=null){u.hp=Math.max(1,Math.round(u.max*run.hp[w]/100));u.sp=(run.sp||[])[w]||0}});
     B={g:G,units,activeSlots,old,kind,defs:defs?defs.map(d=>({...d})):null,boss,unl,stageTitle,stageIcon,fightSnap:run.fightSnap?{hp:[...run.fightSnap.hp],sp:[...run.fightSnap.sp],cost:run.fightSnap.cost}:null};
+    if(window.SW_ITEM_FX&&window.SW_ITEM_FX.onBattleStart)window.SW_ITEM_FX.onBattleStart(B,activeSlots);
     save();
     hideNonBattleOverlays();
     rBattle();
@@ -55023,7 +55024,11 @@ function finish(result){
   else{
     const _fm=1+0.1*(swFloor()-1);
     const _soloMult=b.g.e._isForgotten?1:(2.0+Math.random()*0.3);
-    const got=b.g.e._swCoats||(result?Math.round((12+Math.floor(Math.random()*7))*_fm*_soloMult):0);
+    let got=b.g.e._swCoats||(result?Math.round((12+Math.floor(Math.random()*7))*_fm*_soloMult):0);
+    if(result&&window.SW_ITEM_FX&&window.SW_ITEM_FX.onFinishBonus){
+      const _bns=window.SW_ITEM_FX.onFinishBonus(b,got);
+      if(_bns>0)got+=_bns;
+    }
     run.cost=(run.cost||0)+got;run.fight.got=got;
     if(result)win();
     else run=null;
@@ -55083,12 +55088,17 @@ const _swObs=new MutationObserver(()=>{
       bar=document.createElement('div');bar.id='swbar';bar.style.cssText='display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center';
       const q=document.createElement('button');q.type='button';q.dataset.swb=1;q.textContent='🏳️ ยอมแพ้';q.onclick=()=>abandon();
       const r=document.createElement('button');r.type='button';r.dataset.swb='retry';r.textContent=txt;r.disabled=dis;r.onclick=()=>retryFight();
+      const itb=document.createElement('button');itb.type='button';itb.dataset.swb='items';itb.style.cssText='border-color:#6ee7b7;color:#a7f3d0;background:#06281e;font-weight:800;font-size:12.5px;padding:5px 10px';
+      itb.textContent=window.SW_ITEM_FX?window.SW_ITEM_FX.barLabel():'🎁 Items';
+      itb.onclick=()=>{if(window.SW_ITEM_FX)window.SW_ITEM_FX.openInspector();};
       const c=document.createElement('span');c.dataset.swb='coats';c.style.cssText='margin-left:auto;padding:5px 10px;border:1px solid #ffd34d;border-radius:8px;background:#1a1508;color:#ffd34d;font-weight:800;font-size:13px';c.textContent=ctxt;
-      bar.appendChild(q);bar.appendChild(r);bar.appendChild(c);
+      bar.appendChild(q);bar.appendChild(r);bar.appendChild(itb);bar.appendChild(c);
       app.prepend(bar);
     }else{
       const rb=bar.querySelector('[data-swb="retry"]');
       if(rb){if(rb.textContent!==txt)rb.textContent=txt;if(rb.disabled!==dis)rb.disabled=dis;}
+      const ib=bar.querySelector('[data-swb="items"]');
+      if(ib&&window.SW_ITEM_FX){const itxt=window.SW_ITEM_FX.barLabel();if(ib.textContent!==itxt)ib.textContent=itxt;}
       const cb=bar.querySelector('[data-swb="coats"]');
       if(cb&&cb.textContent!==ctxt)cb.textContent=ctxt;
     }
@@ -55347,6 +55357,8 @@ function evAct(a,key){
   }
 }
 
+window._swOwnedItems=()=>run&&Array.isArray(run.items)&&Array.isArray(run.itemPick)?run.itemPick.map(i=>run.items[i]).filter(Boolean):[];
+window._swGetRunCtx=()=>({run,B});
 window.swRunOpen=(evKey,initPanel)=>{
   run=run||load()||fresh();askQuit=false;panel=initPanel||''; // ของที่ค้างในหน้าอยู่แล้วมาก่อน ไม่สุ่มใหม่
   if(evKey)run.wantEv=evKey;
@@ -55423,6 +55435,621 @@ window.swRunOpen=(evKey,initPanel)=>{
   };
   draw();
 };
+})();
+</script>
+<script id="sw-items-runtime-js">
+(()=>{
+  const isSw = () => !!(typeof G !== 'undefined' && G && G.e && G.e._sw === 1);
+  const ownedList = () => {
+    try { return (typeof window._swOwnedItems === 'function' ? window._swOwnedItems() : []) || []; }
+    catch(e) { return []; }
+  };
+  const hasItem = n => isSw() && ownedList().some(x => x && x.n === n);
+  const allEnemies = () => {
+    if (!G || !G.e) return [];
+    const E = G.e;
+    if (E._isForgotten && Array.isArray(E._fgActive)) return E._fgActive.filter(x => x && x.hp > 0);
+    return E.hp > 0 ? [E] : [];
+  };
+  const allAllies = () => (G && Array.isArray(G.f) ? G.f.filter(u => u && u.hp > 0) : []);
+  const unitHasSin = (u, sin) => {
+    if (!u || !Array.isArray(u.sk)) return false;
+    return u.sk.some(k => k && String(k.sin || '').toLowerCase() === sin);
+  };
+  const skHasFx = (sk, kw) => !!(sk && typeof sk.fx === 'string' && sk.fx.toLowerCase().includes(kw));
+  const skWt = sk => (sk && Number.isFinite(+sk.wt) ? +sk.wt : (sk && Number.isFinite(+sk.aoe) ? +sk.aoe : 1));
+  const getP = (u, k) => (typeof P === 'function' ? P(u, k) : ((u && u.st && u.st[k] && u.st[k].c > 0) ? u.st[k].p : 0));
+  const getC = (u, k) => (u && u.st && u.st[k] ? (u.st[k].c || 0) : 0);
+  const safeAdd = (u, k, p, c) => {
+    if (!u || u.hp <= 0 || typeof add !== 'function') return;
+    _inItemFx = true;
+    try { add(u, k, p, c); } finally { _inItemFx = false; }
+  };
+  const healAlly = (u, amt, src) => {
+    if (!u || u.hp <= 0 || amt <= 0) return 0;
+    const h = Math.min(amt, Math.max(0, (u.max || u.hp) - u.hp));
+    if (h > 0) {
+      u.hp += h;
+      u._hyLastHeal = { amt: h, ts: Date.now() };
+      if (typeof log === 'function') log(`🎁 [${src}] <b>${u.name}</b> ฟื้นฟู <b>+${h} HP</b>`, '#6ee7b7');
+    }
+    return h;
+  };
+  const dealFixed = (t, amt, src) => {
+    if (!t || t.hp <= 0 || amt <= 0) return 0;
+    const d = Math.max(1, Math.round(amt));
+    t.hp = Math.max(0, t.hp - d);
+    if (typeof log === 'function') log(`🎁 [${src}] สร้างดาเมจคงที่ <b>-${d}</b> ใส่ ${t.name || 'ศัตรู'}`, '#fde047');
+    return d;
+  };
+
+  let _stats = {};
+  let _logs = [];
+  let _atkCtx = null;
+  let _inItemFx = false;
+  let _coinReusing = false;
+
+  const hit = (name, detail) => {
+    const tn = (G && G.turn) || 0;
+    const s = _stats[name] || (_stats[name] = { count: 0, lastTurn: 0, lastDetail: '' });
+    s.count++;
+    s.lastTurn = tn;
+    s.lastDetail = detail || '';
+    _logs.unshift({ turn: tn, name, detail: detail || '' });
+    if (_logs.length > 40) _logs.length = 40;
+  };
+
+  const resetBattleStats = () => {
+    _stats = {};
+    _logs = [];
+    _atkCtx = null;
+    _coinReusing = false;
+  };
+
+  const applyTurnStart = (turnNum) => {
+    if (!isSw()) return;
+    const allies = allAllies();
+    const enemies = allEnemies();
+    if (!allies.length && !enemies.length) return;
+
+    // 10. Red-stained Gossypium (Turn 1: Bleed 1/+15; Every turn: Off/Def Lv Down)
+    if (hasItem('Red-stained Gossypium')) {
+      if (turnNum === 1) {
+        enemies.forEach(e => safeAdd(e, 'bleed', 1, 15));
+        hit('Red-stained Gossypium', `ใส่ Bleed 1/+15 ให้ศัตรู ${enemies.length} ตัว`);
+        if (typeof log === 'function') log(`🎁 [Red-stained Gossypium] ใส่ Bleed 1/+15 ให้ศัตรูทุกตัว`, '#fca5a5');
+      }
+      enemies.forEach(e => {
+        const bp = getP(e, 'bleed');
+        if (bp > 0) {
+          const lv = Math.floor(Math.min(30, bp) / 3);
+          if (lv > 0) {
+            const eff = Math.max(1, Math.floor(lv / 3));
+            safeAdd(e, 'atkDown', eff, 1);
+            safeAdd(e, 'fragile', eff, 1);
+            hit('Red-stained Gossypium', `ศัตรูติด Off/Def Lv Down ${lv}`);
+            if (typeof log === 'function') log(`🎁 [Red-stained Gossypium] ${e.name} ติด Offense/Defense Level Down ${lv}`, '#fca5a5');
+          }
+        }
+      });
+    }
+
+    // 16. Nebulizer (Turn 1: Poise 4/+4; Pride Abs Res: Poise 2/+2)
+    if (hasItem('Nebulizer')) {
+      if (turnNum === 1) {
+        allies.forEach(u => safeAdd(u, 'poise', 4, 4));
+        hit('Nebulizer', `มอบ Poise 4/+4 ให้ทีม ${allies.length} คน`);
+        if (typeof log === 'function') log(`🎁 [Nebulizer] พวกพ้องทุกคนได้ Poise 4/+4`, '#93c5fd');
+      }
+      const prideSel = allies.filter(u => typeof u.sel === 'number' && u.tray && u.sk && u.sk[u.tray[u.sel]] && u.sk[u.tray[u.sel]].sin === 'pride').length;
+      if (prideSel >= 2) {
+        allies.forEach(u => safeAdd(u, 'poise', 2, 2));
+        hit('Nebulizer', `Pride Res ×${prideSel}: มอบ Poise 2/+2`);
+        if (typeof log === 'function') log(`🎁 [Nebulizer] Pride Resonance! ทุกคนได้ Poise 2/+2`, '#93c5fd');
+      }
+    }
+
+    // 20. Lightning Rod (Turn 1: Charge +3 or +5 if >=2 allies have Envy skill)
+    if (hasItem('Lightning Rod') && turnNum === 1) {
+      const envyAllies = allies.filter(u => unitHasSin(u, 'envy')).length;
+      const amt = envyAllies >= 2 ? 5 : 3;
+      allies.forEach(u => safeAdd(u, 'charge', amt, amt));
+      hit('Lightning Rod', `มอบ Charge +${amt} (มีสกิล Envy ${envyAllies} คน)`);
+      if (typeof log === 'function') log(`🎁 [Lightning Rod] พวกพ้องทุกคนได้ Charge +${amt}`, '#d8b4fe');
+    }
+
+    // 23. Charge-type Gloves (Turn 1: Charge +5 & slot 1 Near-light Superbattery; Every turn: Charge +2)
+    if (hasItem('Charge-type Gloves')) {
+      if (turnNum === 1) {
+        allies.forEach(u => safeAdd(u, 'charge', 5, 5));
+        if (G.f[0] && G.f[0].hp > 0) {
+          G.f[0]._swSuperBattery = 1;
+          safeAdd(G.f[0], 'atkUp', 2, 2);
+        }
+        hit('Charge-type Gloves', `เริ่มสู้ Charge +5 (คนที่ 1 ได้ Superbattery)`);
+        if (typeof log === 'function') log(`🎁 [Charge-type Gloves] พวกพ้องได้ Charge +5 และ ${G.f[0]?.name || 'คนที่ 1'} ได้ Near-light Superbattery`, '#d8b4fe');
+      } else {
+        allies.forEach(u => safeAdd(u, 'charge', 2, 2));
+        hit('Charge-type Gloves', `เริ่มเทิร์น Charge +2`);
+      }
+    }
+
+    // 3. Bloody Gadget (Start turn: Damage Up 2 random ally, prioritize Lust +1)
+    if (hasItem('Bloody Gadget') && allies.length) {
+      const lustAllies = allies.filter(u => unitHasSin(u, 'lust'));
+      const pool = lustAllies.length ? lustAllies : allies;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const amt = lustAllies.length ? 3 : 2;
+      safeAdd(pick, 'atkUp', amt, 1);
+      hit('Bloody Gadget', `${pick.name} ได้ Damage Up +${amt}`);
+      if (typeof log === 'function') log(`🎁 [Bloody Gadget] <b>${pick.name}</b> ได้ Damage Up +${amt}`, '#f9a8d4');
+    }
+
+    // 6. Phantom Pain (Gloom Absolute Resonance -> Offense Level Up 2 all allies)
+    if (hasItem('Phantom Pain')) {
+      const gloomSel = allies.filter(u => typeof u.sel === 'number' && u.tray && u.sk && u.sk[u.tray[u.sel]] && u.sk[u.tray[u.sel]].sin === 'gloom').length;
+      if (gloomSel >= 2) {
+        allies.forEach(u => safeAdd(u, 'atkUp', 1, 1));
+        hit('Phantom Pain', `Gloom Res ×${gloomSel}: Offense Level Up 2`);
+        if (typeof log === 'function') log(`🎁 [Phantom Pain] Gloom Resonance! พวกพ้องได้ Offense Level Up 2`, '#7dd3fc');
+      }
+    }
+
+    // 12. Melted Spring (Enemies with Sinking get Off/Def Lv Down 3)
+    if (hasItem('Melted Spring')) {
+      enemies.forEach(e => {
+        if (getP(e, 'sinking') > 0) {
+          safeAdd(e, 'atkDown', 1, 1);
+          safeAdd(e, 'fragile', 1, 1);
+          hit('Melted Spring', `${e.name} ติด Off/Def Lv Down 3`);
+          if (typeof log === 'function') log(`🎁 [Melted Spring] ${e.name} ติด Offense/Defense Level Down 3`, '#7dd3fc');
+        }
+      });
+    }
+
+    // 13. Thrill (Start turn: Rupture 3/+3 all enemies)
+    if (hasItem('Thrill')) {
+      enemies.forEach(e => safeAdd(e, 'rupture', 3, 3));
+      hit('Thrill', `ใส่ Rupture 3/+3 ให้ศัตรู ${enemies.length} ตัว`);
+      if (typeof log === 'function') log(`🎁 [Thrill] ใส่ Rupture 3/+3 ให้ศัตรูทุกตัว`, '#86efac');
+    }
+
+    // 19. Charred Disk (Start turn: Enemies with Burn get Off Lv Down 4)
+    if (hasItem('Charred Disk')) {
+      enemies.forEach(e => {
+        if (getP(e, 'burn') > 0) {
+          safeAdd(e, 'atkDown', 2, 1);
+          hit('Charred Disk', `${e.name} ติด Off Lv Down 4`);
+          if (typeof log === 'function') log(`🎁 [Charred Disk] ${e.name} ติด Offense Level Down 4`, '#fdba74');
+        }
+      });
+    }
+
+    // 22. Headless Portrait (Combat Start: Sinking 2 to enemies with SP < 0; +1 per Envy skill used last turn)
+    if (hasItem('Headless Portrait')) {
+      enemies.forEach(e => {
+        if ((e.sp || 0) < 0) {
+          safeAdd(e, 'sinking', 2, 1);
+          hit('Headless Portrait', `ใส่ Sinking 2 ให้ ${e.name} (SP < 0)`);
+        }
+      });
+      if (G._swEnvyLast > 0) {
+        for (let i = 0; i < G._swEnvyLast; i++) {
+          const tgt = enemies[Math.floor(Math.random() * enemies.length)];
+          if (tgt) safeAdd(tgt, 'sinking', 1, 1);
+        }
+        hit('Headless Portrait', `Envy เทิร์นก่อน ×${G._swEnvyLast}: ใส่ Sinking 1`);
+        if (typeof log === 'function') log(`🎁 [Headless Portrait] จากสกิล Envy เทิร์นก่อน ใส่ Sinking 1 ×${G._swEnvyLast}`, '#c4b5fd');
+        G._swEnvyLast = 0;
+      }
+    }
+
+    // 24. First-aid Kit (Once/battle: ally <50% HP heals 25% max)
+    if (hasItem('First-aid Kit') && !G._swAidUsed) {
+      const low = allies.find(u => u.hp < (u.max || 1) * 0.5);
+      if (low) {
+        G._swAidUsed = 1;
+        const h = healAlly(low, Math.round((low.max || 1) * 0.25), 'First-aid Kit');
+        hit('First-aid Kit', `${low.name} +${h} HP`);
+      }
+    }
+
+    // 25. Painkiller (Staggered allies heal 12.5% + Protection 3)
+    if (hasItem('Painkiller')) {
+      allies.forEach(u => {
+        if (u.stag) {
+          const h = healAlly(u, Math.round((u.max || 1) * 0.125), 'Painkiller');
+          safeAdd(u, 'protection', 3, 1);
+          hit('Painkiller', `${u.name} +${h} HP, Protection 3`);
+        }
+      });
+    }
+
+    // Queued next-turn bonuses (Rusty Coin, Stone Tomb, Clear Mirror, Faith)
+    allies.forEach(u => {
+      if (u._swCoinPowerNext) {
+        safeAdd(u, 'atkUp', 1, 1);
+        hit('Rusty Commemorative Coin', `${u.name} ได้ Skill Power +1`);
+        u._swCoinPowerNext = 0;
+      }
+      if (u._swTombNext) {
+        safeAdd(u, 'poise', 2, 2);
+        hit('Stone Tomb', `${u.name} ได้ Poise 2/+2`);
+        u._swTombNext = 0;
+      }
+      if (u._swMirrorNext) {
+        safeAdd(u, 'atkUp', 3, 1);
+        hit('Clear Mirror, Calm Water', `${u.name} ได้ Offense Level Up 10`);
+        u._swMirrorNext = 0;
+      }
+      if (u._swFaithNext) {
+        if (!u._panic) {
+          u.sp = 45;
+          hit('Faith', `${u.name} ฟื้น SP เต็ม (45)`);
+          if (typeof log === 'function') log(`🎁 [Faith] <b>${u.name}</b> ฟื้น SP เต็ม 45!`, '#fde68a');
+        }
+        u._swFaithNext = 0;
+      }
+    });
+  };
+
+  const applyTurnEnd = () => {
+    if (!isSw()) return;
+    const enemies = allEnemies();
+
+    // 9. Glimpse of Flames (End turn: consume half Burn Count max 5, deal Wrath dmg = P * used, apply Fragile max 3)
+    if (hasItem('Glimpse of Flames')) {
+      enemies.forEach(e => {
+        const bp = getP(e, 'burn'), bc = getC(e, 'burn');
+        if (bp > 0 && bc > 0) {
+          const use = Math.min(5, Math.max(1, Math.floor(bc / 2)));
+          e.st.burn.c = Math.max(0, bc - use);
+          if (e.st.burn.c <= 0) delete e.st.burn;
+          const d = dealFixed(e, bp * use, 'Glimpse of Flames');
+          safeAdd(e, 'fragile', Math.min(3, use), 1);
+          hit('Glimpse of Flames', `ใช้ Burn ${use} → ดาเมจ ${d}, Fragile ${Math.min(3, use)}`);
+        }
+      });
+    }
+
+    // 13. Thrill (End turn: deal Gluttony dmg = Rupture P * min(5, C))
+    if (hasItem('Thrill')) {
+      enemies.forEach(e => {
+        const rp = getP(e, 'rupture'), rc = getC(e, 'rupture');
+        if (rp > 0 && rc > 0) {
+          const d = dealFixed(e, rp * Math.min(5, rc), 'Thrill');
+          hit('Thrill', `ดาเมจ Rupture ${d} ใส่ ${e.name}`);
+        }
+      });
+    }
+
+    // Rotate Envy skill count for Headless Portrait
+    G._swEnvyLast = G._swEnvyNow || 0;
+    G._swEnvyNow = 0;
+  };
+
+  // Wrap add() for Stone Tomb (Poise ×1.5) & Endorphin Kit (+1/+1 or +2/+2 Envy)
+  if (typeof add === 'function' && !window._swAddWrapped) {
+    window._swAddWrapped = true;
+    const _origAdd = add;
+    add = function(u, k, p, c) {
+      if (isSw() && !_inItemFx && k === 'poise' && p > 0 && u && u !== G.e && G.f && G.f.includes(u)) {
+        let np = +p || 0, nc = +c || 0;
+        if (hasItem('Stone Tomb')) {
+          np = Math.ceil(np * 1.5);
+          hit('Stone Tomb', `${u.name} Poise Potency ×1.5 (${p}→${np})`);
+        }
+        if (hasItem('Endorphin Kit')) {
+          const bonus = (_atkCtx && _atkCtx.sk && _atkCtx.sk.sin === 'envy') ? 2 : 1;
+          np += bonus; nc += bonus;
+          hit('Endorphin Kit', `${u.name} Poise +${bonus}/+${bonus}`);
+        }
+        return _origAdd.call(this, u, k, np, nc);
+      }
+      return _origAdd.apply(this, arguments);
+    };
+  }
+
+  // Wrap dec() for Clear Mirror, Calm Water (when Poise Count consumed on crit)
+  if (typeof dec === 'function' && !window._swDecWrapped) {
+    window._swDecWrapped = true;
+    const _origDec = dec;
+    dec = function(u, k) {
+      if (isSw() && k === 'poise' && _atkCtx && _atkCtx.u === u && hasItem('Clear Mirror, Calm Water')) {
+        if (u._swMirrorT !== G.turn) {
+          u._swMirrorT = G.turn;
+          u._swMirrorNext = 1;
+          hit('Clear Mirror, Calm Water', `${u.name} Crit ใช้ Poise → Off Lv Up 10 เทิร์นหน้า`);
+        }
+      }
+      return _origDec.apply(this, arguments);
+    };
+  }
+
+  // Wrap hurt() for damage multiplier items
+  if (typeof hurt === 'function' && !window._swHurtWrapped) {
+    window._swHurtWrapped = true;
+    const _origHurt = hurt;
+    hurt = function(t, raw, mult = 1) {
+      if (isSw() && Number.isFinite(raw) && raw > 0) {
+        let m = Number.isFinite(mult) ? mult : 1;
+        const isEnemyTarget = (t === G.e) || (G.e && G.e._fgActive && G.e._fgActive.includes(t));
+        const isAllyTarget = G.f && G.f.includes(t);
+
+        if (isEnemyTarget && _atkCtx && _atkCtx.sk) {
+          const u = _atkCtx.u, sk = _atkCtx.sk;
+          // 5. Blood, Sweat, and Tears
+          if (hasItem('Blood, Sweat, and Tears') && t.stag) {
+            const b = (sk.sin === 'sloth' || skHasFx(sk, 'tremor') || skHasFx(sk, 'burst')) ? 0.20 : 0.10;
+            m *= (1 + b);
+            hit('Blood, Sweat, and Tears', `ดาเมจ +${Math.round(b*100)}% ใส่ศัตรู Stagger`);
+          }
+          // 6. Phantom Pain (Atk Weight 1 -> +15%)
+          if (hasItem('Phantom Pain') && skWt(sk) === 1) {
+            m *= 1.15;
+            hit('Phantom Pain', `Atk Weight 1: ดาเมจ +15%`);
+          }
+          // 7. Grey Coat (Atk Weight >= 2 -> +20%)
+          if (hasItem('Grey Coat') && skWt(sk) >= 2) {
+            m *= 1.20;
+            hit('Grey Coat', `Atk Weight 2+: ดาเมจ +20%`);
+          }
+          // 8. Little and To-be-Naughty Plushie (vs Bleed)
+          if (hasItem('Little and To-be-Naughty Plushie') && getP(t, 'bleed') > 0) {
+            const b = unitHasSin(u, 'pride') ? 0.20 : 0.10;
+            m *= (1 + b);
+            hit('Little and To-be-Naughty Plushie', `ตีศัตรูมี Bleed +${Math.round(b*100)}%`);
+          }
+          // 14. Skeletal Crumbs (vs Sinking)
+          if (hasItem('Skeletal Crumbs') && getP(t, 'sinking') > 0) {
+            const b = unitHasSin(u, 'gloom') ? 0.20 : 0.125;
+            m *= (1 + b);
+            hit('Skeletal Crumbs', `ตีศัตรูมี Sinking +${b*100}%`);
+          }
+          // 15. Artistic Sense (vs Low Morale / Panic / SP < 0)
+          if (hasItem('Artistic Sense') && ((t.sp || 0) < 0 || t._panic)) {
+            const b = 0.35 + (skHasFx(sk, 'sinking') ? 0.10 : 0);
+            m *= (1 + b);
+            hit('Artistic Sense', `ตีศัตรูเสีย SP +${Math.round(b*100)}%`);
+          }
+          // 18. Clear Mirror, Calm Water (Poise crit boost approximation ×1.7/×1.2)
+          if (hasItem('Clear Mirror, Calm Water') && getP(u, 'poise') > 0) {
+            m *= 1.416;
+            hit('Clear Mirror, Calm Water', `Poise Crit Multiplier ×1.7`);
+          }
+          // 31. Lunar Memory (All enemy resistances become Fatal)
+          if (hasItem('Lunar Memory')) {
+            m *= 1.5;
+            hit('Lunar Memory', `บังคับต้านทานศัตรูเป็น Fatal!`);
+          }
+        } else if (isAllyTarget) {
+          // 8. Plushie damage reduction vs Bleed enemy
+          if (hasItem('Little and To-be-Naughty Plushie') && getP(G.e, 'bleed') > 0) {
+            const r = unitHasSin(t, 'pride') ? 0.70 : 0.80;
+            m *= r;
+            hit('Little and To-be-Naughty Plushie', `${t.name} ลดดาเมจ -${Math.round((1-r)*100)}%`);
+          }
+          // 14. Skeletal Crumbs damage reduction vs Sinking enemy
+          if (hasItem('Skeletal Crumbs') && getP(G.e, 'sinking') > 0) {
+            const r = unitHasSin(t, 'gloom') ? 0.80 : 0.875;
+            m *= r;
+            hit('Skeletal Crumbs', `${t.name} ลดดาเมจ -${(1-r)*100}%`);
+          }
+        }
+        return _origHurt.call(this, t, raw, m);
+      }
+      return _origHurt.apply(this, arguments);
+    };
+  }
+
+  // Wrap atk() for on-hit / post-skill / stagger / reuse / kill effects
+  if (typeof atk === 'function' && !window._swAtkWrapped) {
+    window._swAtkWrapped = true;
+    const _origAtk = atk;
+    atk = async function(u, sk, coins, stag) {
+      if (!isSw() || !u || !sk) return _origAtk.apply(this, arguments);
+      const E = G.e;
+      const hpBefore = E ? E.hp : 0;
+      const wasStag = E ? (E.stag ? 1 : 0) : 0;
+      const burnBefore = E ? getP(E, 'burn') : 0;
+      const prevCtx = _atkCtx;
+      _atkCtx = { u, sk };
+      let res;
+      try {
+        res = await _origAtk.apply(this, arguments);
+      } finally {
+        _atkCtx = prevCtx;
+      }
+      const dealt = Math.max(0, hpBefore - (E ? E.hp : 0));
+
+      // Track Envy skill for Headless Portrait
+      if (sk.sin === 'envy') G._swEnvyNow = (G._swEnvyNow || 0) + 1;
+
+      // 29. Faith (positive coin skill -> full SP next turn)
+      if (hasItem('Faith') && (sk.cp || 0) >= 0) {
+        u._swFaithNext = 1;
+        hit('Faith', `${u.name} ใช้เหรียญบวก → ฟื้น SP เต็มเทิร์นหน้า`);
+      }
+
+      // 1. Phlebotomy Pack (once/unit/turn: heal 12.5% missing HP, 25% Wrath)
+      if (hasItem('Phlebotomy Pack') && dealt > 0 && u.hp > 0 && u.hp < (u.max || 1) && u._swPhlebT !== G.turn) {
+        u._swPhlebT = G.turn;
+        const pct = sk.sin === 'wrath' ? 0.25 : 0.125;
+        const h = healAlly(u, Math.round((u.max - u.hp) * pct), 'Phlebotomy Pack');
+        hit('Phlebotomy Pack', `${u.name} +${h} HP (${Math.round(pct*100)}%)`);
+      }
+
+      // 2. Eclipse of Scarlet Moths (first damaging skill/turn -> 50% fixed dmg to 1 or 2 Lust)
+      if (hasItem('Eclipse of Scarlet Moths') && dealt > 0 && G._swMothsT !== G.turn) {
+        G._swMothsT = G.turn;
+        const cnt = sk.sin === 'lust' ? 2 : 1;
+        const en = allEnemies();
+        let sum = 0;
+        for (let i = 0; i < cnt && en.length; i++) {
+          const tgt = en[Math.floor(Math.random() * en.length)];
+          sum += dealFixed(tgt, Math.max(1, Math.round(dealt * 0.5)), 'Eclipse of Scarlet Moths');
+        }
+        if (sum > 0) hit('Eclipse of Scarlet Moths', `ดาเมจคงที่รวม ${sum} (${cnt} เป้า)`);
+      }
+
+      // 7. Grey Coat (heal 20% dmg dealt on Weight>=2 or Gloom)
+      if (hasItem('Grey Coat') && dealt > 0 && u.hp > 0 && (skWt(sk) >= 2 || sk.sin === 'gloom')) {
+        const h = healAlly(u, Math.round(dealt * 0.20), 'Grey Coat');
+        if (h > 0) hit('Grey Coat', `${u.name} ฮีล +${h} HP`);
+      }
+
+      // 17. Special Contract (enemy staggered by skill -> 33% max HP fixed dmg + Fragile 2, once/battle)
+      if (hasItem('Special Contract') && !G._swSpecUsed && !wasStag && E && E.stag && E.hp > 0) {
+        G._swSpecUsed = 1;
+        const d = dealFixed(E, Math.round((E.max || 1) * 0.33), 'Special Contract');
+        safeAdd(E, 'fragile', 2, 1);
+        hit('Special Contract', `ศัตรู Stagger! ดาเมจ ${d} + Fragile 2`);
+      }
+
+      // Kill effects
+      if (E && E.hp <= 0) {
+        // 11. Stone Tomb (kill w/ Sloth -> Poise 2/2 next turn)
+        if (hasItem('Stone Tomb') && sk.sin === 'sloth' && G._swTombT !== G.turn) {
+          G._swTombT = G.turn;
+          u._swTombNext = 1;
+          hit('Stone Tomb', `กำจัดด้วย Sloth → Poise 2/2 เทิร์นหน้า`);
+        }
+        // 4. Rusty Commemorative Coin (kill w/ Sloth or 1-coin -> Skill Power +1 next turn)
+        if (hasItem('Rusty Commemorative Coin') && (sk.sin === 'sloth' || (coins || sk.coins || 1) === 1)) {
+          u._swCoinPowerNext = 1;
+          hit('Rusty Commemorative Coin', `กำจัดสำเร็จ → Skill Power +1 เทิร์นหน้า`);
+        }
+        // 19. Charred Disk (transfer half Burn on kill to lowest Burn alive enemy)
+        if (hasItem('Charred Disk') && burnBefore > 0) {
+          const rest = allEnemies().sort((a, b) => getP(a, 'burn') - getP(b, 'burn'));
+          if (rest.length) {
+            const trans = Math.max(1, Math.floor(burnBefore / 2));
+            safeAdd(rest[0], 'burn', trans, 1);
+            hit('Charred Disk', `ส่งต่อ Burn ${trans} ให้ ${rest[0].name}`);
+          }
+        }
+      } else if (hasItem('Rusty Commemorative Coin') && !_coinReusing && !G._swCoinReused && (coins || sk.coins || 1) === 1 && E && E.hp > 0) {
+        // 4. Rusty Commemorative Coin (reuse first 1-coin skill if enemy survives)
+        G._swCoinReused = 1;
+        _coinReusing = true;
+        hit('Rusty Commemorative Coin', `${u.name} ใช้สกิล 1 เหรียญซ้ำ!`);
+        if (typeof log === 'function') log(`🎁 [Rusty Commemorative Coin] <b>${u.name}</b> ใช้สกิล 1 เหรียญ <b>${sk.name}</b> ซ้ำอีกครั้ง!`, '#fde047');
+        try { await _origAtk.call(this, u, sk, coins, stag); } finally { _coinReusing = false; }
+      }
+      return res;
+    };
+  }
+
+  // Wrap global turn() to fire turn start & turn end hooks
+  if (typeof turn === 'function' && !window._swTurnWrapped) {
+    window._swTurnWrapped = true;
+    const _origTurn = turn;
+    turn = async function() {
+      if (isSw()) {
+        try { applyTurnStart((G && G.turn) || 1); } catch(e) { console.error('[SW_ITEM_FX start]', e); }
+      }
+      const res = await _origTurn.apply(this, arguments);
+      if (isSw() && G && G.e && G.e.hp > 0) {
+        try { applyTurnEnd(); } catch(e) { console.error('[SW_ITEM_FX end]', e); }
+      }
+      return res;
+    };
+  }
+
+  window.SW_ITEM_FX = {
+    onBattleStart(b, activeSlots) {
+      resetBattleStats();
+      const items = ownedList();
+      if (!items.length || !b || !b.g) return;
+      // 30. Piece of Relationship (when owned: +5 levels equivalent stat boost)
+      if (items.some(x => x && x.n === 'Piece of Relationship')) {
+        (b.g.f || []).forEach(u => {
+          if (!u) return;
+          const addHp = Math.round((u.max || 1) * 0.15);
+          u.max = (u.max || 1) + addHp;
+          if (u.hp > 0) u.hp = Math.min(u.max, u.hp + addHp);
+          safeAdd(u, 'atkUp', 2, 99);
+        });
+        hit('Piece of Relationship', `ทีมลงสนาม +5 Lv (HP +15%, Power +2)`);
+      }
+      if (typeof log === 'function') {
+        log(`🎁 Smoke War Items ที่ติดตั้งอยู่: <b>${items.map(x => x.n).join(', ')}</b> (${items.length} ชิ้น)`, '#6ee7b7');
+      }
+    },
+    onFinishBonus(b, baseGot) {
+      const items = ownedList();
+      let bonus = 0;
+      const kills = (b && Array.isArray(b.defs) && b.defs.length) ? b.defs.length : 1;
+      // 26. Voracious Hammer (+3 Coats per kill)
+      if (items.some(x => x && x.n === 'Voracious Hammer')) {
+        const addC = kills * 3;
+        bonus += addC;
+        hit('Voracious Hammer', `+${addC} Coats (${kills} ศัตรู)`);
+      }
+      // 27. Golden Urn (+20% Coats)
+      if (items.some(x => x && x.n === 'Golden Urn')) {
+        const addC = Math.round((baseGot || 0) * 0.20);
+        bonus += addC;
+        hit('Golden Urn', `+${addC} Coats (+20%)`);
+      }
+      // 28. Milepost of Survival (Floor boss: 80 + activeAllies * 5)
+      if (b && b.kind === 'boss' && items.some(x => x && x.n === 'Milepost of Survival')) {
+        const cnt = (b.activeSlots && b.activeSlots.length) || 1;
+        const addC = 80 + cnt * 5;
+        bonus += addC;
+        hit('Milepost of Survival', `+${addC} Coats (บอสชั้น, ทีม ${cnt} คน)`);
+      }
+      return bonus;
+    },
+    barLabel() {
+      const items = ownedList();
+      const act = items.filter(x => x && _stats[x.n] && _stats[x.n].count > 0).length;
+      return `🎁 Items (${act}/${items.length})`;
+    },
+    getReport() {
+      return ownedList().map(t => ({
+        name: t.n,
+        tier: t.tier || '',
+        sin: t.sin || '',
+        fx: t.fx || [],
+        stats: _stats[t.n] || { count: 0, lastTurn: 0, lastDetail: '' }
+      }));
+    },
+    openInspector() {
+      const mb = document.getElementById('mb');
+      const modal = document.getElementById('modal');
+      if (!mb || !modal) return;
+      const rep = this.getReport();
+      const endOnly = new Set(['Voracious Hammer', 'Golden Urn', 'Milepost of Survival']);
+      const rows = rep.length ? rep.map(r => {
+        const triggered = r.stats.count > 0;
+        const badge = triggered
+          ? `<span style="padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;background:#14532d;color:#86efac">✅ ทำงานแล้ว ×${r.stats.count}</span>`
+          : endOnly.has(r.name)
+            ? `<span style="padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;background:#713f12;color:#fde047">🏁 ทำงานตอนชนะด่าน</span>`
+            : `<span style="padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;background:#27272a;color:#d4d4d8">⏳ รอเงื่อนไข</span>`;
+        return `<div class="pn" style="margin:6px 0;padding:8px;border-color:${triggered ? '#22c55e' : '#52525b'}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+            <b>[${r.tier}] ${r.name}</b>${badge}
+          </div>
+          <div class="sm" style="margin-top:4px;color:#cbd5e1">${r.fx.join('<br>')}</div>
+          ${triggered ? `<div class="sm" style="margin-top:4px;color:#86efac">ล่าสุด (T${r.stats.lastTurn}): ${r.stats.lastDetail}</div>` : ''}
+        </div>`;
+      }).join('') : '<div class="sm">ยังไม่ได้ถือ Item ในรอบ Smoke War นี้</div>';
+
+      const recent = _logs.length
+        ? `<div class="pn" style="margin-top:8px;padding:8px;max-height:180px;overflow:auto"><b>📜 บันทึกการทำงานล่าสุด</b>${_logs.slice(0, 15).map(l => `<div class="sm" style="margin-top:3px">• <b>T${l.turn}</b> [${l.name}] ${l.detail}</div>`).join('')}</div>`
+        : '';
+
+      mb.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+        <h2 style="margin:0">🎁 ตรวจสอบ Items (Smoke War)</h2>
+        <button type="button" onclick="closeM()">ปิด</button>
+      </div>
+      <div class="sm" style="margin-bottom:6px">สถานะการทำงานจริงในการต่อสู้ปัจจุบัน (กดได้ทุกเทิร์นเพื่อเช็กว่าไอเทมทำงานแล้วกี่ครั้ง)</div>
+      <div style="max-height:55vh;overflow:auto">${rows}</div>${recent}`;
+      modal.classList.add('s');
+    }
+  };
 })();
 </script>
 <script id="stage-unloving-js">
