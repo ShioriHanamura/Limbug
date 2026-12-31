@@ -36437,7 +36437,7 @@ if(typeof hurt==='function'&&!window._relHurtHook){
         return `<button type="button" class="rx-slot s-${sl}" onclick="_rxOpen('${sl}')" aria-label="${SLOT_META[sl].th}"><span class="rx-orb">${it?`<img src="${getRelicImg(it)}" alt="">`:'＋'}</span><em>${it?'+'+it.lv:SLOT_META[sl].th}</em></button>`;
       }).join('');
       const idns=(!cur.sp&&cur.ownedIdns.length>1)?`<select aria-label="Identity" onchange="_relSwitchIdn('${cid}',this.value)">${cur.ownedIdns.map(x=>`<option value="${x.k}" ${x.k===cur.eqk?'selected':''}>${esc(x.n)}</option>`).join('')}</select>`:`<div class="sm">${esc(cur.idName)}</div>`;
-      const rows=[['HP',cur.totalHp],['ATK',cur.atk],['DEF',cur.def],['SPD',cur.totalSpd],['Healing Boost',(b.healBoost||0)+'%'],['Stagger Rate',(b.stagRate||0)+'%'],['CRIT Rate',(b.critRate||0)+'%'],['CRIT DMG','+'+(b.critDmg||0)+'%']]
+      const rows=[['HP',cur.totalHp],['ATK',cur.atk],['DEF',cur.def],['SPD',cur.totalSpd],['Healing Boost',(b.healBoost||0)+'%'],['Stagger Rate',(b.stagRate||0)+'%'],['CRIT Rate',(b.critRate||0)+'%'],['CRIT DMG','+'+(b.critDmg||0)+'%'],['Slash DMG','+'+(b.slashDmg||0)+'%'],['Blunt DMG','+'+(b.bluntDmg||0)+'%'],['Pierce DMG','+'+(b.pierceDmg||0)+'%'],['Basic DMG','+'+(b.basicDmgPct||0)+'%'],['Effect Res',(b.effRes||0)+'%'],['Card Draw',(b.cardDraw||0)+'%'],['ลดดาเมจที่ได้รับ',(b.dmgRedPct||0)+'%'],['ฮีลเมื่อ HP ≤50%',(b.healLowPct||0)+'%']]
         .map(([k,v])=>`<div class="rx-row"><span>${k}</span><b>${v}</b></div>`).join('');
       body=`<div class="rx-equip">
         <div class="rx-chars" data-scroll="chars">${list}</div>
@@ -39255,7 +39255,7 @@ window.openUnitStatsModal=idx=>{
       </div>
       <div style="font-size:11.5px;color:#cbd5e1">CR = ${crBreak}<br>CD = ${cdBreak}</div>
     </div>
-    ${hoHtml}
+    ${hoHtml}${window.ustExtra?window.ustExtra(u):''}
     <div class="ust-sec">
       <div class="ust-sec-t">✨ สถานะปัจจุบัน (Potency/Count)</div>
       <div class="ust-chips">${stHtml}</div>
@@ -52375,6 +52375,7 @@ const copies=k=>Number(inv[k])||0;
 const spare=k=>Math.max(0,copies(k)-1-(E[k]||0));
 window.eidBought=k=>B[k]===day();
 window.eidMark=k=>mark(k);
+window.eidLevel=u=>level(u);
 const mark=k=>{B[k]=day();save('lcbBuyDay',B);};
 window.eidCanBuy=i=>!inv[i.k]||(!i.noBuy&&!i.noExchange&&copies(i.k)<7);
 const cost=window.shardCost;window.shardCost=i=>cost(i)*2;
@@ -52408,5 +52409,32 @@ window.openEidolon=key=>{
 };
 })();
 </script>
+<style>button[onclick="itemMenu()"],button[onclick^="eqItem"],button.slot,button[onclick="_invTab('wear')"]{display:none!important}</style>
+<script id="no-equip-and-stats">
+(()=>{
+// ปิดระบบใส่ไอเทม: ช่องใส่ว่างเสมอ (ของในคลังไม่ถูกลบ)
+const lock=()=>{try{Object.defineProperty(bagI,'slot',{get:()=>[null,null],set(){},enumerable:true,configurable:true});}catch(e){}};
+lock();
+const s0=start;start=function(){lock();return s0.apply(this,arguments);};
+eqItem=()=>{};itemMenu=()=>{};
+window.ustExtra=u=>{
+  try{
+    if(!u||!u.id||!window.RELIC_API)return '';
+    const b=window.RELIC_API.getCharBonuses(u.id),l=window.eidLevel?window.eidLevel(u):0;
+    const chips=[['Slash DMG','slashDmg'],['Blunt DMG','bluntDmg'],['Pierce DMG','pierceDmg'],['Card Draw','cardDraw'],['Effect Res','effRes'],['Healing Boost','healBoost'],['Stagger Rate','stagRate']]
+      .map(([n,k])=>`<span class="ust-chip">${n}: <b>+${b[k]||0}%</b></span>`).join('');
+    const sets=Object.entries(b.sets||{}).map(([id,n])=>{
+      const s=window.RELIC_API.getRelicSet(id);if(!s)return '';
+      const line=(need,d)=>`<div style="opacity:${n>=need?1:.5}">${n>=need?'✓':'○'} ${need} ชิ้น: ${d}</div>`;
+      return `<div style="margin-bottom:6px"><b>${s.planar?'🔮':'🏺'} ${s.name} (${n}/${s.planar?2:4})</b>${line(2,s.desc2)}${s.planar?'':line(4,s.desc4)}</div>`;
+    }).join('')||'ยังไม่มีเซ็ตเอฟเฟกต์';
+    return `<div class="ust-sec"><div class="ust-sec-t">📈 ค่าสถานะเพิ่มเติม</div><div class="ust-chips">${chips}</div></div>
+    <div class="ust-sec"><div class="ust-sec-t">✦ Eidolon ${l}/6</div><div style="font-size:11.5px">ATK/DEF +${l*5}% • HP +${(l>=1?10:0)+(l>=4?10:0)}% • DMG +${(l>=3?15:0)+(l>=6?25:0)}% • Coin Power +${(l>=2)+(l>=6)} • Final Power +${+(l>=5)}</div></div>
+    <div class="ust-sec"><div class="ust-sec-t">เซ็ต Relic และ Planar</div><div style="font-size:11.5px;color:#cbd5e1">${sets}</div></div>`;
+  }catch(e){return '';}
+};
+})();
+</script>
+<style>.ust-modal{max-height:85vh;overflow:auto}</style>
 </body>
 </html>
