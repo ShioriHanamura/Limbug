@@ -1076,7 +1076,7 @@ $('app').innerHTML=`<div class="pn row sp"><div class="row"><button onclick="toS
 <div style="flex:1"><div class="row sp"><div><span class="sm" style="color:var(--r)">${E.rank} • ABNORMALITY</span><div><b style="font-size:16px">${E.name}</b></div></div><span class="sm">${E.stag?'<span class="stag">STAGGERED! ดาเมจ ×1.5</span>':(E._grVuln>0?'<span class="stag" style="background:rgba(249,115,22,.22);border-color:#fb923c;color:#fed7aa">VULNERABLE! ดาเมจ ×1.5</span>'+(E.thr?' • Stagger ที่ HP ≤ '+E.thr:''):(E.thr?'Stagger ที่ HP ≤ '+E.thr:''))}</span></div>
 <div class="sm">HP ${Math.max(0,E.hp)} / ${E.max}</div><div class="bar" style="position:relative"><i class="eh" style="width:${Math.max(0,E.hp/E.max*100)}%"></i><b style="position:absolute;left:${E.thr/E.max*100}%;top:0;bottom:0;width:2px;background:var(--g)"></b></div>
 <div style="margin:3px 0">${defOf(E)?`<div class="sm">${defLabel(E)}</div>`:''}${badges(E)}</div>
-<div class="row" style="gap:4px">${(E.stag||E._grVuln>0)?'<span class="sm">ไม่สามารถปะทะได้เทิร์นนี้</span>':E.it.map((i,k)=>`<span class="stt" style="padding:3px 6px;cursor:pointer" onclick="bossInfo(${k})" title="กดเพื่ออ่านท่าบอส"><b style="color:var(--g)">${'ABCDEFGHIJKLMNOP'[k]}</b> ${tag(i.sin)} ${i.name} ${i.base}+${i.cp}×${i.coins} • SPD <b>${i.spd}</b> • 🎯 <b style="color:#fb7185">${i.t?i.t.name:'-'}</b>${(()=>{const c=G.f.find(u=>u.tg===k&&u.hp>0);return c?` • ⚔ <b style="color:#6ee7b7">${c.name}</b>`:''})()}</span>`).join('')}</div></div></div></div>
+<div class="row" style="gap:4px">${(E.stag||E._grVuln>0)?'<span class="sm">ไม่สามารถปะทะได้เทิร์นนี้</span>':E.it.map((i,k)=>`<span class="stt" style="padding:3px 6px;cursor:pointer" onclick="bossInfo(${k})" title="กดเพื่ออ่านท่าบอส"><b style="color:var(--g)">${'ABCDEFGHIJKLMNOP'[k]}</b> ${tag(i.sin)} ${i.name} ${i.base}+${i.cp}×${i.coins} • SPD <b>${i.spd}</b>${i.fx?` • <span style="color:#93c5fd">[${i.fx}]</span>`:''} • 🎯 <b style="color:#fb7185">${i.t?i.t.name:'-'}</b>${(()=>{const c=G.f.find(u=>u.tg===k&&u.hp>0);return c?` • ⚔ <b style="color:#6ee7b7">${c.name}</b>`:''})()}</span>`).join('')}</div></div></div></div>
 <div class="g gb" id="field">${G.f.map((u,i)=>card(u,i,hasB)).join('')}</div>
 <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:8px">
 <div class="pn g"><button class="go" id="go" onclick="turn()" ${G.busy?'disabled':''}>เริ่มการปะทะ (CLASH!)</button>
@@ -50290,6 +50290,7 @@ const EVENT_DATES='2026.12.31(THU) 12:00 - 2027.01.31(SUN) 23:59 (ICT)';
 // Exchange catalog — balanced for the game economy (8 items = clean 4x2 grid)
 const SHOP=[
   {id:'enkiku_hl',   k:'ek_hl',  qty:1,   cost:1500, stock:1,  name:'Hong Lu (Enkiku) 3★', rare:1, reqEnkiku:1},
+  {id:'hassan_gregor', k:'hg_gr', qty:1,  cost:2400, stock:1,  name:'Gregor (Grand Assassin) 3★', rare:1, reqHassan:1},
   {id:'lunacy_150',  k:'lunacy', qty:150, cost:120, stock:10, name:'Lunacy',         rare:1},
   {id:'lunacy_500',  k:'lunacy', qty:500, cost:350, stock:3,  name:'Lunacy',         rare:1},
   {id:'shard_25',    k:'shard',  qty:25,  cost:100, stock:12, name:'Shard',          rare:0},
@@ -50357,6 +50358,10 @@ const itemIcon=(k)=>{
     const src=(window.ENKIKU_HL&&window.ENKIKU_HL.alt)||'';
     return src?`<img src="${src}" alt="Enkiku Hong Lu" style="border-radius:8px;object-fit:cover;width:100%!important;height:100%!important">`:'🌿';
   }
+  if(k==='hg_gr'){
+    const src=(window.HASSAN_GREGOR&&window.HASSAN_GREGOR.alt)||(window.HASSAN_BOSS&&window.HASSAN_BOSS.imgIcon)||'';
+    return src?`<img src="${src}" alt="Grand Assassin Gregor" style="border-radius:8px;object-fit:cover;width:100%!important;height:100%!important">`:'🔔';
+  }
   return '🎁';
 };
 
@@ -50405,6 +50410,10 @@ const grantReward=(item)=>{
   if(item.k==='ek_hl'){
     if(window.ENKIKU_HL&&window.ENKIKU_HL.grant)window.ENKIKU_HL.grant();
     return `ได้รับ Event Exclusive 3★ <b>The Oldest Adventurer from Babylonia : Hong Lu</b>!`;
+  }
+  if(item.k==='hg_gr'){
+    if(window.HASSAN_GREGOR&&window.HASSAN_GREGOR.grant)window.HASSAN_GREGOR.grant();
+    return `ได้รับ Event Exclusive 3★ <b>Old Man of the Mountain / Grand Assassin : Gregor</b>!`;
   }
   return `ได้รับ <b>${item.name} ×${item.qty}</b>!`;
 };
@@ -50594,7 +50603,7 @@ const render=()=>{
                 <span class="has-stage-badge">GRAND ASSASSIN • EX</span>
               </div>
               <div>
-                <h2 class="has-stage-title">${H?H.name:'Old Man of the Mountain / Grand Assassin : Gregor'}</h2>
+                <h2 class="has-stage-title">${H?H.name:'Old Man of the Mountain / Grand Assassin : Hassan'}</h2>
                 <div class="has-stage-sub">HP ${(H?H.hp:9600).toLocaleString()} • Phase 2 ที่ 50% (${(H?H.p2Hp:4800).toLocaleString()}) • จุดอ่อน: Gloom / Blunt / Envy (×1.25)</div>
                 <div class="has-stage-desc">
                   บอสระดับ <b>Grand Assassin</b> — โหดกว่า Enkiku! 5 ช่องสกิล (Phase 2 เพิ่มเป็น 6 ช่อง) • มี <b>Battle Continuation EX</b> (กันตาย 1 ครั้ง ฟื้น 1,600 HP)<br>
@@ -50608,7 +50617,7 @@ const render=()=>{
                     : `<span class="has-pill crimson">Lunacy +1,000</span><span class="has-pill crimson">${CURR_ICO} +900 แต้ม</span><span class="has-pill">Shard +70</span><span class="has-pill">💡 Bulb +45</span><span class="has-pill">EXP IV +6</span><span class="has-pill crimson">🏺 Random Relic ×1</span>`
                   }
                 </div>
-                <button type="button" class="has-go" data-fgo="hassan">🔔 เข้าสู่ด่านบอส: Grand Assassin : Gregor</button>
+                <button type="button" class="has-go" data-fgo="hassan">🔔 เข้าสู่ด่านบอส: Grand Assassin : Hassan</button>
               </div>
             </div>`;
           })()}
@@ -50619,7 +50628,10 @@ const render=()=>{
       const bought=s.bought[it.id]||0;
       const rem=Math.max(0,it.stock-bought);
       const sold=rem<=0;
-      const locked=!!(it.reqEnkiku&&!(window.ENKIKU_BOSS&&window.ENKIKU_BOSS.isFirstClearDone&&window.ENKIKU_BOSS.isFirstClearDone()));
+      const lockEnk=!!(it.reqEnkiku&&!(window.ENKIKU_BOSS&&window.ENKIKU_BOSS.isFirstClearDone&&window.ENKIKU_BOSS.isFirstClearDone()));
+      const lockHas=!!(it.reqHassan&&!(window.HASSAN_BOSS&&window.HASSAN_BOSS.isFirstClearDone&&window.HASSAN_BOSS.isFirstClearDone()));
+      const locked=lockEnk||lockHas;
+      const lockMsg=lockHas?'clear Hassan first':'clear Enkiku first';
       const can=!sold&&!locked&&s.pts>=it.cost;
       return `<div class="fgo-item ${it.rare?'rare':''} ${sold?'sold':''} ${locked?'locked':''}">
         <div class="fgo-item-well">
@@ -50629,7 +50641,7 @@ const render=()=>{
         <div class="fgo-item-name">${it.name}${it.qty>1?` ×${it.qty}`:''}</div>
         <div class="fgo-item-rem">Remaining ${rem}/${it.stock}</div>
         <button type="button" class="fgo-buy" data-fgo-buy="${it.id}" ${can?'':'disabled'}>${locked?'LOCK':`${CURR_ICO} ×${it.cost}`}</button>
-        ${locked&&!sold?'<div class="fgo-lock"><b>LOCK</b><span>clear Enkiku first</span></div>':''}
+        ${locked&&!sold?`<div class="fgo-lock"><b>LOCK</b><span>${lockMsg}</span></div>`:''}
         ${sold?'<div class="fgo-stamp">完</div>':''}
       </div>`;
     }).join('');
@@ -50716,8 +50728,9 @@ const open=(from)=>{
         const id=buyBtn.dataset.fgoBuy;
         const it=SHOP.find(x=>x.id===id);
         if(!it)return;
-        const isLocked=!!(it.reqEnkiku&&!(window.ENKIKU_BOSS&&window.ENKIKU_BOSS.isFirstClearDone&&window.ENKIKU_BOSS.isFirstClearDone()));
-        if(isLocked){toast('LOCK — clear Enkiku first');return;}
+        const lockEnk=!!(it.reqEnkiku&&!(window.ENKIKU_BOSS&&window.ENKIKU_BOSS.isFirstClearDone&&window.ENKIKU_BOSS.isFirstClearDone()));
+        const lockHas=!!(it.reqHassan&&!(window.HASSAN_BOSS&&window.HASSAN_BOSS.isFirstClearDone&&window.HASSAN_BOSS.isFirstClearDone()));
+        if(lockEnk||lockHas){toast(`LOCK — ${lockHas?'clear Hassan first':'clear Enkiku first'}`);return;}
         const s2=load();
         const used=s2.bought[id]||0;
         if(used>=it.stock)return;
@@ -50893,9 +50906,9 @@ const buildIntents=()=>{
     add(E,'prot',1,0);
   }
   const pool=[
-    ()=>({name:'Transfiguration',sin:'envy',type:'pierce',base:7,cp:4,coins:2,ap:[0,0,0],t:null,fx:'Bleed 3/+1',enkFx:{bleed:[3,1]}}),
-    ()=>({name:'Age of Babylon',sin:'pride',type:'blunt',base:8,cp:5,coins:2,ap:[0,0,0],t:null,fx:'Tremor 4/+2',enkFx:{tremor:[4,2]}}),
-    ()=>({name:'Chains of Heaven',sin:'gloom',type:'pierce',base:6,cp:5,coins:2,ap:[0,0,0],t:null,fx:'Bind 2 • Sinking 3/+1',enkFx:{bind:2,sinking:[3,1]}}),
+    ()=>({name:'Transfiguration',sin:'envy',type:'pierce',base:7,cp:4,coins:2,ap:['bleed',3,1],t:null,fx:'Bleed 3/+1',enkFx:{bleed:[3,1]}}),
+    ()=>({name:'Age of Babylon',sin:'pride',type:'blunt',base:8,cp:5,coins:2,ap:['tremor',4,2],t:null,fx:'Tremor 4/+2',enkFx:{tremor:[4,2]}}),
+    ()=>({name:'Chains of Heaven',sin:'gloom',type:'pierce',base:6,cp:5,coins:2,ap:['bind',2,1],t:null,fx:'Bind 2 • Sinking 3/+1',enkFx:{bind:2,sinking:[3,1]}}),
     ()=>({name:'Presence Detection',sin:'sloth',type:'guard',base:10,cp:5,coins:1,ap:[0,0,0],t:null,fx:'Guard +180 HP',enkHeal:180}),
   ];
   const out=[];
@@ -50961,29 +50974,52 @@ if(typeof intents==='function'){
   };
 }
 
-// Hook eatk() to apply Enkiku's status/heal effects cleanly
+// Hook eatk() to apply Enkiku's status/heal effects cleanly (correct signature: t, es, coins)
 if(typeof eatk==='function'){
   const _origEatk=eatk;
-  eatk=async function(i){
-    const es=isEnk()&&G.e.it?G.e.it[i]:null;
-    const tgt=es&&es.t?es.t:null;
+  eatk=async function(t,es,coins){
+    const sk=isEnk()?(es||(typeof t==='number'&&G.e.it?G.e.it[t]:null)):null;
+    const tgt=isEnk()?((t&&typeof t==='object')?t:(sk&&sk.t?sk.t:null)):null;
     const res=await _origEatk.apply(this,arguments);
-    if(es&&isEnk()&&G.e.hp>0){
-      if(es.enkHeal){
-        const h=es.enkHeal;
+    if(sk&&isEnk()&&G.e.hp>0){
+      if(sk.enkHeal){
+        const h=sk.enkHeal;
         G.e.hp=Math.min(G.e.max,G.e.hp+h);
         if(typeof log==='function')log(`🌿 <b>${SHORT}</b> Presence Detection: ฟื้นฟู <b>+${h} HP</b>`,'#86efac');
       }
-      if(es.enkFx&&tgt&&tgt.hp>0&&typeof add==='function'){
-        const fx=es.enkFx;
+      if(sk.enkFx&&tgt&&tgt.hp>0&&typeof add==='function'){
+        const fx=sk.enkFx;
         if(fx.bleed)add(tgt,'bleed',fx.bleed[0],fx.bleed[1]);
         if(fx.tremor)add(tgt,'tremor',fx.tremor[0],fx.tremor[1]);
         if(fx.sinking)add(tgt,'sinking',fx.sinking[0],fx.sinking[1]);
         if(fx.rupture)add(tgt,'rupture',fx.rupture[0],fx.rupture[1]);
-        if(fx.bind)add(tgt,'bind',fx.bind,0);
+        if(fx.bind)add(tgt,'bind',fx.bind,1);
+        if(typeof log==='function'&&sk.fx)log(`🌿 <b>${SHORT}</b> ${sk.name} → แปะ <b>${sk.fx}</b> ใส่ <b>${tgt.name}</b>`,'#86efac');
       }
     }
     return res;
+  };
+}
+
+// Hook bossInfo() to display Enkiku's exact status effects in the skill modal
+if(typeof bossInfo==='function'&&!window._enkBossInfoWrap){
+  window._enkBossInfoWrap=1;
+  const _origBiEnk=bossInfo;
+  bossInfo=function(k){
+    const r=_origBiEnk.apply(this,arguments);
+    try{
+      if(isEnk()&&G.e.it&&G.e.it[k]){
+        const s=G.e.it[k];
+        const mb=document.getElementById('mb');
+        if(mb&&s.fx){
+          const extra=`<div class="pn" style="padding:7px;margin:4px 0;border-color:#86efac;background:rgba(12,35,30,.92)"><b style="color:#86efac">[ผลสกิลบอส]</b> ${s.fx}</div>`;
+          const btn=mb.querySelector('button');
+          if(btn)btn.insertAdjacentHTML('beforebegin',extra);
+          else mb.insertAdjacentHTML('beforeend',extra);
+        }
+      }
+    }catch(_){}
+    return r;
   };
 }
 
@@ -51138,7 +51174,7 @@ window.ENKIKU_BOSS={
 </style>
 <script id="boss-hassan-js">(()=>{
 const ID='hassan';
-const NAME='Old Man of the Mountain / Grand Assassin : Gregor';
+const NAME='Old Man of the Mountain / Grand Assassin : Hassan';
 const SHORT='Grand Assassin';
 const HP=9600;
 const THR=Math.round(HP*0.70); // 6720
@@ -51235,9 +51271,9 @@ const buildIntents=()=>{
     add(E,'prot',1,0);
   }
   const pool=[
-    ()=>({name:'Evening Bell EX',sin:'gloom',type:'slash',base:9,cp:5,coins:3,ap:[0,0,0],t:null,fx:'Fragile 2 • Sinking 4/+2 • +1 ตราประทับระฆัง',hasBell:1,hasFx:{fragile:2,sinking:[4,2],defDown:3}}),
-    ()=>({name:"The Executioner's Edge",sin:'envy',type:'slash',base:10,cp:5,coins:3,ap:[0,0,0],t:null,fx:'Bleed 5/+2 • Rupture 4/+2 • Paralyze 2',hasFx:{bleed:[5,2],rupture:[4,2],paralyze:2}}),
-    ()=>({name:'Presence Concealment A',sin:'pride',type:'pierce',base:8,cp:5,coins:2,ap:[0,0,0],t:null,fx:'Bind 2 • Self Haste 2 & Poise 3/+2',hasSelf:{haste:2,poise:[3,2]},hasFx:{bind:2}}),
+    ()=>({name:'Evening Bell EX',sin:'gloom',type:'slash',base:9,cp:5,coins:3,ap:['fragile',2,1],t:null,fx:'Fragile 2 • Sinking 4/+2 • Def Down 3 • +1 ตราประทับระฆัง',hasBell:1,hasFx:{fragile:2,sinking:[4,2],defDown:3}}),
+    ()=>({name:"The Executioner's Edge",sin:'envy',type:'slash',base:10,cp:5,coins:3,ap:['bleed',5,2],t:null,fx:'Bleed 5/+2 • Rupture 4/+2 • Paralyze 2',hasFx:{bleed:[5,2],rupture:[4,2],paralyze:2}}),
+    ()=>({name:'Presence Concealment A',sin:'pride',type:'pierce',base:8,cp:5,coins:2,ap:['bind',2,1],t:null,fx:'Bind 2 • Self Haste 2 & Poise 3/+2',hasSelf:{haste:2,poise:[3,2]},hasFx:{bind:2}}),
     ()=>({name:'Protection of the Faith A+++',sin:'sloth',type:'guard',base:12,cp:6,coins:2,ap:[0,0,0],t:null,fx:'Guard +320 HP • ล้างดีบัฟ • Protection 2',hasFaith:1}),
   ];
   const out=[];
@@ -51339,44 +51375,45 @@ if(typeof chk==='function'){
   };
 }
 
-// Hook eatk() — FGO Hassan skills & Azrael instant-death execution
+// Hook eatk() — FGO Hassan skills & Azrael instant-death execution (correct signature: t, es, coins)
 if(typeof eatk==='function'){
   const _origEatkH=eatk;
-  eatk=async function(i){
-    const es=isHas()&&G.e.it?G.e.it[i]:null;
-    const tgt=es&&es.t?es.t:null;
+  eatk=async function(t,es,coins){
+    const sk=isHas()?(es||(typeof t==='number'&&G.e.it?G.e.it[t]:null)):null;
+    const tgt=isHas()?((t&&typeof t==='object')?t:(sk&&sk.t?sk.t:null)):null;
     const res=await _origEatkH.apply(this,arguments);
-    if(es&&isHas()&&G.e.hp>0){
-      if(es.hasFaith){
+    if(sk&&isHas()&&G.e.hp>0){
+      if(sk.hasFaith){
         const h=320;
         G.e.hp=Math.min(G.e.max,G.e.hp+h);
         if(G.e.st)['bleed','burn','sinking','rupture','fragile','defDown','paralyze'].forEach(k=>delete G.e.st[k]);
         if(typeof add==='function'){
-          add(G.e,'prot',2,0);
-          add(G.e,'offUp',2,0);
+          add(G.e,'prot',2,1);
+          add(G.e,'offUp',2,1);
         }
         if(typeof log==='function')log(`🛡️ <b>${SHORT}</b> Protection of the Faith A+++: ฟื้นฟู <b>+${h} HP</b>, ล้างดีบัฟ & Protection 2`,'#7dd3fc');
       }
-      if(es.hasSelf&&typeof add==='function'){
-        if(es.hasSelf.haste)add(G.e,'haste',es.hasSelf.haste,0);
-        if(es.hasSelf.poise)add(G.e,'poise',es.hasSelf.poise[0],es.hasSelf.poise[1]);
+      if(sk.hasSelf&&typeof add==='function'){
+        if(sk.hasSelf.haste)add(G.e,'haste',sk.hasSelf.haste,1);
+        if(sk.hasSelf.poise)add(G.e,'poise',sk.hasSelf.poise[0],sk.hasSelf.poise[1]);
       }
-      if(es.hasFx&&tgt&&tgt.hp>0&&typeof add==='function'){
-        const fx=es.hasFx;
+      if(sk.hasFx&&tgt&&tgt.hp>0&&typeof add==='function'){
+        const fx=sk.hasFx;
         if(fx.bleed)add(tgt,'bleed',fx.bleed[0],fx.bleed[1]);
         if(fx.sinking)add(tgt,'sinking',fx.sinking[0],fx.sinking[1]);
         if(fx.rupture)add(tgt,'rupture',fx.rupture[0],fx.rupture[1]);
-        if(fx.fragile)add(tgt,'fragile',fx.fragile,0);
-        if(fx.defDown)add(tgt,'defDown',fx.defDown,0);
-        if(fx.bind)add(tgt,'bind',fx.bind,0);
-        if(fx.paralyze)add(tgt,'paralyze',fx.paralyze,0);
+        if(fx.fragile)add(tgt,'fragile',fx.fragile,1);
+        if(fx.defDown)add(tgt,'defDown',fx.defDown,1);
+        if(fx.bind)add(tgt,'bind',fx.bind,1);
+        if(fx.paralyze)add(tgt,'paralyze',fx.paralyze,1);
+        if(typeof log==='function'&&sk.fx)log(`💀 <b>${SHORT}</b> ${sk.name} → แปะ <b>${sk.fx}</b> ใส่ <b>${tgt.name}</b>`,'#7dd3fc');
       }
-      if(es.hasBell&&tgt&&tgt.hp>0){
+      if(sk.hasBell&&tgt&&tgt.hp>0){
         tgt._bellMark=(tgt._bellMark||0)+1;
         if(typeof log==='function')log(`🔔 <b>Evening Bell EX</b>: ประทับตรามรณะใส่ <b>${tgt.name}</b> (<b>${tgt._bellMark}/3</b>)`,'#38bdf8');
         if(tgt._bellMark>=3)executeUnit(tgt,'ตราประทับระฆังครบ 3');
       }
-      if(es.hasAzrael&&tgt&&tgt.hp>0){
+      if(sk.hasAzrael&&tgt&&tgt.hp>0){
         const marks=tgt._bellMark||0;
         const lowWeak=tgt.hp<=tgt.max*0.35&&((tgt.sp||0)<=-10||tgt.stag);
         if(marks>=2){
@@ -51389,6 +51426,28 @@ if(typeof eatk==='function'){
       }
     }
     return res;
+  };
+}
+
+// Hook bossInfo() to display Hassan's exact status effects & instant-death conditions
+if(typeof bossInfo==='function'&&!window._hasBossInfoWrap){
+  window._hasBossInfoWrap=1;
+  const _origBiHas=bossInfo;
+  bossInfo=function(k){
+    const r=_origBiHas.apply(this,arguments);
+    try{
+      if(isHas()&&G.e.it&&G.e.it[k]){
+        const s=G.e.it[k];
+        const mb=document.getElementById('mb');
+        if(mb&&s.fx){
+          const extra=`<div class="pn" style="padding:7px;margin:4px 0;border-color:#38bdf8;background:rgba(10,18,36,.95)"><b style="color:#7dd3fc">[ผลสกิลบอส]</b> ${s.fx}</div>`;
+          const btn=mb.querySelector('button');
+          if(btn)btn.insertAdjacentHTML('beforebegin',extra);
+          else mb.insertAdjacentHTML('beforeend',extra);
+        }
+      }
+    }catch(_){}
+    return r;
   };
 }
 
@@ -51503,7 +51562,7 @@ if(typeof end==='function'){
         const mb=document.getElementById('mb');
         if(mb){
           mb.insertAdjacentHTML('beforeend',`<div class="pn sm" style="margin-top:8px;text-align:center;border-color:#38bdf8;background:rgba(10,18,36,.95);color:#e0f2fe">
-            🔔 <b>${first?'รางวัลผ่านครั้งแรก!':'รางวัลผ่านด่าน'} Grand Assassin : Gregor</b><br>
+            🔔 <b>${first?'รางวัลผ่านครั้งแรก!':'รางวัลผ่านด่าน'} Grand Assassin : Hassan</b><br>
             +${lunacy.toLocaleString()} Lunacy • +${evPts} ⚜️ Event Pts • +${shards} Shard • +${bulbs} 💡 Bulb • +${t4} EXP IV${extraRel}
           </div>`);
         }
@@ -51735,6 +51794,198 @@ window.ENKIKU_HL={
   }
 };
 })();</script>
+<script id="ev-hassan-gregor-js">(()=>{
+const HG_K='ev-hassan-gregor';
+const HG_N='Old Man of the Mountain / Grand Assassin : Gregor';
+const HG_P='evhassangregor';
+const HB=window.HASSAN_BOSS||{};
+const HG_PORT=HB.imgPort||'';
+const HG_ALT=HB.imgIcon||HG_PORT;
+const HG_CS=HB.imgP2||HG_PORT;
+
+const isHG=u=>!!(u&&(u._isHassanGR||(u.idn&&u.idn.k===HG_K)||u.idnName===HG_N));
+
+const HG_S1={
+  name:'Evening Bell',sin:'gloom',type:'slash',base:7,cp:5,coins:3,
+  fx:'e:fragile:2:1|e:sinking:3:2|s:poise:2:1',
+  desc:'[Coin 1-2] แปะ Fragile 2 & Sinking 3/+2 • [Coin 3] ประทับตราระฆังมรณะ +1 และได้ Poise +2/+1'
+};
+const HG_S2={
+  name:"Executioner's Edge",sin:'envy',type:'slash',base:9,cp:5,coins:3,
+  fx:'e:bleed:5:2|e:rupture:4:2|s:offUp:2:1',
+  desc:'สายโจมตีหนัก • แปะ Bleed 5/+2, Rupture 4/+2 และได้ Offense Level Up 2'
+};
+const HG_S3={
+  name:'Azrael: Angel of Death',sin:'wrath',type:'slash',base:11,cp:6,coins:4,unbreak:true,
+  fx:'e:rupture:6:3|e:bleed:5:2|e:defDown:3:1|s:offUp:3:1',
+  desc:'Unbreakable • แปะ Rupture 6/+3, Bleed 5/+2, Def Down 3 • หากเป้าหมายมีตราระฆัง ≥2 สร้างดาเมจสังหารเพิ่มอย่างรุนแรง (8% Max HP)'
+};
+const HG_DEF={
+  name:'Protection of the Faith',sin:'sloth',type:'guard',base:10,cp:6,coins:2,
+  desc:'Guard • ฟื้นฟู HP +14% Max HP, ล้างดีบัฟ และได้รับ Protection 2 + Offense Level Up 2'
+};
+
+const HG_PA=[
+  ['At the Boundary','gloom',3,0,{},'Combat Start: ได้รับ Haste 2, Poise +2/+1 และ Offense Level Up 1 • เน้นดาเมจสังหารต่อเนื่อง'],
+  ['Battle Continuation','sloth',3,0,{},'กันตาย 1 ครั้ง/การต่อสู้: ฟื้นคืนด้วย 35% Max HP พร้อม Protection 2 และ Offense Level Up 3']
+];
+
+const HG_IDN={
+  k:HG_K,
+  n:HG_N,
+  s:'gregor',
+  r:3,
+  hp:30,
+  spd:8,
+  hs:'Event • Fate/Grand Order',
+  oc:true,
+  eventExclusive:1,
+  noPull:1,
+  noBuy:1,
+  noExchange:1,
+  hassanGregor:1,
+  sk:[HG_S1,HG_S2,HG_S3],
+  def:HG_DEF,
+  p:HG_PA,
+  t:{},
+  ab:{n:'At the Boundary',bleed:1,rupture:1,event:1,dps:1},
+  port:HG_PORT,
+  csImg:HG_CS,
+  altImg:HG_ALT
+};
+
+// Register Identity ONLY (Event Exclusive — NOT in OC_POOL, gacha, or Dispense!)
+if(typeof IDN!=='undefined'&&IDN)IDN[HG_K]=HG_IDN;
+if(typeof IDL!=='undefined'&&Array.isArray(IDL)&&!IDL.some(x=>x&&x.k===HG_K))IDL.push(HG_IDN);
+if(typeof DSK!=='undefined'&&DSK)DSK[HG_N]=HG_DEF;
+if(Array.isArray(window.OC_POOL)){
+  const iOc=window.OC_POOL.findIndex(x=>x&&x.k===HG_K);
+  if(iOc>=0)window.OC_POOL.splice(iOc,1);
+}
+
+// Portrait registration
+if(typeof IMG!=='undefined'&&IMG&&HG_PORT)IMG[HG_P]=HG_PORT;
+if(typeof ARTN!=='undefined'&&Array.isArray(ARTN)&&typeof ARTF!=='undefined'&&Array.isArray(ARTF)&&HG_PORT){
+  const aIdx=ARTN.indexOf(HG_N);
+  if(aIdx<0){ARTN.push(HG_N);ARTF.push(HG_PORT);}else{ARTF[aIdx]=HG_PORT;}
+}
+if(typeof pid==='function'&&!window._hgPidWrap){
+  window._hgPidWrap=1;
+  const _oPidHG=pid;
+  pid=function(id,n){
+    if(n===HG_N)return HG_P;
+    return _oPidHG.apply(this,arguments);
+  };
+}
+
+// Combat Hooks (DPS + Evening Bell mark + Azrael execute bonus + Battle Continuation)
+if(typeof turn==='function'&&!window._hgTurnWrap){
+  window._hgTurnWrap=1;
+  const _oTurnHG=turn;
+  turn=function(){
+    const r=_oTurnHG.apply(this,arguments);
+    try{
+      if(typeof G!=='undefined'&&G&&Array.isArray(G.f)){
+        G.f.filter(u=>u&&u.hp>0&&isHG(u)).forEach(u=>{
+          if(typeof add==='function'){
+            add(u,'haste',2,0);
+            add(u,'poise',2,1);
+            add(u,'offUp',1,0);
+          }
+          if(typeof log==='function')log(`🔔 <b>${u.name}</b> At the Boundary: Haste 2 • Poise +2/+1 • Offense Lv Up 1`,'#38bdf8');
+        });
+      }
+    }catch(_){}
+    return r;
+  };
+}
+
+if(typeof chk==='function'&&!window._hgChkWrap){
+  window._hgChkWrap=1;
+  const _oChkHG=chk;
+  chk=function(){
+    try{
+      if(typeof G!=='undefined'&&G&&Array.isArray(G.f)){
+        G.f.forEach(u=>{
+          if(u&&isHG(u)&&u.hp<=0&&!u._hgGuts){
+            u._hgGuts=1;
+            u.hp=Math.max(1,Math.round((u.max||100)*0.35));
+            u.stag=0;
+            if(typeof add==='function'){
+              add(u,'prot',2,0);
+              add(u,'offUp',3,0);
+            }
+            if(typeof log==='function')log(`💀 <b>Battle Continuation!</b> <b>${u.name}</b> ปฏิเสธความตายและฟื้นกลับมา <b>${u.hp} HP</b>!`,'#38bdf8');
+          }
+        });
+      }
+    }catch(_){}
+    return _oChkHG.apply(this,arguments);
+  };
+}
+
+if(typeof atk==='function'&&!window._hgAtkWrap){
+  window._hgAtkWrap=1;
+  const _oAtkHG=atk;
+  atk=async function(u,sk){
+    const hit=isHG(u)&&sk;
+    const res=await _oAtkHG.apply(this,arguments);
+    try{
+      if(hit&&typeof G!=='undefined'&&G&&G.e&&G.e.hp>0){
+        if(sk.name==='Evening Bell'){
+          G.e._hgBell=(G.e._hgBell||0)+1;
+          if(typeof log==='function')log(`🔔 <b>${u.name}</b> Evening Bell: ประทับตราระฆังใส่ศัตรู (<b>${G.e._hgBell}</b>)`,'#7dd3fc');
+        }else if(sk.name==='Azrael: Angel of Death'){
+          const marks=G.e._hgBell||0;
+          if(marks>=2){
+            const bonus=Math.max(45,Math.round((G.e.max||500)*0.08));
+            G.e.hp=Math.max(0,G.e.hp-bonus);
+            G.e._hgBell=0;
+            if(typeof log==='function')log(`☠️ <b>Azrael — สังหาร!</b> <b>${u.name}</b> ฟันดาเมจสังหารเพิ่ม <b>-${bonus.toLocaleString()} HP</b>!`,'#fb7185');
+          }
+        }
+      }
+    }catch(_){}
+    return res;
+  };
+}
+
+if(typeof useDefense==='function'&&!window._hgDefWrap){
+  window._hgDefWrap=1;
+  const _oDefHG=useDefense;
+  useDefense=function(idx){
+    const u=typeof idx==='object'?idx:(typeof G!=='undefined'&&G&&G.f&&G.f[idx]);
+    const r=_oDefHG.apply(this,arguments);
+    try{
+      if(u&&isHG(u)&&u.hp>0){
+        const h=Math.max(2,Math.round((u.max||100)*0.14));
+        u.hp=Math.min(u.max,u.hp+h);
+        if(u.st)['bleed','burn','sinking','rupture','fragile','defDown','paralyze'].forEach(k=>delete u.st[k]);
+        if(typeof add==='function'){
+          add(u,'prot',2,0);
+          add(u,'offUp',2,0);
+        }
+        if(typeof log==='function')log(`🛡️ <b>${u.name}</b> Protection of the Faith: Guard +<b>${h} HP</b>, ล้างดีบัฟ, Protection 2 & Offense Lv Up 2`,'#7dd3fc');
+      }
+    }catch(_){}
+    return r;
+  };
+}
+
+window.HASSAN_GREGOR={
+  key:HG_K,name:HG_N,port:HG_PORT,cs:HG_CS,alt:HG_ALT,idn:HG_IDN,
+  isOwned:()=>{try{return !!(typeof inv!=='undefined'&&inv&&inv[HG_K]);}catch(_){return false;}},
+  grant:()=>{
+    if(typeof inv!=='undefined'&&inv){
+      inv[HG_K]=1;
+      if(typeof sv==='function')sv();
+      return true;
+    }
+    return false;
+  }
+};
+})();</script>
+
 
 
 
