@@ -52502,6 +52502,10 @@ window.ustExtra=u=>{
 #lcbChat .in{display:flex;gap:6px}#lcbChat input{flex:1;min-width:0;font-size:16px;padding:4px 8px;border-radius:6px;border:1px solid #ffffff40;background:#0006;color:#fff}
 #lcbChat button{margin:0;padding:4px 10px;font-size:12px}
 #lcbChat.min .log,#lcbChat.min .in{display:none}
+/* คนที่ถูกดู: เห็นแค่ข้อความกับ GIF ลอยบนจอ */
+#lcbChat.ghost{background:none;border:0;pointer-events:none}
+#lcbChat.ghost .hd,#lcbChat.ghost .in,#lcbChat.ghost .log .old{display:none}
+#lcbChat.ghost .log{display:block;height:auto;max-height:40vh;overflow:hidden;text-shadow:0 1px 3px #000,0 0 3px #000}
 /* หน้าเต็มจอเลื่อนลงมาใต้กล่องแชท */
 html.chat-on #home,html.chat-on #idp,html.chat-on #eid,html.chat-on #mpBox{top:var(--chat-h)!important}</style>
 <script id="party-chat">
@@ -52518,11 +52522,12 @@ const MAX_GIF=2*1024*1024;
 /* รับเฉพาะ GIF จากเครื่อง หรือลิงก์ https ที่ลงท้าย .gif / .webp */
 const okGif=g=>typeof g==='string'&&g.length<MAX_GIF*1.4&&(/^data:image\/gif;base64,[A-Za-z0-9+\/=]+$/.test(g)||/^https:\/\/[^\s"'<>]+\.(gif|webp)(\?[^\s"'<>]*)?$/i.test(g));
 const msg=(name,text,gif)=>okGif(gif)?{t:'chat',name,text,gif}:{t:'chat',name,text};
-const fit=()=>{const p=box.style.display==='block'?box.offsetHeight+'px':'';if(p!==pad){pad=p;document.body.style.paddingTop=p;const h=document.documentElement;h.style.setProperty('--chat-h',p||'0px');h.classList.toggle('chat-on',!!p)}};
+const fit=()=>{const p=box.style.display==='block'&&!box.classList.contains('ghost')?box.offsetHeight+'px':'';if(p!==pad){pad=p;document.body.style.paddingTop=p;const h=document.documentElement;h.style.setProperty('--chat-h',p||'0px');h.classList.toggle('chat-on',!!p)}};
 function show(name,text,gif){
   const row=document.createElement('div'),who=document.createElement('b');
   who.style.color='#fde047';who.textContent=String(name||'?').slice(0,40)+': ';
   row.append(who,document.createTextNode(cut(text)));log.appendChild(row);
+  setTimeout(()=>row.classList.add('old'),8000);
   if(okGif(gif)){const im=new Image();im.alt='GIF';im.onload=()=>{log.scrollTop=log.scrollHeight};im.onerror=()=>im.replaceWith('(โหลด GIF ไม่ได้)');im.src=gif;row.appendChild(im);
     const all=log.querySelectorAll('img');if(all.length>10)all[0].replaceWith('(GIF เก่า)')}
   while(log.children.length>60)log.firstChild.remove();
@@ -52565,7 +52570,9 @@ toggle.onclick=()=>{const min=box.classList.toggle('min');toggle.textContent=min
 setInterval(()=>{
   const on=!!((MP()&&MP().active())||(SP()&&(SP().watching()||SP().viewers())));
   if(on!==(box.style.display==='block')){box.style.display=on?'block':'none';if(!on){log.replaceChildren();input.value='';unread=0;title.textContent='💬 แชท'}}
+  box.classList.toggle('ghost',!!(SP()&&SP().viewers()&&!SP().watching()&&!(MP()&&MP().active())));
   fit();
+  if(box.classList.contains('ghost'))log.scrollTop=log.scrollHeight;
 },500);
 window.CHAT={show,hub,recv};
 })();
