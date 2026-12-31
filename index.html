@@ -43117,7 +43117,8 @@ function fromGuest(c,m){
   const team=(Array.isArray(m.team)?m.team:[]).filter(x=>x&&find(x.id)&&!takenBy(k,x.id)).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).slice(0,2).map(x=>({id:x.id,eq:x.eq,rel:x.rel?cleanRel(x.rel):null}));
   conns[k]=c;mem[k]={name:String(m.name).slice(0,24),team,ready:false};sync();
  }else if(!mem[k])return;
- else if(m.t==='pick')setPick(k,m.id,m.eq,m.rel);
+ else if(m.t==='chat')window.CHAT&&window.CHAT.hub(mem[k].name,m.text,m.gif);
+  else if(m.t==='pick')setPick(k,m.id,m.eq,m.rel);
  else if(m.t==='ready'&&!inBattle&&mem[k].team.length>=1){mem[k].ready=!mem[k].ready;sync()}
  else if(m.t==='go'&&inBattle){if(G&&!G.busy){mem[k].go=!mem[k].go;tryTurn()}}
  else if(m.t==='click'&&inBattle)remote(k,m);
@@ -43276,7 +43277,7 @@ const baseCss=new Set(document.querySelectorAll('style'));
 const POPSEL='button,[onclick],[data-i]';
 let popSeq=0,lastFx={};
 const overlays=()=>[...document.body.children].filter(e=>{
-  if(e===box||e===bar||e===fxBox||ROOTS.includes(e.id)||['frBox','fbBox','fbBtn','home','idp'].includes(e.id)||/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)||e.querySelector('input[type=password],input[type=email],[data-inv-a]'))return false;
+  if(e===box||e===bar||e===fxBox||ROOTS.includes(e.id)||['frBox','fbBox','fbBtn','home','idp','lcbChat'].includes(e.id)||/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)||e.querySelector('input[type=password],input[type=email],[data-inv-a]'))return false;
   const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&c.opacity!=='0';
 });
 // หน้าต่างเต็มจอที่มีปุ่มให้เลือก (คัตซีนไม่นับ ทุกคนเห็นเหมือนกัน)
@@ -43510,8 +43511,10 @@ function fromHost(m){
  }
  else if(m.t==='result'&&!host){showResult(m)}
  else if(m.t==='bar'){renderBar(m.h,true)}
+  else if(m.t==='chat'){window.CHAT&&window.CHAT.recv(m.name,m.text,m.gif)}
  else if(m.t==='end'){document.documentElement.classList.remove('mp-guest');fxBox.replaceChildren();inBattle=false;cardTab={};barMin=false;lastBarH='';bar.style.display='none';closeM();el('clash').classList.remove('s');rSetup();lobby()}
 }
+window.MP_CHAT={isGuest:()=>!host&&!!conn,active:()=>host?Object.keys(conns).length>0:!!(conn&&conn.open&&(inBattle||Object.keys(mem).length)),toHost:m=>send(conn,m),toGuests:m=>all(m)};
 window.MP_RESULT={guests:()=>inBattle&&host?Object.keys(conns).length:0,send:m=>all(m)};
 function showResult(m){
  document.getElementById('mpResult')?.remove();
@@ -47355,10 +47358,11 @@ function accept(c){
  c.on('data',m=>{
   if(!m)return;
   if(m.t==='sync'&&viewers.has(c)){const v=viewers.get(c);v.last={};v.cls=null;v.state='';tick();return}
+  if(m.t==='chat'){if(viewers.has(c)){const f=window.FRIENDS&&window.FRIENDS.list().find(x=>x.code===viewers.get(c).from);window.CHAT&&window.CHAT.hub((f&&f.name)||'ผู้ชม',m.text,m.gif)}return}
   if(m.t!=='watch'||viewers.has(c))return;
   const F=window.FRIENDS;
   if(!F||!F.list().some(f=>f.code===m.from)||viewers.size>=MAXV){safeSend(c,{t:'no'});return}
-  viewers.set(c,{last:{},cls:null,state:''});tick();
+  viewers.set(c,{from:m.from,last:{},cls:null,state:''});tick();
  });
  c.on('error',()=>viewers.delete(c));
  c.on('close',()=>viewers.delete(c));
@@ -47440,6 +47444,7 @@ async function watch(code,name){
    live=true;lastAt=Date.now();clearTimeout(wait);
    if(m.t==='no')exit('เพื่อนยังรับชมไม่ได้ (ผู้ชมเต็ม หรือรายชื่อเพื่อนยังไม่อัปเดต)');
    else if(m.t==='idle')say(name+' ไม่ได้อยู่ในการต่อสู้ รอชมได้');
+   else if(m.t==='chat'){window.CHAT&&window.CHAT.show(m.name,m.text,m.gif)}
    else if(m.t==='sfx'){if(window.coinSfx&&(m.k==='coin'||m.k==='clash'))window.coinSfx.play(m.k,true)}
    else if(m.t==='view'){
     G=null;html.classList.add('mp-guest','lcb-spec');say('👁 กำลังรับชม '+name);
@@ -47472,6 +47477,7 @@ bar.lastChild.onclick=()=>exit();
  if(fx.contains(e.target)||ROOTS.some(id=>el(id).contains(e.target))){e.stopImmediatePropagation();e.preventDefault()}
 },true));
 window.SPECTATE={watch};
+window.SP_CHAT={watching:()=>watching&&!!(conn&&conn.open),viewers:()=>viewers.size,toHost:m=>safeSend(conn,m),toViewers:m=>viewers.forEach((v,c)=>safeSend(c,m))};
 })();
 </script>
 <style id="team-synergies-css">
@@ -52489,5 +52495,80 @@ window.ustExtra=u=>{
 })();
 </script>
 <style>.ust-modal{max-height:85vh;overflow:auto}</style>
+<style>#lcbChat{position:fixed;left:0;right:0;top:0;z-index:100002;display:none;background:#171213f2;color:#f3e8d8;border-bottom:1px solid #d4a94f;padding:calc(5px + env(safe-area-inset-top,0px)) 8px 6px;font-size:12px}
+#lcbChat .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#d4a94f;font-weight:700}
+#lcbChat .log img{display:block;max-width:min(180px,70%);max-height:90px;border-radius:6px;margin:2px 0}
+#lcbChat .log{height:110px;overflow-y:auto;margin:4px 0;line-height:1.35;overflow-wrap:anywhere}
+#lcbChat .in{display:flex;gap:6px}#lcbChat input{flex:1;min-width:0;font-size:16px;padding:4px 8px;border-radius:6px;border:1px solid #ffffff40;background:#0006;color:#fff}
+#lcbChat button{margin:0;padding:4px 10px;font-size:12px}
+#lcbChat.min .log,#lcbChat.min .in{display:none}
+/* หน้าเต็มจอเลื่อนลงมาใต้กล่องแชท */
+html.chat-on #home,html.chat-on #idp,html.chat-on #eid,html.chat-on #mpBox{top:var(--chat-h)!important}</style>
+<script id="party-chat">
+/* แชทตี้ (Multiplayer) และตอนดูเพื่อน: หัวหน้าตี้/คนที่ถูกดูเป็นศูนย์กลางกระจายข้อความ */
+(()=>{
+const box=document.createElement('div');box.id='lcbChat';
+box.innerHTML='<div class="hd"><span>💬 แชท</span><button type="button">ซ่อน</button></div><div class="log" aria-live="polite"></div><div class="in"><input type="text" maxlength="500" placeholder="พิมพ์ข้อความ หรือวางลิงก์ GIF" autocomplete="off" enterkeyhint="send"><button type="button" class="gif" aria-label="ส่ง GIF จากเครื่อง">GIF</button><button type="button" class="send">ส่ง</button><input type="file" accept="image/gif" hidden></div>';
+document.body.appendChild(box);
+const [title,toggle,log,input,btn]=['.hd span','.hd button','.log','input','.send'].map(s=>box.querySelector(s));
+let unread=0,pad='';
+const MP=()=>window.MP_CHAT,SP=()=>window.SP_CHAT;
+const cut=t=>String(t??'').trim().slice(0,200);
+const MAX_GIF=2*1024*1024;
+/* รับเฉพาะ GIF จากเครื่อง หรือลิงก์ https ที่ลงท้าย .gif / .webp */
+const okGif=g=>typeof g==='string'&&g.length<MAX_GIF*1.4&&(/^data:image\/gif;base64,[A-Za-z0-9+\/=]+$/.test(g)||/^https:\/\/[^\s"'<>]+\.(gif|webp)(\?[^\s"'<>]*)?$/i.test(g));
+const msg=(name,text,gif)=>okGif(gif)?{t:'chat',name,text,gif}:{t:'chat',name,text};
+const fit=()=>{const p=box.style.display==='block'?box.offsetHeight+'px':'';if(p!==pad){pad=p;document.body.style.paddingTop=p;const h=document.documentElement;h.style.setProperty('--chat-h',p||'0px');h.classList.toggle('chat-on',!!p)}};
+function show(name,text,gif){
+  const row=document.createElement('div'),who=document.createElement('b');
+  who.style.color='#fde047';who.textContent=String(name||'?').slice(0,40)+': ';
+  row.append(who,document.createTextNode(cut(text)));log.appendChild(row);
+  if(okGif(gif)){const im=new Image();im.alt='GIF';im.onload=()=>{log.scrollTop=log.scrollHeight};im.onerror=()=>im.replaceWith('(โหลด GIF ไม่ได้)');im.src=gif;row.appendChild(im);
+    const all=log.querySelectorAll('img');if(all.length>10)all[0].replaceWith('(GIF เก่า)')}
+  while(log.children.length>60)log.firstChild.remove();
+  log.scrollTop=log.scrollHeight;
+  if(box.classList.contains('min'))title.textContent='💬 แชท ('+(++unread)+' ใหม่)';
+}
+const toViewers=m=>SP()&&SP().toViewers(m);
+function hub(name,text,gif){
+  text=cut(text);if(!text&&!okGif(gif))return;
+  if(MP()&&MP().isGuest()){MP().toHost(msg(name,cut('[ผู้ชม '+name+'] '+text),gif));return}
+  const m=msg(name,text,gif);show(name,text,gif);MP()&&MP().toGuests(m);toViewers(m);
+}
+const recv=(name,text,gif)=>{show(name,text,gif);toViewers(msg(name,text,gif))};
+function post(text,gif){
+  const me=(window.AUTH&&window.AUTH.user)||'ฉัน';
+  if(SP()&&SP().watching())SP().toHost(msg(me,text,gif));
+  else if(MP()&&MP().isGuest())MP().toHost(msg(me,text,gif));
+  else hub(me,text,gif);
+}
+let lastGif=0;
+function sendGif(gif){
+  if(Date.now()-lastGif<2000){show('ระบบ','รอสักครู่ก่อนส่ง GIF อีกครั้ง');return false}
+  lastGif=Date.now();post('',gif);return true;
+}
+function submit(){
+  const text=cut(input.value),raw=input.value.trim();if(!text)return;
+  if(okGif(raw)){if(!sendGif(raw))return}else post(text);
+  input.value='';
+}
+const file=box.querySelector('input[type=file]');
+box.querySelector('.gif').onclick=()=>file.click();
+file.onchange=e=>{
+  e.stopPropagation();const f=file.files[0];file.value='';if(!f)return;
+  if(f.type!=='image/gif'||f.size>MAX_GIF){show('ระบบ','ส่งได้เฉพาะไฟล์ GIF ขนาดไม่เกิน 2 MB');return}
+  const rd=new FileReader();rd.onload=()=>sendGif(rd.result);rd.readAsDataURL(f);
+};
+btn.onclick=submit;
+input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit()}};
+toggle.onclick=()=>{const min=box.classList.toggle('min');toggle.textContent=min?'แสดง':'ซ่อน';if(!min){unread=0;title.textContent='💬 แชท';log.scrollTop=log.scrollHeight}fit()};
+setInterval(()=>{
+  const on=!!((MP()&&MP().active())||(SP()&&(SP().watching()||SP().viewers())));
+  if(on!==(box.style.display==='block')){box.style.display=on?'block':'none';if(!on){log.replaceChildren();input.value='';unread=0;title.textContent='💬 แชท'}}
+  fit();
+},500);
+window.CHAT={show,hub,recv};
+})();
+</script>
 </body>
 </html>
