@@ -52598,8 +52598,18 @@ window.CHAT={show,hub,recv};
 #duel .duel-bar.me>i{background:linear-gradient(90deg,#15803d,#22c55e)}
 #duel .duel-bar>b.sh{position:absolute;inset:0 auto 0 0;background:rgba(96,165,250,.5);pointer-events:none}
 #duel .duel-bar>b.thr{position:absolute;top:0;bottom:0;width:2px;background:#facc15;pointer-events:none}
-#duel .duel-slots{display:grid;gap:6px;margin:6px 0}
-#duel .duel-slot{display:grid;grid-template-columns:64px 1fr;gap:6px;align-items:center}
+#duel .duel-slots{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:6px 0;align-items:stretch}
+#duel .duel-col{flex:0 0 132px;display:grid;grid-template-rows:auto 1fr 1fr auto;gap:5px;padding:6px;border-radius:10px;border:1px solid rgba(212,175,55,.28);background:rgba(15,10,4,.72)}
+#duel .duel-col-h{text-align:center;font-size:11px;font-weight:800;color:#fde68a;letter-spacing:.04em}
+#duel .duel-skbtn{display:flex;flex-direction:column;justify-content:center;gap:2px;width:100%;padding:6px;border-radius:8px;border:1.5px solid rgba(255,255,255,.16);background:rgba(30,22,12,.9);color:#f3e8d8;text-align:left;cursor:pointer;font-size:11px;line-height:1.25;transition:transform .12s,border-color .15s,box-shadow .15s}
+#duel .duel-skbtn:hover{border-color:rgba(250,204,21,.6)}
+#duel .duel-skbtn.on{border-color:#facc15!important;box-shadow:0 0 10px rgba(250,204,21,.55);background:linear-gradient(135deg,rgba(113,63,18,.88),rgba(30,22,12,.96))}
+#duel .duel-skbtn.def{background:rgba(15,35,58,.86);border-color:rgba(96,165,250,.38);text-align:center;align-items:center}
+#duel .duel-skbtn.def.on{border-color:#60a5fa!important;box-shadow:0 0 10px rgba(96,165,250,.55);background:linear-gradient(135deg,rgba(30,64,175,.85),rgba(15,35,58,.95))}
+#duel .duel-skbtn .pos{font-size:9.5px;opacity:.75;font-weight:700}
+#duel .duel-skbtn .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#duel .duel-skbtn .pw{font-size:10px;opacity:.88;color:#fde68a}
+#duel .duel-ego-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;padding:6px 8px;border-radius:8px;border:1px solid rgba(192,132,252,.4);background:rgba(46,16,101,.4)}
 #duel select{width:100%;padding:7px 8px;font-size:14px;border-radius:8px;background:#191208;color:#f3e8d8;border:1px solid rgba(212,175,55,.45)}
 #duel .duel-spbox{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #duel .duel-spopt{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid rgba(250,204,21,.45);background:rgba(45,32,8,.7);font-size:13px;cursor:pointer}
@@ -52630,7 +52640,7 @@ const stripHtml=t=>String(t??'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim
 const esc=t=>String(t??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=(v,hi,lo=0)=>Math.max(lo,Math.min(hi,+v||0));
 
-let peer=null,pid='',conn=null,host=false,me=null,foe=null,turn=1,picks=[],usedSp=[],mine=null,theirs=null,theirSnap=null,logArr=[],wait=false,over=0,duelRunning=false,duelSpeed=1,duelStage=true;
+let peer=null,pid='',conn=null,host=false,me=null,foe=null,turn=1,picks=[],pickPos=[],usedSp=[],uiPos=[],useEgoSlot=-1,mine=null,theirs=null,theirSnap=null,logArr=[],wait=false,over=0,duelRunning=false,duelSpeed=1,duelStage=true;
 let _remoteStageOn=false,_savedArBg='',_savedArCls='';
 
 const pool=()=>{
@@ -52814,11 +52824,11 @@ function bind(c,h){
     if(m.t==='accept'&&h)choose();
     else if(m.t==='no')quit('เพื่อนปฏิเสธคำท้า');
     else if(m.t==='pick'&&get(m.id)){theirs=m.id;theirSnap=m.st||null;start()}
-    else if(m.t==='plan'&&h&&foe&&validPlan(m.s,foe.o)){picks[1]=m.s;usedSp[1]=m.sp||null;resolve()}
+    else if(m.t==='plan'&&h&&foe&&validPlan(m.s,foe.o)){picks[1]=m.s;pickPos[1]=Array.isArray(m.pos)?m.pos:[];usedSp[1]=m.sp||null;resolve()}
     else if(m.t==='rematch'){choose()}
     else if(m.t==='stage'&&!h){handleRemoteStage(m)}
     else if(m.t==='cs'&&!h){playRemoteCutscene(m.payload)}
-    else if(m.t==='state'&&!h){closeRemoteStage();[foe,me]=m.f;turn=m.turn;logArr=m.log||[];over=m.over||0;wait=false;duelSpeed=m.speed||duelSpeed;duelStage=m.stage!==undefined?m.stage:duelStage;draw()}
+    else if(m.t==='state'&&!h){closeRemoteStage();[foe,me]=m.f;turn=m.turn;logArr=m.log||[];over=m.over||0;wait=false;uiPos=[];useEgoSlot=-1;duelSpeed=m.speed||duelSpeed;duelStage=m.stage!==undefined?m.stage:duelStage;draw()}
   });
   c.on('close',()=>{if(c===conn&&!over)quit('การเชื่อมต่อหลุด')});
 }
@@ -53009,6 +53019,7 @@ function viewUnit(u){
     st:stClean,
     def:defObjOf(o),
     sk:skList,
+    slotPairs:(u.slotPairs||[]).slice(0,CAP).map(p=>({top:p.top,bot:p.bot})),
     ego,
     res:{...u.res},
     specials:getSpecials(o),
@@ -53029,7 +53040,8 @@ function viewUnit(u){
 
 function stageSnapshot(u,sub=''){
   const o=u.o;
-  const chips=(typeof stChips==='function')?stChips(o):'';
+  const spChip=`<span class="stg-chip" style="border-color:#93c5fd;color:#dbeafe;background:rgba(30,58,138,.65)">🧠 SP ${Math.round(o.sp||0)}</span>`;
+  const chips=spChip+((typeof stChips==='function')?stChips(o):'');
   return{
     id:u.id,name:u.name,sub,
     idnKey:u.idnKey||(o.idn&&o.idn.k)||null,
@@ -53055,6 +53067,7 @@ async function withSide(p,fn){
   const paD0=(typeof PA!=='undefined'?PA[d.id]:undefined);
   const log0=window.log,hurt0=window.hurt,cs0=window.enqueueCutscene;
   const stOpen0=window.stOpen,stHit0=window.stHit,stClose0=window.stClose;
+  const showAtkCoins0=window.showAtkCoins,coinShow0=window.coinShow;
   const stage0=(typeof stageOn!=='undefined'?stageOn:true);
   const spd0=(typeof speed!=='undefined'?speed:1);
   const skip0=(typeof skip!=='undefined'?skip:false);
@@ -53093,8 +53106,30 @@ async function withSide(p,fn){
         return ok;
       };
     }
+    const pushStageDom=()=>{
+      try{
+        const g=id=>{const el=document.getElementById(id);return el?el.innerHTML:''};
+        const t=id=>{const el=document.getElementById(id);return el?el.textContent:''};
+        send({t:'stage',op:'round',flip:p===0,cm:t('cm'),cc1:g('cc1'),cc2:g('cc2'),cp1:t('cp1'),cp2:t('cp2'),ct:t('ct'),left:stageSnapshot(att,''),right:stageSnapshot(def,'')});
+      }catch(e){}
+    };
+    if(typeof showAtkCoins0==='function'){
+      window.showAtkCoins=function(){
+        const r=showAtkCoins0.apply(this,arguments);
+        pushStageDom();
+        return r;
+      };
+    }
+    if(typeof coinShow0==='function'){
+      window.coinShow=function(){
+        const r=coinShow0.apply(this,arguments);
+        pushStageDom();
+        return r;
+      };
+    }
     if(typeof stHit0==='function'){
       window.stHit=async function(side,txt,col,type){
+        pushStageDom();
         send({t:'stage',op:'hit',flip:p===0,side,txt,col,type,left:stageSnapshot(att,''),right:stageSnapshot(def,'')});
         return stHit0.call(this,side,txt,col,type);
       };
@@ -53148,6 +53183,8 @@ async function withSide(p,fn){
     window.stOpen=stOpen0;
     window.stHit=stHit0;
     window.stClose=stClose0;
+    window.showAtkCoins=showAtkCoins0;
+    window.coinShow=coinShow0;
     window.hurt=hurt0;
     window.log=log0;
     window.enqueueCutscene=cs0;
@@ -53167,6 +53204,34 @@ async function withSide(p,fn){
   }
 }
 
+function drawFromBag(u){
+  const o=u.o;
+  if(!Array.isArray(o.bag)||!o.bag.length){
+    o.bag=[0,0,0,1,1,2];
+    for(let i=o.bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o.bag[i],o.bag[j]]=[o.bag[j],o.bag[i]]}
+  }
+  const k=o.bag.pop();
+  return ([0,1,2].includes(k)&&o.sk&&o.sk[k])?k:0;
+}
+function ensureDuelSlots(u,cnt){
+  if(!u||!u.o)return;
+  u.slotPairs=u.slotPairs||[];
+  for(let i=0;i<cnt;i++){
+    if(!u.slotPairs[i])u.slotPairs[i]={top:drawFromBag(u),bot:drawFromBag(u)};
+    if(u.slotPairs[i].top==null)u.slotPairs[i].top=drawFromBag(u);
+    if(u.slotPairs[i].bot==null)u.slotPairs[i].bot=drawFromBag(u);
+  }
+}
+function consumeDuelSlots(u,posArr,cnt){
+  if(!u||!Array.isArray(u.slotPairs))return;
+  for(let i=0;i<cnt;i++){
+    const sp=u.slotPairs[i];if(!sp)continue;
+    const p=posArr&&posArr[i];
+    if(p==='top'){sp.top=sp.bot;sp.bot=drawFromBag(u);}
+    else if(p==='bot'){sp.bot=drawFromBag(u);}
+    /* def / ego ไม่กินใบสกิลบนล่าง */
+  }
+}
 const slots=()=>Math.min(turn,CAP);
 const validPick=(k,o)=>k==='def'||k==='ego'||([0,1,2].includes(+k)&&o.sk&&o.sk[+k]);
 const validPlan=(s,o)=>Array.isArray(s)&&s.length===slots()&&s.every(k=>validPick(k,o));
@@ -53177,7 +53242,8 @@ function start(){
   me=makeUnit(mine,window.FRIENDS.name(),buildSnap(mine),0);
   foe=makeUnit(theirs,(f&&f.name)||'เพื่อน',theirSnap||{},1);
   turn=1;logArr=['⚔️ เริ่มการดวล PVP แบบเต็มระบบ — ค่าพลัง, Relic, Eidolon, พาสซีฟ และสกิลพิเศษแยกกันจริง!'];
-  picks=[];usedSp=[];over=0;wait=false;duelRunning=false;
+  ensureDuelSlots(me,slots());ensureDuelSlots(foe,slots());
+  picks=[];pickPos=[];usedSp=[];uiPos=[];useEgoSlot=-1;over=0;wait=false;duelRunning=false;
   sync();
 }
 
@@ -53228,7 +53294,7 @@ async function runSpecial(p,spKey){
 async function resolve(){
   if(!picks[0]||!picks[1]||duelRunning)return;
   duelRunning=true;
-  const P2=picks,SP2=usedSp;picks=[];usedSp=[];
+  const P2=picks,POS2=pickPos,SP2=usedSp;picks=[];pickPos=[];usedSp=[];
   const U=[me,foe],n=slots(),ts=[false,false];
   logArr.push(`— TURN ${turn} —`);
   for(let p=0;p<2;p++){
@@ -53268,7 +53334,7 @@ async function resolve(){
       const lead=U[0].o.spd>=U[1].o.spd?0:1,other=1-lead;
       await withSide(lead,async(a,d,att,def)=>{
         const beforeD=d.hp,beforeA=a.hp;
-        let sc=sk[lead].coins||1,ec=sk[other].coins||1,r=1,cr=0;
+        let sc=sk[lead].coins||1,ec=sk[other].coins||1,r=1,cr=0,lossA=0,lossD=0;
         const calcPow=(unit,s,heads)=>s.base+heads*(s.cp+(typeof hsCp==='function'?hsCp(unit,s):0))+P(unit,'atkUp')-P(unit,'atkDown')+(typeof cb==='function'?cb(unit,s):0)+((unit.ab&&unit.ab.clash)||0)+(typeof hsClash==='function'?hsClash(unit,s):0)+(typeof hsFp==='function'?hsFp(unit,s):0);
         const show=(typeof window.stOpen==='function')?window.stOpen(a,`DUEL CLASH • ช่อง ${i+1}`,sk[lead].name,sk[other].name):false;
         let guard=30;
@@ -53282,32 +53348,36 @@ async function resolve(){
           const cHtml=(cnt,tot,hd)=>Array.from({length:tot},(_,idx)=>idx<cnt?`<span class="coin ${hd[idx]?'h':''}"></span>`:'<span class="coin x"></span>').join('');
           const cc1Html=cHtml(sc,sk[lead].coins||1,shA);
           const cc2Html=cHtml(ec,sk[other].coins||1,shD);
+          cr++;
+          let ctTxt='เสมอ! ทอยใหม่';
+          if(pwA>pwD){ec--;lossD++;d.sp=Math.max(-45,(d.sp||0)-5);ctTxt=`${att.who} ชนะรอบ ${r} (${def.who} -5 SP)`;}
+          else if(pwD>pwA){sc--;lossA++;a.sp=Math.max(-45,(a.sp||0)-5);ctTxt=`${def.who} ชนะรอบ ${r} (${att.who} -5 SP)`;}
           const cmTxt=`CLASH • ช่อง ${i+1} • ROUND ${r}`;
-          const ctTxt=pwA>pwD?`${att.who} ชนะรอบ ${r}`:pwD>pwA?`${def.who} ชนะรอบ ${r}`:'เสมอ! ทอยใหม่';
           if(show){
             const cm=document.getElementById('cm'),cc1=document.getElementById('cc1'),cc2=document.getElementById('cc2'),cp1=document.getElementById('cp1'),cp2=document.getElementById('cp2'),ct=document.getElementById('ct');
+            const st1=document.getElementById('st1'),st2=document.getElementById('st2');
             if(cm)cm.textContent=cmTxt;if(cc1)cc1.innerHTML=cc1Html;if(cc2)cc2.innerHTML=cc2Html;
             if(cp1)cp1.textContent=pwA;if(cp2)cp2.textContent=pwD;if(ct)ct.textContent=ctTxt;
-            send({t:'stage',op:'round',flip:lead===0,cm:cmTxt,cc1:cc1Html,cc2:cc2Html,cp1:pwA,cp2:pwD,ct:ctTxt,left:stageSnapshot(att,sk[lead].name),right:stageSnapshot(def,sk[other].name)});
+            const snapL=stageSnapshot(att,sk[lead].name),snapR=stageSnapshot(def,sk[other].name);
+            if(st1)st1.innerHTML=snapL.chips;if(st2)st2.innerHTML=snapR.chips;
+            send({t:'stage',op:'round',flip:lead===0,cm:cmTxt,cc1:cc1Html,cc2:cc2Html,cp1:pwA,cp2:pwD,ct:ctTxt,left:snapL,right:snapR});
             await sleep(650);
           }
-          cr++;
-          if(pwA>pwD)ec--;else if(pwD>pwA)sc--;
           if(a.hp<=0||d.hp<=0)break;
           r++;
         }
         if(show&&typeof window.stClose==='function')window.stClose();
         if(a.hp<=0||d.hp<=0)return;
         if(sc>0){
-          const spG=10+cr*2;a.sp=Math.min(45,a.sp+spG);d.sp=Math.max(-45,d.sp-5*cr);
+          const spG=10+cr*2;a.sp=Math.min(45,(a.sp||0)+spG);
           if(typeof abWin==='function')abWin(a);if(typeof hsWin==='function')hsWin(a);if(typeof fiWin==='function')fiWin(a,sk[lead]);
-          logArr.push(`ช่อง ${i+1}: ${att.who} ชนะปะทะ (${sk[lead].name}) +${spG} SP`);
+          logArr.push(`ช่อง ${i+1}: ${att.who} ชนะปะทะ (${sk[lead].name}) +${spG} SP${lossD?` • ${def.who} -${lossD*5} SP`:''}`);
           await atk(a,sk[lead],sc,!!d.stag);
           await chkS(d);
           if(Math.round(beforeD-d.hp)>0)logArr.push(`↳ ${def.who} เสีย HP ${Math.round(beforeD-d.hp)}`);
         }else if(ec>0){
-          const spG=10+cr*2;d.sp=Math.min(45,d.sp+spG);a.sp=Math.max(-45,a.sp-5*cr);
-          logArr.push(`ช่อง ${i+1}: ${def.who} ชนะปะทะ (${sk[other].name}) +${spG} SP`);
+          const spG=10+cr*2;d.sp=Math.min(45,(d.sp||0)+spG);
+          logArr.push(`ช่อง ${i+1}: ${def.who} ชนะปะทะ (${sk[other].name}) +${spG} SP${lossA?` • ${att.who} -${lossA*5} SP`:''}`);
           await withSide(other,async(winU,loseU)=>{
             if(typeof abWin==='function')abWin(winU);if(typeof hsWin==='function')hsWin(winU);if(typeof fiWin==='function')fiWin(winU,sk[other]);
             await atk(winU,sk[other],ec,!!loseU.stag);
@@ -53348,7 +53418,10 @@ async function resolve(){
       a.g=a.c=a.ev=a.evb=0;a.sh=0;
     });
   }
-  if(me.o.hp<=0||foe.o.hp<=0)over=1;else turn++;
+  consumeDuelSlots(me,POS2[0],n);
+  consumeDuelSlots(foe,POS2[1],n);
+  if(me.o.hp<=0||foe.o.hp<=0)over=1;else{turn++;ensureDuelSlots(me,slots());ensureDuelSlots(foe,slots());}
+  uiPos=[];useEgoSlot=-1;
   duelRunning=false;
   sync();
 }
@@ -53477,14 +53550,39 @@ function endPanel(m,f){
 function draw(){
   const V=host?[me,foe].map(viewUnit):[me,foe],[m,f]=V;
   const sk=m.sk||[];
-  const optHtml=sk.map(s=>`<option value="${s.i}">S${s.i+1} ${esc(s.name)} (${s.base}+${s.cp}×${s.coins})${s.unb?' [Unb]':''}</option>`).join('')
-    +`<option value="def">${esc(DEF_LABEL[m.def.type]||'Defense')} — ${esc(m.def.name)}</option>`
-    +(m.ego?`<option value="ego" ${m.ego.ok?'':'disabled'}>✨ E.G.O ${esc(m.ego.name)} (${m.ego.base}+${m.ego.cp}×${m.ego.coins})${m.ego.ok?'':' [Sin ไม่พอ]'}</option>`:'');
+  const nSlots=slots();
+  const pairs=m.slotPairs||[];
+  for(let i=0;i<nSlots;i++){if(!uiPos[i])uiPos[i]='top';}
+  const skBtn=(i,pos,idx)=>{
+    const s=sk[idx]||sk[0];if(!s)return'';
+    const sinCol=(typeof SIN!=='undefined'&&SIN[s.sin]&&SIN[s.sin][1])||'#555';
+    const on=uiPos[i]===pos&&useEgoSlot!==i;
+    return `<button type="button" class="duel-skbtn${on?' on':''}" data-slot="${i}" data-pos="${pos}" data-val="${s.i}" style="border-left:4px solid ${sinCol}">
+      <span class="pos">${pos==='top'?'▲ บน':'▼ ล่าง'} • S${s.i+1}</span>
+      <span class="nm">${esc(s.name)}</span>
+      <span class="pw">${s.base}+${s.cp}×${s.coins}${s.unb?' [Unb]':''}</span>
+    </button>`;
+  };
+  const colsHtml=Array.from({length:nSlots},(_,i)=>{
+    const pair=pairs[i]||{top:0,bot:Math.min(1,Math.max(0,sk.length-1))};
+    const isDef=uiPos[i]==='def'&&useEgoSlot!==i;
+    const isEgo=useEgoSlot===i&&m.ego&&m.ego.ok;
+    return `<div class="duel-col">
+      <div class="duel-col-h">ช่อง ${i+1}${isEgo?' • ✨E.G.O':''}</div>
+      ${skBtn(i,'top',pair.top)}
+      ${skBtn(i,'bot',pair.bot)}
+      <button type="button" class="duel-skbtn def${isDef?' on':''}" data-slot="${i}" data-pos="def" data-val="def">
+        <span class="pos">${esc(DEF_LABEL[m.def.type]||'Defense')}</span>
+        <span class="nm">${esc(m.def.name)}</span>
+      </button>
+    </div>`;
+  }).join('');
+  const egoBar=m.ego?`<div class="duel-ego-bar"><b style="color:#d8b4fe;font-size:12px">✨ E.G.O: ${esc(m.ego.name)} (${m.ego.base}+${m.ego.cp}×${m.ego.coins})</b>${m.ego.ok?`<button type="button" data-ego-toggle style="padding:4px 8px;font-size:11px;border-color:#c084fc">${useEgoSlot>=0?'ยกเลิก E.G.O (ช่อง '+(useEgoSlot+1)+')':'ใส่แทนช่อง 1'}</button>`:`<span class="sm" style="color:#fca5a5">Sin ไม่พอ</span>`}</div>`:'';
   const spHtml=(m.specials&&m.specials.length)?`<div class="duel-spbox">${m.specials.map(s=>`<label class="duel-spopt ${s.ok?'':'dis'}"><input type="radio" name="duelSp" data-sp="${esc(s.k)}" ${s.ok?'':'disabled'}> ${esc(s.label)}</label>`).join('')}<label class="duel-spopt"><input type="radio" name="duelSp" data-sp="" checked> ไม่ใช้สกิลพิเศษ</label></div>`:'';
   open(`<div class="pn duel-hdr">
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <button type="button" data-x>← ออก</button>
-        <b>TURN ${turn} • ${slots()} ช่อง</b>
+        <b>TURN ${turn} • ${nSlots} ช่อง</b>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
         <button type="button" data-spd>⚡ ${duelSpeed}x</button>
@@ -53495,7 +53593,9 @@ function draw(){
     ${card(m,'คุณ',0,'me')}
     ${over?endPanel(m,f):
       `<div class="pn">
-        <div class="duel-slots">${Array.from({length:slots()},(_,i)=>`<label class="duel-slot"><span class="sm">ช่อง ${i+1}</span><select data-s>${optHtml}</select></label>`).join('')}</div>
+        <div class="sm" style="margin-bottom:4px">แตะเลือกสกิล <b>▲ บน</b> / <b>▼ ล่าง</b> / <b>🛡️ กัน</b> ของแต่ละช่อง (ใช้แล้วจั่วใหม่จากกอง)</div>
+        <div class="duel-slots">${colsHtml}</div>
+        ${egoBar}
         ${spHtml}
         <button type="button" class="go" data-go ${wait?'disabled':''} style="width:100%;padding:10px">${wait?'⏳ รออีกฝ่ายเลือกสกิล…':'⚔️ เริ่มการปะทะ (CLASH!)'}</button>
       </div>`}
@@ -53518,12 +53618,30 @@ W.onclick=e=>{
     if(host)start();else send({t:'pick',id:mine,st:buildSnap(mine)});
     return;
   }
+  if('slot'in d&&'pos'in d){
+    const si=+d.slot;
+    uiPos[si]=d.pos;
+    if(useEgoSlot===si)useEgoSlot=-1;
+    draw();return;
+  }
+  if('egoToggle'in d){
+    useEgoSlot=useEgoSlot>=0?-1:0;
+    draw();return;
+  }
   if('go'in d){
-    const s=[...W.querySelectorAll('[data-s]')].map(x=>x.value);
+    const V=host?[me,foe].map(viewUnit):[me,foe],m=V[0];
+    const nSlots=slots(),pairs=m.slotPairs||[];
+    const s=[],pos=[];
+    for(let i=0;i<nSlots;i++){
+      if(useEgoSlot===i&&m.ego&&m.ego.ok){s.push('ego');pos.push('ego');continue;}
+      const p=uiPos[i]||'top';pos.push(p);
+      if(p==='def'){s.push('def');}
+      else{const pair=pairs[i]||{top:0,bot:0};s.push(String(p==='bot'?pair.bot:pair.top));}
+    }
     const spEl=W.querySelector('input[name="duelSp"]:checked');
     const sp=spEl&&spEl.dataset.sp?spEl.dataset.sp:null;
     wait=true;b.disabled=true;b.textContent='⏳ รออีกฝ่าย…';
-    if(host){picks[0]=s;usedSp[0]=sp;resolve()}else send({t:'plan',s,sp});
+    if(host){picks[0]=s;pickPos[0]=pos;usedSp[0]=sp;resolve()}else send({t:'plan',s,pos,sp});
   }
 };
 window.addEventListener('keydown',e=>{if(e.key==='Escape')closeInfo()});
