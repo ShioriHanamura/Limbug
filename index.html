@@ -65084,7 +65084,6 @@ const _ah=hurt;hurt=function(t,raw,m){
   if(by&&G&&t===G.e)raw=Math.round((+raw||0)*1.8);
   if(awk(t))raw=Math.round((+raw||0)*.55);
   const d=_ah.call(this,t,raw,m);
-  if(awk(t)&&t.hp<=0&&!t._rmRev){t._rmRev=1;t.hp=Math.round(t.max*.5);log('🕊️ <b>夢想天生</b>: Rodion ลุกขึ้นอีกครั้ง!','#fde047');}
   return d;
 };
 const _at=turn;turn=async function(){const r=await _at.apply(this,arguments);if(G&&G.f){G.f.forEach(u=>{if(awk(u)&&u.hp>0)u.rmSpell=Math.min(9,(u.rmSpell||0)+3);});rBattle();}return r;};
@@ -65830,10 +65829,83 @@ const play=(key,fight)=>{
 window.BOSS_STORY=play;
 })();
 </script>
+<script id="rodion-beyond2-js">
+(()=>{
+const K='oc-reimu-rodion',N='Hakurei Shrine Maiden : Rodion';
+const T=[
+['「夢想天生」 ลอยพ้นทุกสรรพสิ่ง','3 ฮิตแรกที่โดนในแต่ละเทิร์นไม่สร้างดาเมจ'],
+['มิโกะแห่งฮาคุเร (Passive หลัก)','HP อย่างน้อย 450 • เริ่มด้วย Spell Card 9/9 และ +3 ทุกเทิร์น • Base Power +4 / Coin Power +3 (รวมโบนัสเข้าสนาม Base +2) • ดาเมจใส่บอส ×1.8'],
+['มหาอาคมฮาคุเร','ตัวเองลดดาเมจ 30% และอีก 45% (รวมราว 61%) • เพื่อนร่วมทีมลดดาเมจ 25% • ไม่ติดดีบัฟและ Stagger'],
+['หยินหยาง (0–10)','โจมตีแต่ละครั้ง +1 ชั้น • ดาเมจใส่บอส +6% ต่อชั้น (สูงสุด +60%) • ต้นเทิร์นฟื้น HP 8%'],
+['Fantasy Seal! ขั้นสูงสุด','หลังใช้ Fantasy Seal ตัด HP บอสเพิ่ม 10% ของ Max HP เป็น True DMG (เหลืออย่างน้อย 1)']];
+window.RM_BEYOND_P=T.map(([n,d])=>[n,'wrath',0,0,{},d]);
+const on=()=>{try{return !!(inv['rm-reimu-blessing']&&inv[K]);}catch(_){return false;}};
+const awk=u=>!!(u&&u.idn&&u.idn.n===N&&on());
+const LINES=[['“ยังหรอก... บัตรเวทของมิโกะยังไม่หมด”'],['“ใครบอกว่าจบแล้ว? คราวนี้ฉันเอาจริง — 夢想天生!”']];
+const fakeDefeat=(u,n,g)=>{
+  const o=document.createElement('div');o.id='vsEndOv';o.className='s';o.style.zIndex=100210;
+  o.innerHTML='<div id="vsEndCard" style="text-align:center"><div id="vsEndTitle">DEFEAT</div><div id="vsEndLine">ทีมของคุณพ่ายแพ้...</div><div id="vsEndChoices"><button type="button" class="vs-end-btn acc">ลองอีกครั้ง</button><button type="button" class="vs-end-btn dec">กลับหน้าหลัก</button></div></div>';
+  document.getElementById('vsEndOv')?.remove();document.body.appendChild(o);
+  const rise=()=>{
+    o.remove();
+    const c=document.createElement('div');c.id='vsCsOv';
+    c.innerHTML=`<img class="on" src="${window.RM_BEYOND_ART}" alt=""><div class="vs-cs-vig"></div><div class="vs-cs-box"><div class="vs-cs-ttl">${N}</div><div class="vs-cs-txt">${LINES[n-1][0]}</div></div>`;
+    document.body.appendChild(c);
+    let done=false;const fin=()=>{if(done)return;done=true;c.remove();u._pend=false;if(G!==g)return;u.hp=u.max;u.stag=0;u.st={};u.rmSpell=9;u._yy=10;u._dt=null;rBattle();};
+    c.onclick=fin;setTimeout(fin,2800);
+  };
+  o.onclick=e=>{
+    e.stopPropagation();const b=e.target.closest('button');if(!b||b.dataset.cut)return;b.dataset.cut=1;
+    const r=b.getBoundingClientRect(),f=document.createElement('div');f.className='rm-of';f.textContent='封印';f.style.zIndex=100220;
+    f.style.left=r.left+r.width/2+'px';f.style.top=r.top+r.height/2+'px';document.body.appendChild(f);
+    setTimeout(()=>{f.remove();b.remove();if(!o.querySelector('button'))rise();},600);
+  };
+};
+const arm=u=>{
+  let v=u.hp;
+  Object.defineProperty(u,'hp',{enumerable:true,configurable:true,get:()=>v,set:x=>{
+    if(u._fdG!==G){u._fdG=G;u._fd=0;u._pend=false;}
+    if(u._pend&&x<v)return;
+    if(x<=0&&u._fd<2){u._fd++;u._pend=true;v=1;const n=u._fd,g=G;setTimeout(()=>{if(G===g)fakeDefeat(u,n,g);else u._pend=false;},700);return;}
+    v=x;
+  }});
+};
+const wake=()=>{if(typeof G!=='undefined'&&G&&G.f)G.f.forEach(u=>{if(awk(u)&&!u._bx){u._bx=1;u.max=Math.max(u.max,450);u.hp=u.max;arm(u);}});};
+let cur=null;
+const _a=atk;atk=async function(u,...a){if(!awk(u))return _a.call(this,u,...a);u._yy=Math.min(10,(u._yy||0)+1);cur=u;try{return await _a.call(this,u,...a);}finally{cur=null;}};
+const _h=hurt;hurt=function(t,raw,m){
+  if(cur&&t===G.e)raw=Math.round((+raw||0)*(1+.06*cur._yy));
+  if(awk(t)){
+    if(t._dt!==G.turn){t._dt=G.turn;t._dg=3;}
+    if(t._dg>0){t._dg--;log('🕊️ <b>夢想天生</b>: Rodion ไม่รับดาเมจ','#fde047');return 0;}
+  }else if(G&&G.f&&G.f.includes(t)&&G.f.some(u=>awk(u)&&u.hp>0))raw=Math.round((+raw||0)*.75);
+  const d=_h.call(this,t,raw,m);
+  if(awk(t)){t.stag=0;}
+  return d;
+};
+const DEB=['burn','bleed','tremor','rupture','sinking','fragile','atkDown','defDown','bind','paralyze','scorch','vs_death','rm_seal'];
+const _ad=add;add=function(t,n,...a){if(awk(t)&&DEB.includes(n))return;return _ad.call(this,t,n,...a);};
+const _t=turn;turn=async function(){const r=await _t.apply(this,arguments);if(G&&G.f){G.f.forEach(u=>{if(awk(u)&&u.hp>0){u.stag=0;u.hp=Math.min(u.max,u.hp+Math.round(u.max*.08));}});rBattle();}return r;};
+const _fs=window.activateFantasySeal;
+window.activateFantasySeal=async function(i){
+  const u=G&&G.f&&G.f[i],go=awk(u)&&!G.busy&&u.rmSpell>=9&&u.hp>0&&!u.stag&&G.e&&G.e.hp>0;
+  await _fs.apply(this,arguments);
+  if(go&&G&&G.e&&G.e.hp>1){const x=Math.round(G.e.max*.1);G.e.hp=Math.max(1,G.e.hp-x);log(`☯️ <b>Fantasy Seal ขั้นสูงสุด</b>: -${x} True DMG`,'#fde047');rBattle();}
+};
+const _r=rBattle;rBattle=function(){wake();return _r.apply(this,arguments);};
+const _bl=window.blInfo;
+window.blInfo=function(i){
+  let h=_bl.apply(this,arguments);
+  if(!i||i.n!==N||!on())return h;
+  const c=h.lastIndexOf('<div class="lc-sp-wrap sr-extra-sp">');if(c>=0)h=h.slice(0,c);
+  return h+'<div class="lc-sp-wrap sr-extra-sp"><div class="lc-sp-hdr"><span>✦ Beyond Identity</span><span>พรแห่งศาลเจ้าฮาคุเร</span></div><div class="lc-sp-card sin-wrath"><div class="lc-sp-top"><span class="lc-sp-name">☯️ Skill 3-2: Fantasy Seal!</span><span class="lc-sp-pow">14+10×3 • 3 RED COINS</span></div><div class="lc-sp-desc">'+T.map(([n,d])=>`<div class="lc-sp-line"><b>[${n}]</b> ${d}</div>`).join('')+'</div></div></div>';
+};
+})();
+</script>
 <script id="rodion-beyond-js">
 (()=>{
 const K='oc-reimu-rodion',N='Hakurei Shrine Maiden : Rodion';
-const AB=['✦ BEYOND • พรแห่งศาลเจ้าฮาคุเร','wrath',0,0,{},'HP อย่างน้อย 380 • เริ่มด้วย Spell Card 9/9 และได้ +3 ทุกเทิร์น • Base Power +4 / Coin Power +3 • ดาเมจใส่บอส ×1.8 • รับดาเมจลดลง 45% • 夢想天生: ฟื้นจากการตาย 1 ครั้งด้วย HP 50%'];
+const AB=['✦ BEYOND • พรแห่งศาลเจ้าฮาคุเร','wrath',0,0,{},'HP อย่างน้อย 380 • เริ่มด้วย Spell Card 9/9 และได้ +3 ทุกเทิร์น • Base Power +4 / Coin Power +3 • ดาเมจใส่บอส ×1.8 • รับดาเมจลดลง 45%'];
 let old=null;
 const on=()=>{try{return !!(inv['rm-reimu-blessing']&&inv[K]);}catch(_){return false;}};
 const art=u=>{IMG.ocreimu=u;const i=ARTN.indexOf(N);if(i>=0)ARTF[i]=u;};
@@ -65843,7 +65915,7 @@ const sync=()=>{
   const B=window.BEYOND_IDENTITIES=window.BEYOND_IDENTITIES||[];
   if(on()){
     old={p:d.p,tag:d.tagText,port:d.port,img:IMG.ocreimu};
-    d.p=[AB,...d.p];d.tagText='✦ BEYOND IDENTITY • '+(old.tag||'');d.port=u;art(u);
+    d.p=window.RM_BEYOND_P;d.tagText='✦ BEYOND IDENTITY • '+(old.tag||'');d.port=u;art(u);
     const st=document.createElement('style');st.id='rm-beyond-css';st.textContent=`.pt-ocreimu{background-image:url("${u}")!important}`;document.head.appendChild(st);
     B.push({k:K,n:N,tier:'BEYOND IDENTITY',idn:d});window.ULT_NAMES?.add?.(N);
   }else{
