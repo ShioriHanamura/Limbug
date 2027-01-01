@@ -48934,7 +48934,8 @@ window.TEAM_SYNERGIES={DEFS:SYN_DEFS,evalSetup,evalBattle,open:openSynModal};
 <script id="boss-rush">
 (()=>{
 const LV=['Normal','Hard','Expert','Deadly','Merciless'],HEAL=.3;
-let pick=0;
+let pick=0,pickCnt=0; // 0=5, 1=10, 2=15, 3=Max
+const COUNTS=[[5,0.40,'5 บอส'],[10,0.75,'10 บอส'],[15,1.10,'15 บอส'],[0,1.50,'Max']];
 // รางวัลผ่านครบทุกเวฟ [Lunacy, Ticket IV, หลอดไฟ]
 const RW=[[1500,3,3],[2000,4,4],[2600,5,5],[3400,7,7],[4200,10,10]];
 const state=()=>{try{return Object.assign({clear:{},pick:{}},JSON.parse(localStorage.getItem('lcbDiffV1')||'{}'))}catch(e){return{clear:{},pick:{}}}};
@@ -48943,9 +48944,16 @@ const txt=(l,t,b)=>[`Lunacy +${l}`,t&&`Ticket IV ×${t}`,b&&`💡 ${b}`].filter(
 const reward=(R,win)=>{
   let [l,t,b]=RW[R.lv],note='';
   if(win){
+    const lvMult=1+0.5*R.lv;
+    const cntMult=(typeof R.cntMult==='number'?R.cntMult:1);
+    l=Math.max(100,Math.round(l*lvMult*cntMult));
+    t=Math.max(1,Math.round(t*lvMult*cntMult));
+    b=Math.max(1,Math.round(b*lvMult*cntMult));
+    note+=`<br>⚔️ โหมด ${R.q.length} บอส (×${cntMult.toFixed(2)})`;
+    if(R.lv>0)note+=`<br>🔥 โบนัสระดับ ${LV[R.lv]} (+${R.lv*50}%)`;
     const s=state(),best=s.clear.bossrush??-1;
     if(R.lv>best){
-      l*=2;t*=2;b*=2;note='<br>✨ ผ่านครั้งแรก รางวัล ×2'+(LV[R.lv+1]?`<br>🔓 ปลดล็อก <b>${LV[R.lv+1]}</b>`:'');
+      l*=2;t*=2;b*=2;note+='<br>✨ ผ่านครั้งแรก รางวัล ×2'+(LV[R.lv+1]?`<br>🔓 ปลดล็อก <b>${LV[R.lv+1]}</b>`:'');
       s.clear.bossrush=R.lv;try{localStorage.setItem('lcbDiffV1',JSON.stringify(s))}catch(e){}
     }
   }else{l=Math.round(l*.5*R.i/R.q.length);t=0;b=0;} // แพ้: ได้ครึ่งหนึ่งตามสัดส่วนเวฟที่ผ่าน
@@ -48955,14 +48963,31 @@ const reward=(R,win)=>{
   if(b&&typeof bagI!=='undefined'&&bagI){bagI.own=bagI.own||{};bagI.own.bulb=(parseInt(bagI.own.bulb,10)||0)+b;if(typeof svI==='function')svI();}
   return `<br>🎁 รางวัล Boss Rush: <b>${txt(l,t,b)}</b>${note}`;
 };
-const ids=()=>[...new Set(BOSS_LIST.map(b=>b.id).concat('the_outcast'))].filter(k=>!/dummy/i.test(k));
+const ids=()=>{
+  const list=BOSS_LIST.map(b=>b.id);
+  if(window.ENKIKU_BOSS)list.push('enkiku');
+  if(window.HASSAN_BOSS)list.push('hassan');
+  if(window.MUSASHI_BOSS)list.push('musashi');
+  if(window.SOLOMON_BOSS)list.push('solomon');
+  if(window.PRINCE_CHARMING_BOSS)list.push('prince_charming');
+  list.push('the_outcast');
+  return [...new Set(list)].filter(k=>!/dummy/i.test(k));
+};
 const units=g=>[...(g.f||[]),...(g.b||[])];
 const CARRY_TURN=['_skSpdTurn','_navT','fiReturnTurn','_drGuardTurn','_roomDecTurn','chUsedT','_mbSleepUsedTurn','_tdAssistTurn','_fvT','_ghT','_bdT','_lsTurn','_wvT','_phTurnSeen'];
 const CARRY_G=['dante','tree','_twActiveRole','_twPairChecked','_jcInfo','_jcReady','_hrRewindUsed','_alCloneCnt','_faSupCnt','_partnersActive'];
 const launch=(R,old)=>{
   const k=R.q[R.i];
   window._inForgottenStage=0;window.__rushLv=R.lv;
-  try{ if(k==='the_outcast')window.startOutcastStage(); else{diff=k;start(k);} }
+  try{
+    if(k==='the_outcast')window.startOutcastStage();
+    else if(k==='enkiku'&&window.ENKIKU_BOSS?.start)window.ENKIKU_BOSS.start();
+    else if(k==='hassan'&&window.HASSAN_BOSS?.start)window.HASSAN_BOSS.start();
+    else if(k==='musashi'&&window.MUSASHI_BOSS?.start)window.MUSASHI_BOSS.start();
+    else if(k==='solomon'&&window.SOLOMON_BOSS?.start)window.SOLOMON_BOSS.start();
+    else if(k==='prince_charming'&&window.PRINCE_CHARMING_BOSS?.start)window.PRINCE_CHARMING_BOSS.start();
+    else{diff=k;start(k);}
+  }
   finally{delete window.__rushLv;}
   G._rush=R;
   if(old){
@@ -48989,8 +49014,10 @@ const launch=(R,old)=>{
 window.startBossRush=()=>{
   if(!sel.length){rSetup();return;}
   pick=Math.min(pick,top()+1);
-  const q=ids();for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}
-  launch({q,i:0,lv:pick});
+  const allQ=ids();for(let i=allQ.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[allQ[i],allQ[j]]=[allQ[j],allQ[i]];}
+  const [lim,cntMult]=COUNTS[pickCnt]||COUNTS[3];
+  const q=lim>0?allQ.slice(0,Math.min(lim,allQ.length)):allQ;
+  launch({q,i:0,lv:pick,cntMult});
 };
 const _end=end;
 end=function(win){
@@ -49017,12 +49044,24 @@ rBattle=function(){
 const card=()=>{
   const grid=document.querySelector('#app .boss-grid');
   if(!grid||$('brCard'))return;
-  grid.insertAdjacentHTML('afterbegin',`<div id="brCard" class="pn" style="grid-column:1/-1;border-color:#fb923c"><b style="font-size:17px;color:#fed7aa">🔥 Boss Rush</b><div class="sm">สุ่มลำดับบอสทั้งหมด ${ids().length} ตัว (รวม Golden Apple) • ระหว่างเวฟ คนที่รอดฟื้น HP 30% คนที่ตายไม่ฟื้น • สแตกและสถานะตัวละครต่อเนื่องข้ามเวฟ</div><div class="row" style="gap:4px;margin:8px 0;flex-wrap:wrap">${LV.map((n,i)=>`<button type="button" data-l="${i}" ${i>top()+1?'disabled':''}>${i>top()+1?'🔒 ':''}${n}</button>`).join('')}</div><div class="sm" id="brRw" style="margin-bottom:8px"></div><button type="button" class="go" onclick="startBossRush()">เริ่ม Boss Rush</button></div>`);
+  grid.insertAdjacentHTML('afterbegin',`<div id="brCard" class="pn" style="grid-column:1/-1;border-color:#fb923c"><b style="font-size:17px;color:#fed7aa">🔥 Boss Rush</b><div class="sm">สุ่มลำดับบอสทั้งหมด ${ids().length} ตัว (รวม Golden Apple) • ระหว่างเวฟ คนที่รอดฟื้น HP 30% คนที่ตายไม่ฟื้น • สแตกและสถานะตัวละครต่อเนื่องข้ามเวฟ</div><div class="row" style="gap:4px;margin:8px 0;flex-wrap:wrap">${LV.map((n,i)=>`<button type="button" data-l="${i}" ${i>top()+1?'disabled':''}>${i>top()+1?'🔒 ':''}${n}</button>`).join('')}</div><div class="row" style="gap:4px;margin:6px 0;flex-wrap:wrap;align-items:center"><span class="sm" style="opacity:.85;margin-right:2px">จำนวนบอส:</span>${COUNTS.map(([lim,,lbl],i)=>`<button type="button" data-c="${i}">${lbl}${lim===0?` (${ids().length})`:''}</button>`).join('')}</div><div class="sm" id="brRw" style="margin-bottom:8px"></div><button type="button" class="go" onclick="startBossRush()">เริ่ม Boss Rush</button></div>`);
   const bs=$('brCard').querySelectorAll('[data-l]');
-  const paint=()=>bs.forEach(b=>{const on=+b.dataset.l===pick;b.style.borderColor=on?'#fb923c':'';b.style.fontWeight=on?'800':'';b.setAttribute('aria-pressed',on);});
-  const paintRw=()=>{$('brRw').innerHTML=`🎁 ผ่านครบ: ${txt(...RW[pick])}${pick>top()?' • <b>ครั้งแรก ×2</b>':''}`;};
+  const cs=$('brCard').querySelectorAll('[data-c]');
+  const paint=()=>{
+    bs.forEach(b=>{const on=+b.dataset.l===pick;b.style.borderColor=on?'#fb923c':'';b.style.fontWeight=on?'800':'';b.setAttribute('aria-pressed',on);});
+    cs.forEach(b=>{const on=+b.dataset.c===pickCnt;b.style.borderColor=on?'#38bdf8':'';b.style.fontWeight=on?'800':'';b.setAttribute('aria-pressed',on);});
+  };
+  const paintRw=()=>{
+    const [lim,cm,lbl]=COUNTS[pickCnt]||COUNTS[3];
+    const m=(1+0.5*pick)*cm;
+    const rl=Math.max(100,Math.round(RW[pick][0]*m)),rt=Math.max(1,Math.round(RW[pick][1]*m)),rb=Math.max(1,Math.round(RW[pick][2]*m));
+    const shown=lim>0?Math.min(lim,ids().length):ids().length;
+    $('brRw').innerHTML=`🎁 ผ่านครบ ${shown} บอส (${lbl} ×${cm.toFixed(2)}): ${txt(rl,rt,rb)}${pick>0?` <b>(+${pick*50}%)</b>`:''}${pick>top()?' • <b>ครั้งแรก ×2</b>':''}`;
+  };
   pick=Math.min(pick,top()+1);
-  bs.forEach(b=>b.onclick=()=>{pick=+b.dataset.l;paint();paintRw();});paint();paintRw();
+  bs.forEach(b=>b.onclick=()=>{pick=+b.dataset.l;paint();paintRw();});
+  cs.forEach(b=>b.onclick=()=>{pickCnt=+b.dataset.c;paint();paintRw();});
+  paint();paintRw();
 };
 new MutationObserver(card).observe($('app'),{childList:true,subtree:true});card();
 })();
@@ -60671,7 +60710,7 @@ const render=()=>{
     return;
   }
   if(view==='bonus')body='<div class="b2c">ยังไม่ได้กำหนด Bonus Units</div>';
-  else if(view==='stages')body='<div class="b2c">🚧 ด่านอีเว้นท์กำลังเตรียมเปิด</div>';
+  else if(view==='stages')body=`<div class="b2c" style="display:flex;align-items:center;gap:12px;text-align:left"><img src="${window.PC_IMG||''}" alt="Prince Charming" style="width:74px;height:74px;object-fit:contain;border-radius:10px;background:rgba(0,0,0,.45);border:1px solid rgba(251,191,36,.45);flex-shrink:0"><div style="flex:1;min-width:0"><b style="color:#fde047">👑 Prince Charming</b><div style="font-size:11.5px;opacity:.85">Wave 2 (D2) • HP 4,600 • Rapier / Chaotic Stabs / Prince's Glory<br>รางวัลชนะ: <b>🩸 250 แต้มอีเว้นท์</b></div></div><button type="button" class="b2b" data-fight-pc="1">⚔️ สู้</button></div>`;
   else if(view==='shop')body=SHOP.map(([id,n,q,c,st])=>{const left=st-(s.bought[id]||0);return `<div class="b2c"><b>${n} ×${q}</b> • เหลือ ${left}/${st}<button type="button" class="b2b" data-buy="${id}" ${left>0&&s.pts>=c?'':'disabled'}>แลก ${ICO} ${c}</button></div>`;}).join('');
   else if(view==='achs')body=ACHS.map(([id,n,need,pts])=>`<div class="b2c"><b>${n}</b> (${Math.min(s.wins,need)}/${need})<button type="button" class="b2b" data-ach="${id}" ${s.ach[id]||s.wins<need?'disabled':''}>${s.ach[id]?'รับแล้ว':'รับ '+ICO+' '+pts}</button></div>`).join('');
   else body=`<div class="b2c">อีเว้นท์ ${TITLE}<br>ชนะด่านอีเว้นท์เพื่อรับ ${ICO} แล้วนำไปแลกของใน Exchange</div>`;
@@ -60684,6 +60723,7 @@ const open=f=>{
   if(!r){r=document.createElement('div');r.id='bs2Root';document.body.appendChild(r);
     r.addEventListener('click',e=>{
       const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset,s=load();
+      if(d.fightPc){close();window.PRINCE_CHARMING_BOSS?.start?.();return;}
       if(d.b2){if(d.b2==='close')return close();view=d.b2;}
       else if(d.buy){const [id,n,q,c,st]=SHOP.find(x=>x[0]===d.buy);if(s.pts<c||(s.bought[id]||0)>=st)return;
         if(id==='lunacy'&&window.GEM_API?.add)window.GEM_API.add(q);
@@ -62901,6 +62941,205 @@ window.blInfo=function(i){
 };
 
 window.CASTORICE_API={idn:CA_IDN,char:CA_CH,isCA,isNW,summonNetherwing,wingsSweepRuins};
+})();
+</script>
+
+<style id="boss-prince-charming-css">
+.pc-hud{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;margin-top:6px;padding:5px 8px;border-radius:10px;background:linear-gradient(135deg,rgba(69,10,10,.9),rgba(30,27,75,.92));border:1px solid rgba(251,191,36,.55);font-size:10.5px;color:#fef3c7}
+.pc-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:99px;background:rgba(15,23,42,.75);border:1px solid rgba(251,191,36,.4);font-weight:700}
+.pc-chip img{width:14px;height:14px;object-fit:contain;image-rendering:pixelated}
+.pc-chip.glory{background:rgba(161,98,7,.52);border-color:#fde047;color:#fef08a}
+</style>
+<script id="boss-prince-charming-js">
+(()=>{
+const ID='prince_charming',NAME='Prince Charming',SHORT='Prince Charming';
+const PORT="data:image/webp;base64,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";
+const ICO_SLEEP="data:image/webp;base64,UklGRu4BAABXRUJQVlA4IOIBAACQCwCdASoYABgAPlEijESjoiEUBqg4BQS0AE6ZmhzMWFnPZQN5o/XSYq4KB+QGlExnjRgNYA8DnyO/Qv/F9wL+Ofy3/Lfmx/beQr/VUOzal43I/4qumTJVhqfIfuewDFexvpXxQAD2v/05/459JnlaVe/fnJhHpD8YaUOVvlUnbUJXBh8LyxAygkTwfLXWRTHVYj7KtpbWUnv07ipPu46Ly1TDiCKLjfhxrZVPvO8rfXjCdV0+Lxlckd9JqrhhmF+zHTZb6eXp6lZbp2SgX4gmecUYR/+KoJAWU6jLy/hzyCtt4HF8rgpNl53vIhbXd3O7AjUPd1ExZ9cmCPUl4pQBm6tfk+jS3/6lD/+RLE+rcVlfHRPRrpi2wMDP/Nx7jKrUoBh5IvT/ea/h9CNNx2BU/+Iuqys2lfVtCTg1MR5UOK/pJeUELy/no8sqDdQz5/gpBiuK2hBAwPLUrzfc4T997Wj1tVhetRnmpG+uFt/MsC7pmTHFj8T33hyQbH+qsNJZAkTbixT+0P4pk/qrZuVDKdmRnpTOhvIbzrdmJVEiiCd7ahocr1BaD/cXsOXkHPlp/mS9iMebFQZ/OJ5YNbdJWPG46tPuXdUd/K+ZelPJTcyaYaGLW0cI4MoFVSubVQAAAA==";
+const ICO_GLORY="data:image/webp;base64,UklGRjgCAABXRUJQVlA4ICwCAAAQDQCdASoYABgAPlEijkWjoiEUBAA4BQSgCdMoRwJzU8xtlmJN6AnwCexfXPxkz9OSBfH/8vpEX9z/IzZCf6B/kvtV+Bb+w8qfyz/w/cE/jn83/zv5m8Zv+rodm1oKYFLWOG1eA97T4qAQU3FzCKJwAAD2v/05/4519pz7kY1epMZU7PRAYMljJn1bhKPFjBTiid4vIhcs/uhjlp4b2Ial/BR7/L31KXbBI44w7/L/+kTV7ZCr5vUBXgtA8wRgPr8aPPrGcrTH5KWAbB/6BH35juAlmYJBRn/hJ9+H6f/+EGSp8f3iqw5AyVhZ2P3Ri8uv1kn4fBCQ3AD+HLfktQYYY1afqMWM8YkU5tkOZs2fZQPsm+2bJvC03aUSD/TfdtFf+yylJUZcXX2RgL4bcit1DzpymETNmfRZP/JOPApIcsGjf+0m44ndnJP4h6+83lxqhmMx/IjvVqlZVSwEqruF1Qr0eMnnWoVG2kQ1Y4xTS5jlpiNe3wlN7QBr9IDKuvTx7anaFhEUvUV7g87Nixjv7lai5/UPnpFd3Pp/CrVtFv4fNJYS8NixVb954mSm/9LqWri3VMQyoUXvMFQf8zikj10EkGUPB/3O/jHppUiq7G1ovlNhb2D1V/HkT+EEfGAH97DGwvXY4+4Dv+scMX/5jQ88Li4PV31dA3sN3KBFuKprrfc2dOVwrV2sLofX/XOZxi/Bn+NueMxgFAT6Hmw1j22YoDybv09sAAAA";
+window.PC_IMG=PORT;
+if(typeof IMG!=='undefined'&&IMG)IMG[NAME]=PORT;
+if(typeof ARTN!=='undefined'&&Array.isArray(ARTN)&&typeof ARTF!=='undefined'&&Array.isArray(ARTF)){
+  const i=ARTN.indexOf(NAME);if(i<0){ARTN.push(NAME);ARTF.push(PORT);}else ARTF[i]=PORT;
+}
+const isPC=()=>!!(typeof G!=='undefined'&&G&&G.e&&G.e.id===ID);
+const say=(m,c='#fde047')=>{if(typeof log==='function')log(m,c);};
+
+// Skills modeled after real Black Souls II Prince Charming
+const PC_RAPIER={name:'Rapier',sin:'pride',type:'pierce',base:8,cp:5,coins:2,unbr:1,pcKind:'rapier',fx:'',desc:'Unavoidable • โจมตีทะลวง • มีโอกาส 45% แปะ Sleep (100% เมื่อเปิด Prince\'s Glory)'};
+const PC_CHAOTIC={name:'Chaotic Stabs',sin:'wrath',type:'pierce',base:7,cp:5,coins:4,unbr:1,pcKind:'chaotic',fx:'',desc:'Unavoidable • โจมตีสุ่ม 3 คน (ปลดล็อก HP < 75% • CD 3) • มีโอกาส 45% แปะ Sleep (100% เมื่อเปิด Prince\'s Glory)'};
+const PC_GLORY={name:"Prince's Glory",sin:'sloth',type:'guard',base:10,cp:4,coins:1,guard:1,pcKind:'glory',fx:'',desc:'Buff 2 เทิร์น (CD 5 • เหลือ CD 3 เมื่อ HP ≤ 50%): ATK +50%, SPD +3, PDR/DEF +50%, Rapier & Chaotic Stabs แปะ Sleep 100% แต่รับ Burn/Bleed แรงขึ้น +35%'};
+
+const pickPlans=(E)=>{
+  const hpPct=E.hp/Math.max(1,E.max);
+  const plans=[];
+  const slots=hpPct<=0.5?4:3;
+  for(let i=0;i<slots;i++){
+    const r=Math.random();
+    if((E._pcGloryCd||0)<=0&&i===0&&(hpPct<=0.5?r<0.55:r<0.32)){
+      plans.push({...PC_GLORY});
+      E._pcGloryCd=hpPct<=0.5?3:5;
+    }else if(hpPct<0.75&&(E._pcChaoticCd||0)<=0&&r<0.52){
+      plans.push({...PC_CHAOTIC});
+      E._pcChaoticCd=3;
+    }else{
+      plans.push({...PC_RAPIER});
+    }
+  }
+  return plans;
+};
+
+const trySleep=(t,E)=>{
+  if(!t||t.hp<=0)return;
+  const chance=(E._pcGloryTurns||0)>0?1.0:0.45;
+  if(Math.random()<chance){
+    t.st=t.st||{};
+    t.st.stun=1;
+    t.stag=Math.max(t.stag||0,1);
+    say(`<img src="${ICO_SLEEP}" style="width:14px;height:14px;vertical-align:middle"> <b>${t.name}</b> ติดสถานะ <b>Sleep</b> จาก <b>${NAME}</b>!`,'#f472b6');
+  }
+};
+
+const startPC=()=>{
+  if(typeof sel!=='undefined'&&!sel.length){if(typeof rSetup==='function')rSetup();return;}
+  diff=ID;
+  if(typeof PA0!=='undefined')Object.assign(PA,PA0);
+  const all=(typeof sel!=='undefined'?sel:[]).map((s,i)=>mk(D.find(d=>d.id==s)||(window.SPECIAL_CHARS||[]).find(c=>c.id==s),i+1));
+  G={turn:1,busy:0,logs:[],res:{wrath:2,lust:1,sloth:2,gluttony:1,gloom:2,pride:2,envy:1},f:all.slice(0,7),b:all.slice(7),
+    e:{id:ID,name:NAME,rank:'BLACK SOULS II • D2',atk:205,def:155,hp:4600,max:4600,thr:2300,sp:20,spd:7,stag:0,st:{},it:[],phase:1,
+      _bs2Ev:1,_pcGloryTurns:0,_pcGloryCd:1,_pcChaoticCd:0,
+      res:{slash:.75,pierce:.75,blunt:1,wrath:1.25,lust:1,sloth:.8,gluttony:1,gloom:1,pride:.8,envy:1.2}}};
+  G.bn=Math.max(0,7-Math.min(7,all.length));
+  G.e.it=pickPlans(G.e);
+  if(typeof setBonus==='function')setBonus();
+  say(`👑 <b>${NAME}</b> (Black Souls II) ปรากฏตัว! — ระวัง <b>Sleep</b> และใช้ <b>Burn / Bleed</b> เมื่อเขาเปิด <b>Prince's Glory</b>`,'#fde047');
+  if(typeof rBattle==='function')rBattle();
+};
+
+const _startPC=start;
+start=function(b){
+  const id=b||(typeof diff!=='undefined'?diff:'');
+  if(id!==ID)return _startPC.apply(this,arguments);
+  return startPC();
+};
+
+if(typeof nextTurn==='function'&&!window._pcNtWrap){
+  window._pcNtWrap=1;
+  const _oNtPC=nextTurn;
+  nextTurn=function(){
+    if(isPC()&&G&&G.e){
+      if((G.e._pcGloryTurns||0)>0)G.e._pcGloryTurns--;
+      if((G.e._pcGloryCd||0)>0)G.e._pcGloryCd--;
+      if((G.e._pcChaoticCd||0)>0)G.e._pcChaoticCd--;
+      if((G.e._pcGloryTurns||0)>0){
+        G.e.spd=10;G.e.atk=308;
+      }else{
+        G.e.spd=7;G.e.atk=205;
+      }
+      G.e.it=pickPlans(G.e);
+    }
+    return _oNtPC.apply(this,arguments);
+  };
+}
+
+if(typeof hurt==='function'&&!window._pcHurtWrap){
+  window._pcHurtWrap=1;
+  const _oHurtPC=hurt;
+  hurt=function(t,raw,mult){
+    if(isPC()&&t===G.e&&(G.e._pcGloryTurns||0)>0){
+      const hasDOT=!!(t.st&&(t.st.burn||t.st.bleed));
+      raw=Math.round((+raw||0)*(hasDOT?1.35:0.55));
+    }
+    return _oHurtPC.call(this,t,raw,mult);
+  };
+}
+
+if(typeof atk==='function'&&!window._pcAtkWrap){
+  window._pcAtkWrap=1;
+  const _oAtkPC=atk;
+  atk=async function(u,sk,coins,stag){
+    if(isPC()&&u===G.e&&sk&&sk.pcKind==='glory'){
+      G.e._pcGloryTurns=2;
+      say(`<img src="${ICO_GLORY}" style="width:14px;height:14px;vertical-align:middle"> <b>${NAME}</b> ร่าย <b>Prince's Glory</b>! (ATK +50%, PDR 50%, Sleep 100% นาน 2 เทิร์น • แพ้ Burn/Bleed +35%)`,'#fde047');
+      return;
+    }
+    const res=await _oAtkPC.apply(this,arguments);
+    if(isPC()&&u===G.e&&sk&&G&&Array.isArray(G.f)){
+      if(sk.pcKind==='rapier'){
+        const alive=G.f.filter(x=>x&&x.hp>0);
+        if(alive.length)trySleep(alive[Math.floor(Math.random()*alive.length)],G.e);
+      }else if(sk.pcKind==='chaotic'){
+        const alive=G.f.filter(x=>x&&x.hp>0);
+        for(let k=0;k<Math.min(3,alive.length);k++){
+          const tg=alive[Math.floor(Math.random()*alive.length)];
+          if(tg&&tg.hp>0){
+            const d=Math.max(15,Math.round(G.e.atk*0.32));
+            hurt(tg,d,1);
+            trySleep(tg,G.e);
+          }
+        }
+        say(`⚔️ <b>Chaotic Stabs</b> แทงรัวใส่เป้าหมายสุ่ม 3 คน!`,'#f87171');
+      }
+    }
+    return res;
+  };
+}
+
+if(typeof end==='function'&&!window._pcEndWrap){
+  window._pcEndWrap=1;
+  const _oEndPC=end;
+  end=function(win){
+    const wasPC=isPC()&&!(G&&G._rush);
+    const r=_oEndPC.apply(this,arguments);
+    if(win&&wasPC&&window.BS2_EVENT){
+      window.BS2_EVENT.addWin();
+      window.BS2_EVENT.addPoints(250);
+      say(`🩸 ชนะ <b>${NAME}</b>! ได้รับแต้มอีเว้นท์ Black Souls II <b>+250</b>`,'#fb7185');
+    }
+    return r;
+  };
+}
+
+if(typeof rBattle==='function'&&!window._pcRbWrap){
+  window._pcRbWrap=1;
+  const _oRbPC=rBattle;
+  rBattle=function(){
+    const r=_oRbPC.apply(this,arguments);
+    if(isPC()&&G&&G.e){
+      const eb=document.querySelector('#enemy, .enemy, #ec');
+      if(eb&&!eb.querySelector('.pc-hud')){
+        const gl=G.e._pcGloryTurns||0;
+        const hpPct=Math.round(G.e.hp/Math.max(1,G.e.max)*100);
+        const hud=document.createElement('div');
+        hud.className='pc-hud';
+        hud.innerHTML=`<span class="pc-chip${gl>0?' glory':''}"><img src="${ICO_GLORY}" alt="">${gl>0?`Prince's Glory (${gl}T)`:'Glory CD '+(G.e._pcGloryCd||0)}</span><span class="pc-chip"><img src="${ICO_SLEEP}" alt="">Sleep ${gl>0?'100%':'45%'}</span><span class="pc-chip">${hpPct<75?'⚔️ Chaotic Stabs ปลดแล้ว':'🔒 Chaotic Stabs (<75%)'}</span>`;
+        eb.appendChild(hud);
+      }
+    }
+    return r;
+  };
+}
+
+if(typeof BOSS_LIST!=='undefined'&&Array.isArray(BOSS_LIST)&&!BOSS_LIST.some(b=>b.id===ID)){
+  BOSS_LIST.push({
+    id:ID,name:NAME,rank:'BLACK SOULS II • D2',
+    sub:'Wonderland rise again • Event Boss',
+    hp:4600,thr:2300,img:PORT,battleImg:PORT,
+    bg:'radial-gradient(circle at 50% 30%,#450a0a,#09090b 75%)',
+    weak:['wrath','envy'],
+    desc:'อัศวินเจ้าชายแห่ง Black Souls II ใช้ Rapier & Chaotic Stabs แปะ Sleep (45% → 100% ใต้ Prince\'s Glory) • จุดอ่อน: Burn / Bleed เมื่อเปิด Glory',
+    guide:{
+      title:NAME,img:PORT,
+      stats:'HP 4,600 (Stagger 2,300) • ATK 205 • DEF 155 • SPD 7 • ต้าน Slash/Pierce ×0.75 • แพ้ Wrath/Envy • ใต้ Glory แพ้ Burn/Bleed +35%',
+      passives:[
+        ["Prince's Glory",'ATK +50%, SPD +3, PDR/DEF +50% นาน 2 เทิร์น และเพิ่มโอกาสแปะ Sleep เป็น 100% แต่จะแพ้ Burn/Bleed แรงขึ้น +35%'],
+        ['Chaotic Stabs (<75% HP)','แทงสุ่ม 3 คน (Unavoidable • CD 3) พร้อมโอกาสแปะ Sleep']
+      ],
+      tip:'พกตัวละครสาย Burn หรือ Bleed มาแก้ทางตอน Prince\'s Glory เปิดใช้งาน'
+    }
+  });
+}
+
+window.PRINCE_CHARMING_BOSS={id:ID,name:NAME,short:SHORT,img:PORT,start:startPC};
 })();
 </script>
 
