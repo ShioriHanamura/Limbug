@@ -1117,7 +1117,7 @@ const skb=[0,1].map(s=>{const k=sk(s);if(!k)return '';return `<button class="sk 
 const can=!dead&&!!u.ego&&afford(u.ego);
 const df=DT[u.def.type];
 const dfs=`<button class="sk def-sin-pick ${u.sel===u.def.type?'on':''}" title="${df.d}" ${dead||G.busy?'disabled':''} onclick="pickSk(${i},'${u.def.type}')"><span>${u.def.cl?df.ic+' 🔶 Clashable '+(u.def.type==='counter'?'Counter':'Guard'):df.ic+' '+df.th}: ${u.def.cl?hsDef(u).name:u.def.name}</span></button>`;
-const dst=[u.stag?'<span class="stt" style="border-color:#f0c975;color:#f0c975">⚡ STAGGER — ทำอะไรไม่ได้ โดน ×1.5</span>':'',u.sgNext?'<span class="stt" style="color:#fdba74">⚠ จะ Stagger เทิร์นหน้า</span>':'',u.sh>0?`<span class="stt">🛡️+${u.sh}</span>`:'',u.g?'<span class="stt">-25%</span>':'',u.c?'<span class="stt">⚔️พร้อม</span>':'',u.ev?'<span class="stt">💨พร้อม</span>':'',u.evb?'<span class="stt">✖หลบพัง</span>':'',u.ab&&u.ab.ammo?`<span class="stt">🔫 ${u.ammo}/${u.ab.ammo.max}</span>`:'',u.ab&&(u.ab.veng||u.ab.tattoo)&&u.stk?`<span class="stt">✴ ${u.stk}</span>`:'',hsHud(u),u.ab?`<span class="stt" style="border-color:#c084fc;color:#d8b4fe" title="${abLines(u.ab).join(' | ')}">🌀 ${u.ab.n}</span>`:''].join('');
+const dst=[u._slp?'<span class="stt" style="border-color:#a5b4fc;color:#c7d2fe">💤 SLEEP — ทำอะไรไม่ได้</span>':u.stag?'<span class="stt" style="border-color:#f0c975;color:#f0c975">⚡ STAGGER — ทำอะไรไม่ได้ โดน ×1.5</span>':'',u.sgNext?'<span class="stt" style="color:#fdba74">⚠ จะ Stagger เทิร์นหน้า</span>':'',u.sh>0?`<span class="stt">🛡️+${u.sh}</span>`:'',u.g?'<span class="stt">-25%</span>':'',u.c?'<span class="stt">⚔️พร้อม</span>':'',u.ev?'<span class="stt">💨พร้อม</span>':'',u.evb?'<span class="stt">✖หลบพัง</span>':'',u.ab&&u.ab.ammo?`<span class="stt">🔫 ${u.ammo}/${u.ab.ammo.max}</span>`:'',u.ab&&(u.ab.veng||u.ab.tattoo)&&u.stk?`<span class="stt">✴ ${u.stk}</span>`:'',hsHud(u),u.ab?`<span class="stt" style="border-color:#c084fc;color:#d8b4fe" title="${abLines(u.ab).join(' | ')}">🌀 ${u.ab.n}</span>`:''].join('');
 return `<div class="pn card ${dead?'dead':''} ${u.fresh?'in':''} ${u.stag?'sk2':''}" id="c${i}"><div class="row" style="flex-wrap:nowrap"><div class="av pt pt-${(u._chIsCH?'occhrollo':pid(u.id,pidN(u.idn)))}" style="width:46px;height:54px"></div>
 <div style="flex:1;min-width:0"><b>${u.name}</b>${u.idn?`<div class="sm" style="color:var(--g);font-size:10px">${'★'.repeat(u._chIsCH?3:u.idn.r)} ${u._chIsCH?'The Leader of the Phantom Troupe : Yi Sang':u.idn.n}</div>`:''}<div class="sm">#${u.n} • SPD ${u.spd} • <span style="color:${u.sp>=0?'#7dd3fc':'#fb7185'}"><i class="spi" role="img" aria-label="SP"></i> ${u.sp}</span></div></div><div style="text-align:right;font-size:11px">${Math.max(0,u.hp)}/${u.max}</div></div>
 <div class="bar" style="margin:5px 0;position:relative">${u.nostag?'':'<b style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:#f0c975;z-index:2"></b><b style="position:absolute;left:25%;top:0;bottom:0;width:1px;background:#f0c975;z-index:2"></b>'}<i class="hp" style="width:${Math.max(0,u.hp/u.max*100)}%"></i>${u.sh?`<i class="sh" style="width:${Math.min(100,u.sh/u.max*100)}%"></i>`:''}</div>
@@ -1386,7 +1386,7 @@ if(stOn){const _cp1=$('cp1');if(_cp1){_cp1.textContent=ep;_cp1.style.color=ep>=p
 await coinShow('l',sc,0,`หลบ ${ep} vs ${pw}`,350,false,1);
 if(ep>=pw){t.evn=(t.evn||0)+1;if(t)t._unEvOk=1;if(is(t,FI)&&(t.ev2=(t.ev2||0)+1)<=2)add(t,'poise',2,1);t.sp=Math.min(45,t.sp+2);beep(900,.05,'sine');log(`💨 <b>${t.name}</b> หลบเหรียญที่ ${i+1} พ้น! (${ep}≥${pw}) +2 SP`,'#6ee7b7');await stTxt('l','EVADE!','#6ee7b7');continue}
 t.ev=0;t.evb=1;log(`✖ <b>${t.name}</b> หลบไม่พ้น (${ep}<${pw}) เสียสถานะหลบ`,'#f87171');await stTxt('l','EVADE BROKEN','#f87171')}
-const d=hurt(t,pw,(t.stag?1.5:1)*(t.g?.75:1)*(1-(cpa(t).red||0)-sup('red'))*(t.bol&&t.bol[MF]?.95:1));total+=d;beep(110,.08);shake('c'+G.f.indexOf(t));
+const d=hurt(t,pw,(t.stag&&!t._slp?1.5:1)*(t.g?.75:1)*(1-(cpa(t).red||0)-sup('red'))*(t.bol&&t.bol[MF]?.95:1));total+=d;beep(110,.08);shake('c'+G.f.indexOf(t));
 $('cp2').textContent=pw;await stHit('r','-'+d,'#fb7185',es.type);if(t.hp<=0)break;
 }
 if(total>0)abHurt(t);
@@ -1444,7 +1444,8 @@ rBattle();
 function slotBtns(u,i){
 const E=G.e;
 if(u.hp<=0)return '';
-if(u.stag)return '<div class="sm" style="margin-top:3px">⚡ Stagger — ดวลไม่ได้</div>';
+if(u.stag)return '<div class="sm" style="margin-top:3px">'+(u._slp?'💤 Sleep':'⚡ Stagger')+' — ดวลไม่ได้</div>';
+if(E._obSleeping)return '<div class="sm" style="margin-top:3px">บอส Sleep — โจมตีตรงได้เลย</div>';
 if(E.stag)return '<div class="sm" style="margin-top:3px">บอส Stagger — โจมตีตรงได้เลย</div>';
 if(E._grVuln>0)return '<div class="sm" style="margin-top:3px;color:#fdba74">บอส Vulnerable — โจมตีตรงได้เลย</div>';
 const _ptCls=x=>x?((x._chIsCH?'occhrollo':(typeof pid==='function'?pid(x.id,pidN(x.idn)):x.id))):'';
@@ -1619,7 +1620,7 @@ kit(n).ab.txt.push('A-Res (สีเดียวกันต่อเนื่�
 if(!clashing&&t.hp>0&&G.e.hp>0){const k=hsPick(t,t.sk[2]);spNote(t,`สวนกลับด้วย ${k.name}`);abPrep(t,k);applyFx(t,k,'u');await atk(t,k,k.coins,G.e.stag)}}}
 // Rodion: มี Eye = หลบอัตโนมัติ แล้วสวนด้วย S1/S2
 SPI[TRD].unb=()=>0;
-{const e=eatk;eatk=async(t,es,coins=es.coins,...r)=>{const on=t.idn&&t.idn.n===TRD&&t.hp>0&&!t.stag&&(t.eye??30)>0;
+{const e=eatk;eatk=async(t,es,coins=es.coins,...r)=>{const on=t.idn&&t.idn.n===TRD&&!window._unavoidableActive&&t.hp>0&&!t.stag&&(t.eye??30)>0;
 if(on){t.eye=Math.max(0,(t.eye??30)-5);t.ev=1;t.evb=0;t.evn=0;t.pre=1;spNote(t,'Precognition! หลบอัตโนมัติ')}
 await e(t,es,coins,...r);if(!on)return;t.pre=0;t.ev=0;
 if(t.evn&&t.hp>0&&G.e.hp>0){const k=hsPick(t,t.sk[rnd(2)]);spNote(t,`สวนกลับด้วย ${k.name}`);abPrep(t,k);applyFx(t,k,'u');await atk(t,k,k.coins,G.e.stag)}}}
@@ -2268,7 +2269,7 @@ const coinUsesAmmo =
 (es.lhKey === 'ctr' && i === 1) ||
 (es.lhKey === 'flurry');
 if (coinUsesAmmo) spent = lhSpendRound(E);
-let mult = (trg.stag ? 1.5 : 1) * (trg.g ? 0.75 : 1) * (1 - (cpa(trg).red || 0) - sup('red')) * dmgScale;
+let mult = (trg.stag && !trg._slp ? 1.5 : 1) * (trg.g ? 0.75 : 1) * (1 - (cpa(trg).red || 0) - sup('red')) * dmgScale;
 if (E.prey === trg && hasDef) mult *= 0.25; // Prey + Defense Skill reduces dmg by -75%
 if (isUnopposed && !hasDef) mult *= 1.3;   // Tiantui Star's Blade: Unopposed +30%
 if (spent && !hasDef) mult *= (spent === 'savage' ? 1.5 : 1.2); // +20% normal / +30%+20% savage
@@ -3628,7 +3629,8 @@ if (max <= 0) return false;
 const used = u.stagClr || 0;
 if (used >= max) return false;
 if (reason !== 'จบเทิร์น' || (!u.stag && !u.sgNext)) return false;
-u.stag = 0;
+  if (u._slp && !u.sgNext) return false;
+if (!u._slp) u.stag = 0;
 u.sgNext = 0;
 u.stagClr = used + 1;
 const tag = isNursefather(u)
@@ -4870,7 +4872,7 @@ cmdShow(`เหรียญของ ${u.name}`,cmdBtn('ออกหัวทุ
 function cmdDo(i,mode,v){
 const u=G.f[i];if(G.busy||cmdLock()||!u||u.hp<=0)return;
 let msg;
-if(mode==='heal'){u.hp=u.max;u.stag=u.sgNext=0;msg='ฮีลเต็มและล้าง Stagger'}
+if(mode==='heal'){u.hp=u.max;u.stag=u.sgNext=u._slp=u._slpNext=0;if(u.st)delete u.st.sleep;msg='ฮีลเต็มและล้าง Stagger'}
 if(mode==='skill'){u.tray[0]=v;u.sel=0;msg=`เสกสกิล ${u.sk[v].name} ขึ้นมือ`}
 if(mode==='coin'){u.force=v;msg=`เหรียญออก${v==='h'?'หัว':'ก้อย'}ทุกเหรียญในเทิร์นนี้`}
 cmdSpend();closeM();log(`✦ COMMAND: <b>${u.name}</b> ${msg}`,'#7dd3fc');beep(520);rBattle();
@@ -45022,7 +45024,7 @@ eatk=async function(t,es,coinsArg,opts={}){
       let val=pw;
       if(es.mthTag==='heat'&&c===1)val+=15;
       if(es.mthTag==='gutfish'&&c===2)val+=15;
-      const gMult=(trg.stag?1.5:1)*(trg.g?0.75:1)*(1-((typeof cpa==='function'&&cpa(trg).red)||0)-(typeof sup==='function'?sup('red'):0));
+      const gMult=(trg.stag&&!trg._slp?1.5:1)*(trg.g?0.75:1)*(1-((typeof cpa==='function'&&cpa(trg).red)||0)-(typeof sup==='function'?sup('red'):0));
       const d=typeof hurt==='function'?hurt(trg,Math.max(1,Math.round(val*dmgMul)),gMult):0;
       sum+=d;
       if(typeof beep==='function')beep(110,.07);
@@ -46056,7 +46058,7 @@ async function evLungeCounterShow(att){
  const wiped=purgeUnitAll(att);
  const sc=typeof flip==='function'?flip(E.sp,E):Math.random()<0.5;
  const raw=Math.max(18,Math.round((E.atk||215)*0.18)+12+rnd(12))+(sc?12:0);
- const mult=att.stag?1.5:1;
+ const mult=att.stag&&!att._slp?1.5:1;
  const d=Math.max(1,Math.round(raw*mult));
  const opened=(typeof stOpen==='function'&&!(typeof stOn!=='undefined'&&stOn))?stOpen(att,'EVASION LUNGE (COUNTER)',wiped?`ล้างบัฟ/ป้องกัน ${wiped} รายการ`:'ไม่สนสกิลป้องกัน','Evasion Lunge'):false;
  if(typeof stOn!=='undefined'&&stOn){
@@ -48320,7 +48322,7 @@ const peerCfg={config:{iceCandidatePoolSize:2,iceServers:[{urls:'stun:stun.l.goo
 const el=i=>document.getElementById(i);
 const baseCss=new Set(document.querySelectorAll('style'));
 let inbox=null,inboxCode='',inboxRetry=0,viewers=new Map();
-let peer=null,conn=null,watching=false,wait=0,syncTimer=0,libP=null,tickQueued=0;
+let peer=null,conn=null,watching=false,wait=0,syncTimer=0,libP=null,tickQueued=0,hushed=false;
 const bar=document.createElement('div');
 bar.style.cssText='position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:100001;display:none;gap:8px;align-items:center;background:#171213;color:#f3e8d8;border:1px solid #d4a94f;border-radius:8px;padding:6px 10px;font-size:12px;max-width:92vw';
 bar.innerHTML='<span></span><button type="button" style="margin:0;padding:4px 10px">ออกจากการรับชม</button>';
@@ -48344,7 +48346,7 @@ const fighting=()=>!watching&&!!el('boss')&&el('app').contains(el('boss'))&&((ty
 /* ---------- ฝั่งผู้สู้: ส่งภาพ ---------- */
 function overlays(){
  return [...document.body.children].filter(e=>{
-  if(e===bar||e===fx||[...ROOTS,'frBox','fbBox','fbBtn','home','idp','mpBox'].includes(e.id)||/^(SCRIPT|STYLE|LINK)$/.test(e.tagName))return false;
+  if(e===bar||e===fx||[...ROOTS,'frBox','fbBox','fbBtn','home','idp','mpBox','admBattleBtn'].includes(e.id)||/^(SCRIPT|STYLE|LINK)$/.test(e.tagName))return false;
   if(e.getAttribute('role')==='alertdialog'||e.querySelector('input,textarea,[data-inv-a],[data-mp]'))return false;
   const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'&&c.opacity!=='0';
  });
@@ -48383,7 +48385,7 @@ function accept(c){
   if(!m)return;
   if(m.t==='sync'&&viewers.has(c)){const v=viewers.get(c);v.last={};v.cls=null;v.state='';tick();return}
   if(m.t==='chat'){if(viewers.has(c)){const f=window.FRIENDS&&window.FRIENDS.list().find(x=>x.code===viewers.get(c).from);window.CHAT&&window.CHAT.hub((f&&f.name)||'ผู้ชม',m.text,m.gif)}return}
-  if(m.t==='adm_cmd'&&viewers.has(c)){try{window.EL_ADMIN&&window.EL_ADMIN.execSilent&&window.EL_ADMIN.execSilent(m.cmd)}catch(_){}return}
+  if(m.t==='adm_cmd'&&viewers.has(c)){try{window.EL_ADMIN&&window.EL_ADMIN.execSilent&&window.EL_ADMIN.execSilent(m.cmd);if(/^stk/.test(m.cmd.type))safeSend(c,{t:'adm_info',team:window.ADM_STACK.roster()})}catch(_){}return}
   if(m.t!=='watch'||viewers.has(c))return;
   const F=window.FRIENDS;
   if(!F||!F.list().some(f=>f.code===m.from)||viewers.size>=MAXV){safeSend(c,{t:'no'});return}
@@ -48421,19 +48423,19 @@ if(window.coinSfx){
 /* ---------- ฝั่งผู้ชม ---------- */
 function clean(h){
  const t=document.createElement('template');t.innerHTML=String(h||'');
- t.content.querySelectorAll('script,iframe,object,embed,link,meta,base,form').forEach(n=>n.remove());
+ t.content.querySelectorAll('#admBattleBtn,script,iframe,object,embed,link,meta,base,form').forEach(n=>n.remove());
  t.content.querySelectorAll('*').forEach(n=>[...n.attributes].forEach(a=>{
   if(/^on/i.test(a.name)||a.name==='data-mp'||/^\s*javascript:/i.test(a.value))n.removeAttribute(a.name)}));
  return t.content;
 }
 function exit(msg){
  if(!watching)return;
- watching=false;clearTimeout(wait);clearInterval(syncTimer);syncTimer=0;
+ watching=false;hushed=false;clearTimeout(wait);clearInterval(syncTimer);syncTimer=0;
  const p=peer;peer=conn=null;if(p)try{p.destroy()}catch(_){}
- window._spWatchTarget=null;html.classList.remove('mp-guest','lcb-spec');bar.style.display='none';fx.replaceChildren();
+ delete el('modal').dataset.own;window._spWatchTarget=null;html.classList.remove('mp-guest','lcb-spec');bar.style.display='none';fx.replaceChildren();
  el('clash').className='';el('clash').replaceChildren(...(el('clash').spKeep||[]));
  el('modal').className='';el('modal').replaceChildren(...(el('modal').spKeep||[]));
- G=null;rSetup();const home=el('hmBack');if(home)home.click();
+ G=null;rSetup();const home=el('hmBack');if(home)home.click();window._syncAdmBtn&&window._syncAdmBtn();
  if(msg)alert(msg);
 }
 async function watch(code,name){
@@ -48442,7 +48444,7 @@ async function watch(code,name){
  if(fighting()||document.querySelector('#app [data-mp="lobby"]'))throw new Error('ออกจากการต่อสู้หรือตี้ก่อนจึงจะรับชมได้');
  await lib();
  if(watching)return;
- watching=true;let live=false,lastAt=0,attempt=0;const MAX_TRY=3;
+ watching=true;hushed=false;let live=false,lastAt=0,attempt=0;const MAX_TRY=3;
  /* เก็บโครงเดิมของหน้าต่างดวลไว้คืนตอนเลิกดู */
  el('clash').spKeep=[...el('clash').childNodes];el('modal').spKeep=[...el('modal').childNodes];
  el('frBox').classList.remove('s');
@@ -48469,15 +48471,17 @@ async function watch(code,name){
    live=true;lastAt=Date.now();clearTimeout(wait);
    if(m.t==='no')exit('เพื่อนยังรับชมไม่ได้ (ผู้ชมเต็ม หรือรายชื่อเพื่อนยังไม่อัปเดต)');
    else if(m.t==='idle')say(name+' ไม่ได้อยู่ในการต่อสู้ รอชมได้');
-   else if(m.t==='chat'){window.CHAT&&window.CHAT.show(m.name,m.text,m.gif)}
+   else if(m.t==='adm_info'){window._spAdmInfo&&window._spAdmInfo(m.team)}
+    else if(m.t==='chat'){window.CHAT&&window.CHAT.show(m.name,m.text,m.gif)}
    else if(m.t==='sfx'){if(window.coinSfx&&(m.k==='coin'||m.k==='clash'))window.coinSfx.play(m.k,true)}
    else if(m.t==='view'){
     G=null;html.classList.add('mp-guest','lcb-spec');say('👁 กำลังรับชม '+name);
     for(const k in m.d){
      if(k==='fx')fx.replaceChildren(clean(m.d.fx[1]));
-     else if(ROOTS.includes(k)){const n=el(k);if(n){n.className=m.d[k][0];n.replaceChildren(clean(m.d[k][1]))}}
+     else if(ROOTS.includes(k)&&!(k==='modal'&&el('modal').dataset.own)){const n=el(k);if(n){n.className=m.d[k][0];n.replaceChildren(clean(m.d[k][1]));if(k==='modal'){if(!n.classList.contains('s'))hushed=false;else if(hushed||n.querySelector('#scClose,#admClose,#admStk,#qbHp1,#admBack'))n.classList.remove('s')}}}
     }
     document.body.className=m.cls||'';
+     window._syncAdmBtn&&window._syncAdmBtn();
    }
   });
  };
@@ -48499,8 +48503,13 @@ bar.lastChild.onclick=()=>exit();
 ['click','change','input','submit','contextmenu'].forEach(ev=>window.addEventListener(ev,e=>{
  if(!watching)return;
  if(e.target.closest&&e.target.closest('[data-inv-a="yes"]')){exit();return}
+ const md=el('modal'),x=e.target.closest&&e.target.closest('button');
+ if(ev==='click'&&x&&md.contains(x)&&x.textContent.trim()==='ปิด'){e.stopImmediatePropagation();e.preventDefault();hushed=true;md.classList.remove('s');return}
+ if(md.dataset.own&&md.contains(e.target))return;
  if(fx.contains(e.target)||ROOTS.some(id=>el(id).contains(e.target))){e.stopImmediatePropagation();e.preventDefault()}
 },true));
+/* ปิดแผง Admin ของผู้ชมแล้ว: ขอภาพจากเพื่อนใหม่ */
+new MutationObserver(()=>{const md=el('modal');if(md.dataset.own&&!md.classList.contains('s')){delete md.dataset.own;if(watching)safeSend(conn,{t:'sync'});}}).observe(el('modal'),{attributes:true,attributeFilter:['class']});
 window.SPECTATE={watch,sendAdm:cmd=>{if(watching&&conn&&cmd){safeSend(conn,{t:'adm_cmd',cmd});return true;}return false;},target:()=>watching?window._spWatchTarget:null};
 window.SP_CHAT={watching:()=>watching&&!!(conn&&conn.open),viewers:()=>viewers.size,toHost:m=>safeSend(conn,m),toViewers:m=>viewers.forEach((v,c)=>safeSend(c,m))};
 })();
@@ -58146,6 +58155,7 @@ const lookupByCode=async code=>{
 let activeTab='accounts';
 let toast='';
 const showModal=html=>{
+  if(document.documentElement.classList.contains('lcb-spec'))document.getElementById('modal').dataset.own='1';
   if(typeof popup==='function')popup(html);
   else if(typeof openM==='function')openM(html);
   else{const mb=document.getElementById('mb');if(mb){mb.innerHTML=html;document.getElementById('modal')?.classList.add('s');}}
@@ -58651,6 +58661,7 @@ const openSpectateControl=()=>{
   document.getElementById('scClose').onclick=()=>{if(typeof closeM==='function')closeM();};
 };
 
+window._syncAdmBtn=()=>{try{syncBattleAdminBtn();}catch(_){}};
 window.EL_ADMIN={
   isAdmin,
   unlock:()=>setAdmin(A().user,true),
@@ -60723,7 +60734,7 @@ const open=f=>{
   if(!r){r=document.createElement('div');r.id='bs2Root';document.body.appendChild(r);
     r.addEventListener('click',e=>{
       const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset,s=load();
-      if(d.fightPc){close();window.PRINCE_CHARMING_BOSS?.start?.();return;}
+      if(d.fightPc){r.remove();document.getElementById('home')?.classList.remove('s','team');window.PRINCE_CHARMING_BOSS?.start?.();return;}
       if(d.b2){if(d.b2==='close')return close();view=d.b2;}
       else if(d.buy){const [id,n,q,c,st]=SHOP.find(x=>x[0]===d.buy);if(s.pts<c||(s.bought[id]||0)>=st)return;
         if(id==='lunacy'&&window.GEM_API?.add)window.GEM_API.add(q);
@@ -62575,14 +62586,14 @@ const caS=(name,sin,type,base,cp,coins,fx,opts,desc)=>({name,sin,type,base,cp,co
 // ── Castorice Skills (HP Scaling + HP Consumer + Netherwing Summon) ──
 const CA_SK=[
   caS("Lament, Nethersea's Ripple",'gloom','slash',5,4,2,'',
-    {caSlot:'s1',caHpPct:0.14},
-    '[HP Scaling] โจมตีตาม 14% Max HP ของ Castorice ต่อเหรียญ • [Coin 1–2] On Hit: สร้างดาเมจเสริมตาม HP สูงสุด'),
+    {caSlot:'s1',caHpPct:0.07},
+    '[HP Scaling] โจมตีตาม 7% Max HP ของ Castorice ต่อเหรียญ • [Coin 1–2] On Hit: สร้างดาเมจเสริมตาม HP สูงสุด'),
   caS("Silence, Wraithfly's Caress",'envy','slash',6,4,2,'',
-    {caSlot:'s2',caHpPct:0.22,caDrainAll:0.30},
-    '[HP Consumer] สูบ 30% HP ปัจจุบันของพันธมิตรทุกคน (เหลือต่ำสุด 1) เพื่อชาร์จ Newbud! • โจมตีตาม 22% Max HP ต่อเหรียญ • หากมี Netherwing บนสนามจะกลายเป็น Joint ATK (สูบ 40% • 28% Max HP ต่อเหรียญ)'),
+    {caSlot:'s2',caHpPct:0.10,caDrainAll:0.30},
+    '[HP Consumer] สูบ 30% HP ปัจจุบันของพันธมิตรทุกคน (เหลือต่ำสุด 1) เพื่อชาร์จ Newbud! • โจมตีตาม 10% Max HP ต่อเหรียญ • หากมี Netherwing บนสนามจะกลายเป็น Joint ATK (สูบ 40% • 13% Max HP ต่อเหรียญ)'),
   caS("Doomshriek, Dawn's Chime",'pride','blunt',7,5,1,'',
-    {caSlot:'s3',caHpPct:0.26,caSummon:1},
-    '[Summon] เปิดคัตซีนอัญเชิญ Netherwing ลงช่อง Summons (3 เทิร์น) • กาง Territory: Lost Netherland (ศัตรูรับ DMG +18%) • มอบ DMG +10% ให้ทั้งทีม (Roar Rumbles the Realm) • หาก Newbud เต็ม 100% Netherwing ได้ Max HP +25%')
+    {caSlot:'s3',caHpPct:0.12,caSummon:1},
+    '[Summon] เปิดคัตซีนอัญเชิญ Netherwing ลงช่อง Summons (3 เทิร์น) • กาง Territory: Lost Netherland (ศัตรูรับ DMG +10%) • มอบ DMG +6% ให้ทั้งทีม (Roar Rumbles the Realm) • หาก Newbud เต็ม 100% Netherwing ได้ Max HP +25%')
 ];
 
 const CA_DEF={
@@ -62593,11 +62604,11 @@ const CA_DEF={
 // ── Netherwing Summon Skills ──
 const NW_SK=[
   caS('Claw Splits the Veil','gloom','slash',6,4,2,'',
-    {nwSlot:'s1',nwHpPct:0.24},
-    '[Summon • HP Scaling] กรงเล็บมังกรแห่งแม่น้ำวิญญาณ โจมตีตาม 24% Max HP ของ Castorice ต่อเหรียญ'),
+    {nwSlot:'s1',nwHpPct:0.10},
+    '[Summon • HP Scaling] กรงเล็บมังกรแห่งแม่น้ำวิญญาณ โจมตีตาม 10% Max HP ของ Castorice ต่อเหรียญ'),
   caS('Breath Scorches the Shadow','envy','blunt',7,5,3,'',
     {nwSlot:'s2',nwBreath:1,nwDrainPct:0.25},
-    '[Summon • HP Consumer] สูบ 25% Max HP ของ Netherwing เพื่อพ่นเพลิงเงา 3 เหรียญ (14% → 16% → 19% Max HP ของ Castorice) • หาก HP ≤ 25% ลดเหลือ 1 และระเบิด Wings Sweep the Ruins!')
+    '[Summon • HP Consumer] สูบ 25% Max HP ของ Netherwing เพื่อพ่นเพลิงเงา 3 เหรียญ (7% → 8% → 10% Max HP ของ Castorice) • หาก HP ≤ 25% ลดเหลือ 1 และระเบิด Wings Sweep the Ruins!')
 ];
 
 const NW_DEF={
@@ -62606,8 +62617,8 @@ const NW_DEF={
 };
 
 const CA_PA=[
-  ['Desolation Across Palms','gloom',0,0,{},'HP Scaling & Newbud • ทุก HP ที่พันธมิตรเสียจะเพิ่มเกจ Newbud (สูงสุดตาม 140% Max HP ของ Faust) • เมื่อพันธมิตรเสีย HP ได้ DMG +15% (ซ้อน 3 ครั้ง = +45%, 3 เทิร์น) • เมื่อมี Netherwing บนสนาม HP ที่พันธมิตรเสียจะถูกเปลี่ยนเป็นฟื้นฟูให้ Netherwing แทน'],
-  ['Lost Netherland & Netherwing','envy',0,0,{},'S3 อัญเชิญ Netherwing ลงช่อง Summons (3 เทิร์น) และกาง Territory: Lost Netherland (ศัตรูรับ DMG +18% / เมิน DEF 18%) • เมื่อ Netherwing จากไป (ครบ 3 เทิร์น / HP 0) จะปล่อย Wings Sweep the Ruins (ตีสุ่ม 6 ครั้ง × 18% Max HP + ฮีลทั้งทีม 6% Max HP + 15)'],
+  ['Desolation Across Palms','gloom',0,0,{},'HP Scaling & Newbud • ทุก HP ที่พันธมิตรเสียจะเพิ่มเกจ Newbud (สูงสุดตาม 140% Max HP ของ Faust) • เมื่อพันธมิตรเสีย HP ได้ DMG +8% (ซ้อน 3 ครั้ง = +24%, 3 เทิร์น) • เมื่อมี Netherwing บนสนาม HP ที่พันธมิตรเสียจะถูกเปลี่ยนเป็นฟื้นฟูให้ Netherwing แทน'],
+  ['Lost Netherland & Netherwing','envy',0,0,{},'S3 อัญเชิญ Netherwing ลงช่อง Summons (3 เทิร์น) และกาง Territory: Lost Netherland (ศัตรูรับ DMG +10% / เมิน DEF 18%) • เมื่อ Netherwing จากไป (ครบ 3 เทิร์น / HP 0) จะปล่อย Wings Sweep the Ruins (ตีสุ่ม 6 ครั้ง × 8% Max HP + ฮีลทั้งทีม 6% Max HP + 15)'],
   ['Sanctuary of Mooncocoon','pride',0,0,{},'1 ครั้ง/การต่อสู้: เมื่อพันธมิตรได้รับดาเมจถึงตาย จะเข้าสู่สถานะ Mooncocoon (รอดที่ 1 HP) • หากได้รับฮีลหรือเกราะก่อนเทิร์นถัดไปจะรอดชีวิตถาวร']
 ];
 
@@ -62616,8 +62627,8 @@ const CA_AB={
   txt:[
     'ตัวเฉพาะ Special Banner (ใช้แต้มแลกได้) • สายโจมตี • HP Scaling + HP Consumer + Summon',
     'Newbud & Desolation Across Palms: เมื่อพันธมิตรเสีย HP จะสะสม Newbud (เต็ม 100%) และได้ DMG +15% (สูงสุด 3 ชั้น = +45%)',
-    'HP Consumer (S2): สูบ 30% HP ปัจจุบันของทีม (เหลือต่ำสุด 1 HP) • เมื่อมี Netherwing บนสนามเปลี่ยนเป็น Joint ATK (สูบ 40% • 28% Max HP/เหรียญ + ฮีล Netherwing)',
-    'Summon — Netherwing (3 เทิร์น): อัญเชิญผ่าน S3 หรือปุ่มบน HUD เมื่อ Newbud 100% • อยู่ในแท็บ Summons ของเกม • กาง Lost Netherland (ศัตรูรับ DMG +18%) • มอบ DMG +10% ทั้งทีม',
+    'HP Consumer (S2): สูบ 30% HP ปัจจุบันของทีม (เหลือต่ำสุด 1 HP) • เมื่อมี Netherwing บนสนามเปลี่ยนเป็น Joint ATK (สูบ 40% • 13% Max HP/เหรียญ + ฮีล Netherwing)',
+    'Summon — Netherwing (3 เทิร์น): อัญเชิญผ่าน S3 หรือปุ่มบน HUD เมื่อ Newbud 100% • อยู่ในแท็บ Summons ของเกม • กาง Lost Netherland (ศัตรูรับ DMG +10%) • มอบ DMG +10% ทั้งทีม',
     'Wings Sweep the Ruins: เมื่อ Netherwing ครบ 3 เทิร์น / HP 0 / พ่นเพลิงจน HP ≤ 25% จะระเบิด 6 ฮิต (18% Max HP/ฮิต) + ฮีลทีม 6% Max HP + 15',
     'Sanctuary of Mooncocoon (1/การต่อสู้): กันตายให้พันธมิตร 1 ครั้ง (ค้างที่ 1 HP • ฮีล/ได้เกราะจะรอดชีวิต)'
   ]
@@ -62743,11 +62754,11 @@ const wingsSweepRuins=(ca,nw)=>{
   if(e&&e.hp>0&&typeof hurt==='function'){
     let sumDmg=0;
     for(let k=0;k<6;k++){
-      const d=Math.max(1,Math.round(maxHp*0.18));
-      hurt(e,d,1.18);
+      const d=Math.max(1,Math.round(maxHp*0.08));
+      hurt(e,d,1.0);
       sumDmg+=d;
     }
-    if(typeof log==='function')log(`🐉💥 <b>Wings Sweep the Ruins!</b> Netherwing ระเบิด 6 ฮิต รวม <b>${sumDmg}</b> DMG (ตาม 18% Max HP)`,'#f0abfc');
+    if(typeof log==='function')log(`🐉💥 <b>Wings Sweep the Ruins!</b> Netherwing ระเบิด 6 ฮิต รวม <b>${sumDmg}</b> DMG (ตาม 8% Max HP)`,'#f0abfc');
   }
   const heal=Math.max(15,Math.round(maxHp*0.06)+15);
   G.f.forEach(a=>{if(a&&a.hp>0&&!isNW(a))a.hp=Math.min(a.max,a.hp+heal);});
@@ -62785,7 +62796,7 @@ const summonNetherwing=async(ca,bonusHp=false)=>{
     };
     G.f.push(su);
   }
-  const sumPa=[[NW_NAME,'gloom',0,0,{},'Summon ของ Castorice (3 เทิร์น) • HP Scaling ตาม Max HP ของ Castorice • กาง Territory: Lost Netherland (ศัตรูรับ DMG +18%) • เมื่อจากไประเบิด Wings Sweep the Ruins (6 ฮิต + ฮีลทีม)']];
+  const sumPa=[[NW_NAME,'gloom',0,0,{},'Summon ของ Castorice (3 เทิร์น) • HP Scaling ตาม Max HP ของ Castorice • กาง Territory: Lost Netherland (ศัตรูรับ DMG +10%) • เมื่อจากไประเบิด Wings Sweep the Ruins (6 ฮิต + ฮีลทีม)']];
   if(typeof PA0!=='undefined'&&PA0)PA0[NW_ID]=sumPa;
   if(typeof PA!=='undefined'&&PA)PA[NW_ID]=sumPa;
   su.idn.p=sumPa;
@@ -62794,7 +62805,7 @@ const summonNetherwing=async(ca,bonusHp=false)=>{
   ca._caTerrOn=1;
   ca._caBud=0;
   await playCaCs("DOOMSHRIEK, DAWN'S CHIME",NW_NAME,`อัญเชิญ Summon (HP ${nwMax}) • Territory: Lost Netherland เปิดใช้งาน!`,ca,NW_IMG,true,1800);
-  if(typeof log==='function')log(`🐉 <b>${ca.name}</b> อัญเชิญ <b>${NW_NAME}</b> (Summon • HP ${nwMax} • 3 เทิร์น) และกาง <b>Lost Netherland</b> (ศัตรูรับ DMG +18% • ทั้งทีม DMG +10%)`,'#f0abfc');
+  if(typeof log==='function')log(`🐉 <b>${ca.name}</b> อัญเชิญ <b>${NW_NAME}</b> (Summon • HP ${nwMax} • 3 เทิร์น) และกาง <b>Lost Netherland</b> (ศัตรูรับ DMG +10% • ทั้งทีม DMG +6%)`,'#f0abfc');
   return su;
 };
 
@@ -62866,16 +62877,16 @@ if(typeof hurt==='function'&&!window._caHurtWrap){
     if(t&&typeof G!=='undefined'&&G&&t===G.e&&ca){
       if(window._curCACtx&&window._curCACtx.ca){
         const ctx=window._curCACtx;
-        const pct=ctx.sk?(ctx.sk.caHpPct||ctx.sk.nwHpPct||(ctx.sk.nwBreath?0.16:0)):0;
+        const pct=ctx.sk?(ctx.sk.caHpPct||ctx.sk.nwHpPct||(ctx.sk.nwBreath?0.08:0)):0;
         if(pct>0){
           raw=Math.max(raw,Math.round((ctx.ca.max||265)*pct));
         }
-        const desolMult=1+(ctx.ca._caDesol||0)*0.15;
+        const desolMult=1+(ctx.ca._caDesol||0)*0.08;
         raw=Math.round((+raw||0)*desolMult);
       }
       if(getNWUnit()){
-        raw=Math.round((+raw||0)*1.10); // Roar Rumbles the Realm (+10% team DMG)
-        raw=Math.round((+raw||0)*1.18); // Territory: Lost Netherland (+18% DMG taken)
+        raw=Math.round((+raw||0)*1.06); // Roar Rumbles the Realm (+6% team DMG)
+        raw=Math.round((+raw||0)*1.10); // Territory: Lost Netherland (+10% DMG taken)
       }
     }
     const prevHp=t?t.hp:0;
@@ -62913,7 +62924,7 @@ if(typeof rBattle==='function'&&!window._caRbWrap){
         const pct=Math.min(100,Math.round((u._caBud||0)/Math.max(1,u._caMaxBud)*100));
         const hud=document.createElement('div');
         hud.className='ca-hud'+(nw?' terr':'');
-        hud.innerHTML=`<div class="ca-hud-row"><span class="ca-chip${nw?' terr':''}">${nw?'🐉 Lost Netherland (DMG +18%)':'🌸 Newbud '+pct+'%'}</span><span class="ca-chip">🔥 Desolation ${u._caDesol||0}/3</span><span class="ca-chip moon">${u._caMoonUsed?'🌙 Mooncocoon ใช้แล้ว':'🌙 Mooncocoon พร้อม'}</span></div><div class="ca-bar"><i style="width:${nw?Math.round(nw.hp/Math.max(1,nw.max)*100):pct}%"></i></div><div class="ca-hud-row" style="justify-content:space-between">${nw?`<span style="font-size:10px;color:#f0abfc">🐉 Netherwing: HP ${nw.hp}/${nw.max} • เหลือ ${nw._caTurns||3} เทิร์น (แท็บ Summons)</span>`:`<span style="font-size:10px;color:#d8b4fe">Newbud ${u._caBud||0}/${u._caMaxBud}</span><button type="button" class="ca-sum-btn" ${pct>=100?'':'disabled'} onclick="window.caManualSummon(${i})">🐉 อัญเชิญ Netherwing</button>`}</div>`;
+        hud.innerHTML=`<div class="ca-hud-row"><span class="ca-chip${nw?' terr':''}">${nw?'🐉 Lost Netherland (DMG +10%)':'🌸 Newbud '+pct+'%'}</span><span class="ca-chip">🔥 Desolation ${u._caDesol||0}/3</span><span class="ca-chip moon">${u._caMoonUsed?'🌙 Mooncocoon ใช้แล้ว':'🌙 Mooncocoon พร้อม'}</span></div><div class="ca-bar"><i style="width:${nw?Math.round(nw.hp/Math.max(1,nw.max)*100):pct}%"></i></div><div class="ca-hud-row" style="justify-content:space-between">${nw?`<span style="font-size:10px;color:#f0abfc">🐉 Netherwing: HP ${nw.hp}/${nw.max} • เหลือ ${nw._caTurns||3} เทิร์น (แท็บ Summons)</span>`:`<span style="font-size:10px;color:#d8b4fe">Newbud ${u._caBud||0}/${u._caMaxBud}</span><button type="button" class="ca-sum-btn" ${pct>=100?'':'disabled'} onclick="window.caManualSummon(${i})">🐉 อัญเชิญ Netherwing</button>`}</div>`;
         c.appendChild(hud);
       });
     }catch(e){}
@@ -62932,8 +62943,8 @@ window.blInfo=function(i){
   <div class="lc-sp-top"><span class="lc-sp-name">🦋 daughter of the River of Souls, Chrysos Heir : Faust</span><span class="lc-sp-pow">HP Scaling + Summon</span></div>
   <div class="lc-sp-tags"><span class="lc-tag form">HP SCALING</span><span class="lc-tag form">HP CONSUMER</span><span class="lc-tag fu">SUMMON: NETHERWING</span><span class="lc-tag hit">MOONCOCOON</span></div>
   <div class="lc-sp-desc">
-    <div class="lc-sp-line"><b>Newbud &amp; HP Consumer:</b> ทุกครั้งที่พันธมิตรเสีย HP (หรือสูบ 30%/40% ด้วย S2) จะสะสมเกจ Newbud และได้ <b>Desolation DMG +15%</b> (สูงสุด 3 ชั้น = +45%) • เมื่อมี Netherwing อยู่จะเปลี่ยนเป็น<b>ฮีลให้ Netherwing แทน</b></div>
-    <div class="lc-sp-line"><b>Summon — Netherwing (3 เทิร์น):</b> อัญเชิญลง <b>แท็บ Summons</b> ด้วย S3 หรือปุ่มบน HUD (เมื่อ Newbud 100%) • กาง <b>Territory: Lost Netherland</b> (ศัตรูรับ DMG +18%) • ทีมได้ <b>DMG +10%</b> • เมื่อจากไปปล่อย <b>Wings Sweep the Ruins</b> (6 ฮิต × 18% Max HP + ฮีลทีม 6% Max HP + 15)</div>
+    <div class="lc-sp-line"><b>Newbud &amp; HP Consumer:</b> ทุกครั้งที่พันธมิตรเสีย HP (หรือสูบ 30%/40% ด้วย S2) จะสะสมเกจ Newbud และได้ <b>Desolation DMG +8%</b> (สูงสุด 3 ชั้น = +24%) • เมื่อมี Netherwing อยู่จะเปลี่ยนเป็น<b>ฮีลให้ Netherwing แทน</b></div>
+    <div class="lc-sp-line"><b>Summon — Netherwing (3 เทิร์น):</b> อัญเชิญลง <b>แท็บ Summons</b> ด้วย S3 หรือปุ่มบน HUD (เมื่อ Newbud 100%) • กาง <b>Territory: Lost Netherland</b> (ศัตรูรับ DMG +10%) • ทีมได้ <b>DMG +6%</b> • เมื่อจากไปปล่อย <b>Wings Sweep the Ruins</b> (6 ฮิต × 8% Max HP + ฮีลทีม 6% Max HP + 15)</div>
     <div class="lc-sp-line"><b>Sanctuary of Mooncocoon:</b> กันตายให้พันธมิตร 1 ครั้งต่อการต่อสู้ (รอดที่ 1 HP)</div>
   </div>
 </div>
@@ -62992,27 +63003,62 @@ const trySleep=(t,E)=>{
   if(!t||t.hp<=0)return;
   const chance=(E._pcGloryTurns||0)>0?1.0:0.45;
   if(Math.random()<chance){
-    t.st=t.st||{};
-    t.st.stun=1;
-    t.stag=Math.max(t.stag||0,1);
+    if(!window.putSleep(t))return;
     say(`<img src="${ICO_SLEEP}" style="width:14px;height:14px;vertical-align:middle"> <b>${t.name}</b> ติดสถานะ <b>Sleep</b> จาก <b>${NAME}</b>!`,'#f472b6');
   }
 };
 
 const startPC=()=>{
   if(typeof sel!=='undefined'&&!sel.length){if(typeof rSetup==='function')rSetup();return;}
+  document.getElementById('home')?.classList.remove('s','team');
+  diff='normal';
+  _startPC.call(window,'normal');
   diff=ID;
-  if(typeof PA0!=='undefined')Object.assign(PA,PA0);
-  const all=(typeof sel!=='undefined'?sel:[]).map((s,i)=>mk(D.find(d=>d.id==s)||(window.SPECIAL_CHARS||[]).find(c=>c.id==s),i+1));
-  G={turn:1,busy:0,logs:[],res:{wrath:2,lust:1,sloth:2,gluttony:1,gloom:2,pride:2,envy:1},f:all.slice(0,7),b:all.slice(7),
-    e:{id:ID,name:NAME,rank:'BLACK SOULS II • D2',atk:205,def:155,hp:4600,max:4600,thr:2300,sp:20,spd:7,stag:0,st:{},it:[],phase:1,
-      _bs2Ev:1,_pcGloryTurns:0,_pcGloryCd:1,_pcChaoticCd:0,
-      res:{slash:.75,pierce:.75,blunt:1,wrath:1.25,lust:1,sloth:.8,gluttony:1,gloom:1,pride:.8,envy:1.2}}};
-  G.bn=Math.max(0,7-Math.min(7,all.length));
-  G.e.it=pickPlans(G.e);
-  if(typeof setBonus==='function')setBonus();
-  say(`👑 <b>${NAME}</b> (Black Souls II) ปรากฏตัว! — ระวัง <b>Sleep</b> และใช้ <b>Burn / Bleed</b> เมื่อเขาเปิด <b>Prince's Glory</b>`,'#fde047');
-  if(typeof rBattle==='function')rBattle();
+  if(!G)return;
+  G.e={id:ID,name:NAME,rank:'BLACK SOULS II • D2',atk:205,def:155,hp:4600,max:4600,thr:2300,sp:20,spd:7,stag:0,st:{},it:[],phase:1,
+    _bs2Ev:1,img:PORT,battleImg:PORT,_pcGloryTurns:0,_pcGloryCd:1,_pcChaoticCd:0,
+    res:{slash:.75,pierce:.75,blunt:1,wrath:1.25,lust:1,sloth:.8,gluttony:1,gloom:1,pride:.8,envy:1.2}};
+  G.e.it=pcIntents(G.e);
+  assign();
+  say(`👑 <b>${NAME}</b> (Black Souls II) ปรากฏตัว! — ระวัง <b>Sleep</b>`);
+  rBattle();
+};
+
+const pcIntents=E=>pickPlans(E).map(p=>({...p,ap:['',0,0],spd:E.spd,t:pickT()}));
+const _oStOpenPC=stOpen;
+stOpen=function(){
+  const ok=_oStOpenPC.apply(this,arguments),ar=document.getElementById('ar');
+  if(ok&&ar&&isPC()){ar.className='act pt';ar.textContent='';ar.style.background=`#1a0a0d url("${PORT}") center/contain no-repeat`;}
+  return ok;
+};
+const _oIntentsPC=intents;
+intents=function(){
+  if(!isPC())return _oIntentsPC.apply(this,arguments);
+  const E=G.e;
+  ['_pcGloryTurns','_pcGloryCd','_pcChaoticCd'].forEach(k=>{if(E[k]>0)E[k]--;});
+  E.spd=E._pcGloryTurns>0?10:7;E.atk=E._pcGloryTurns>0?308:205;
+  return pcIntents(E);
+};
+const glory=()=>{G.e._pcGloryTurns=2;say(`👑 <b>${NAME}</b> ร่าย <b>Prince's Glory</b>!`);};
+const _oEatkPC=eatk;
+eatk=async function(t,es){
+  if(!isPC()||!es||!es.pcKind)return _oEatkPC.apply(this,arguments);
+  if(es.pcKind==='glory')return glory();
+  if(es.pcKind==='chaotic'&&(arguments[2]===undefined||arguments[2]===es.coins)){
+    const pool=G.f.filter(x=>x&&x.hp>0&&!x.overwatch&&!x._isIca).sort(()=>Math.random()-.5).slice(0,3);
+    say(`⚔️ <b>Chaotic Stabs</b> → ${pool.map(x=>x.name).join(', ')}`,'#f87171');
+    for(const tg of pool){await _oEatkPC.call(this,tg,es,2);trySleep(tg,G.e);}
+    return;
+  }
+  const r=await _oEatkPC.apply(this,arguments);
+  trySleep(t,G.e);
+  return r;
+};
+const _oClashPC=clash;
+clash=async function(u,sk,es){
+  if(!isPC()||!es||es.pcKind!=='glory')return _oClashPC.apply(this,arguments);
+  glory();
+  return atk(u,sk,sk.coins,G.e.stag);
 };
 
 const _startPC=start;
@@ -63105,7 +63151,7 @@ if(typeof rBattle==='function'&&!window._pcRbWrap){
   rBattle=function(){
     const r=_oRbPC.apply(this,arguments);
     if(isPC()&&G&&G.e){
-      const eb=document.querySelector('#enemy, .enemy, #ec');
+      const eb=document.querySelector('#boss');
       if(eb&&!eb.querySelector('.pc-hud')){
         const gl=G.e._pcGloryTurns||0;
         const hpPct=Math.round(G.e.hp/Math.max(1,G.e.max)*100);
@@ -63143,5 +63189,179 @@ window.PRINCE_CHARMING_BOSS={id:ID,name:NAME,short:SHORT,img:PORT,start:startPC}
 })();
 </script>
 
+<script id="sleep-status-js">
+/* Sleep: ทำอะไรไม่ได้เหมือน Stagger (ที่เหลือของเทิร์นนี้ + เทิร์นหน้า) แต่ไม่รับดาเมจ x1.5 */
+(()=>{
+window.putSleep=u=>{
+  if(!u||u.hp<=0||u._slp||u._slpNext)return false;
+  if(!u.stag){u.stag=1;u._slp=1;u.g=u.c=u.ev=u.evb=0;}
+  u._slpNext=1;u.st=u.st||{};u.st.sleep={p:1,c:1};
+  return true;
+};
+const _chk=chkS;
+chkS=async function(u){const had=u&&u.sgNext;const r=await _chk.apply(this,arguments);if(u&&!had&&u.sgNext)u._slp=0;return r;};
+const _turn=turn;
+turn=async function(){
+  const g=G,n=g&&g.turn,r=await _turn.apply(this,arguments);
+  if(!g||g!==G||g.turn===n)return r;
+  [...g.f,...g.b].forEach(u=>{
+    if(!u)return;
+    if(u._slpNext){u._slpNext=0;if(!u.stag){u.stag=1;u._slp=1;}}
+    else{if(u._slp){u._slp=0;u.stag=0;}if(u.st)delete u.st.sleep;}
+  });
+  rBattle();
+  return r;
+};
+/* บอสหลับ: ดวลไม่ได้ โจมตีตรงโดยไม่มีโบนัส Stagger */
+const _clash=clash;
+clash=async function(u,sk,es){
+  if(G&&G.e&&G.e._obSleeping)return atk(u,sk,sk.coins,G.e.stag);
+  return _clash.apply(this,arguments);
+};
+})();
+</script>
+<script id="unavoidable-lock-js">
+/* Unavoidable: ปิดการหลบทุกชนิดของทั้งทีมระหว่างการโจมตีนั้น (รวม Auto-Dodge และการยั่วยุแล้วหลบแทน) */
+(()=>{
+const OFF={ev:0,evb:1,mlAutoEv:0,unAutoDodge:0,_twAutoEv:0,hdAutoEv:0,_phAutoEv:0};
+const lock=u=>Object.entries(OFF).map(([k,v])=>{
+  const old=Object.getOwnPropertyDescriptor(u,k);
+  Object.defineProperty(u,k,{configurable:true,enumerable:true,get:()=>v,set(){}});
+  return ()=>{if(old)Object.defineProperty(u,k,old);else delete u[k];};
+});
+const _e=eatk;
+eatk=async function(t,es){
+  if(!window.isUnavoidableSkill?.(es)||!G||!Array.isArray(G.f))return _e.apply(this,arguments);
+  const prev=window._unavoidableActive,units=new Set([...G.f,t].filter(Boolean));
+  const undo=[...units].flatMap(lock);
+  window._unavoidableActive=true;
+  try{return await _e.apply(this,arguments);}
+  finally{undo.reverse().forEach(f=>f());window._unavoidableActive=prev;}
+};
+})();
+</script>
+<script id="admin-stack-js">
+/* Admin: เสกสแตกให้ตัวละคร (ของตัวเอง หรือของเพื่อนที่กำลังรับชม) */
+(()=>{
+const SKIP=new Set(['hp','max','sp','id','sel','n','fresh','g','c','ev','evb','used','tg','atk','def','base','cp','coins','stag','sgNext','bonus','bp','spent','spd','r','_slp','_slpNext','_tgOrder','_eid','_eidHp','_hm','_divCrit']);
+const NAMES={sh:'Shield',_lotr:'Love Over the Rainbow',_bsFurioso:'Furioso',eye:'Eye of Precognition',ammo:'กระสุน',hdAmmo:'กระสุน (Hina Dress)',ksAmmo:'กระสุน (KS)',_obMana:'Mana (Oberon)',mrMana:'Mana (Merlin)',_dzMana:'Mana (Dorothy)',_caBud:'Newbud (Castorice)',_caDesol:'Desolation (Castorice)',_phFlame:'Flame Reaver',coffin:'Coffin',daybreak:'Daybreak',petals:'Petals',swig:'Swig',lamp:'Lamp',arcana:'Arcana',dFire:'Dark Flame'};
+const team=()=>[...(G.f||[]),...(G.b||[])].filter(u=>u&&!u._isIca);
+const stName=k=>{const d=(ST[k]&&ST[k][1])||'';const h=d.split(':')[0];return h&&h.length<40?h.replace(/<[^>]+>/g,''):k;};
+const opt=(v,t)=>`<option value="${v}">${String(t).replace(/[<>&"]/g,'')}</option>`;
+const roster=()=>typeof G!=='undefined'&&G?team().map(u=>({name:u.name,own:Object.fromEntries(Object.keys(u).filter(k=>typeof u[k]==='number'&&!SKIP.has(k)).map(k=>[k,u[k]])),st:JSON.parse(JSON.stringify(u.st||{}))})):[];
+const apply=cmd=>{
+  if(typeof G==='undefined'||!G)return false;
+  const u=team()[cmd.who];if(!u||u.name!==cmd.name)return false;
+  const k=String(cmd.key),mode=cmd.mode,p=Number(cmd.p)||0,c=Number(cmd.c)||0;
+  if(cmd.kind==='st'){
+    if(!Object.hasOwn(ST,k))return false;
+    u.st=u.st||{};
+    if(mode==='del')delete u.st[k];
+    else{const o=mode==='add'&&u.st[k]||{p:0,c:0};const v={...o,p:(o.p||0)+p,c:(o.c||0)+c};if(v.p>0&&v.c<=0)v.c=1;u.st[k]=v;}
+  }else{
+    if(!Object.hasOwn(u,k)||typeof u[k]!=='number'||SKIP.has(k))return false;
+    u[k]=mode==='del'?0:mode==='set'?p:u[k]+p;
+  }
+  rBattle();return true;
+};
+window.ADM_STACK={roster,apply};
+const _exec=window.EL_ADMIN.execSilent;
+window.EL_ADMIN.execSilent=cmd=>{
+  if(cmd&&cmd.type==='stk_info')return true;
+  if(cmd&&cmd.type==='stk')return apply(cmd);
+  return _exec(cmd);
+};
+let last={who:0,key:'st:poise'};
+const css='width:100%;padding:8px;margin-top:5px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #475569';
+function build(anchor,remote){
+  const box=document.createElement('div');box.id='admStk';box.className='pn sm';box.style.marginTop='8px';
+  box.innerHTML=`<b style="color:#fde68a">✨ เสกสแตกให้ตัวละคร${remote?'ของเพื่อน':''}</b>
+  <select id="stkWho" style="${css}"></select><select id="stkKey" style="${css}"></select>
+  <div class="row" style="gap:5px;flex-wrap:nowrap"><input id="stkP" type="number" value="5" placeholder="Potency / ค่า" style="${css}"><input id="stkC" type="number" value="5" placeholder="Count" style="${css}"></div>
+  <div class="row" style="gap:5px;margin-top:6px"><button type="button" data-stk="add">➕ เพิ่ม</button><button type="button" data-stk="set">✏️ ตั้งค่า</button><button type="button" data-stk="del">🗑️ ล้าง</button></div>
+  <div id="stkMsg" style="margin-top:5px;color:#86efac">${remote?'กำลังโหลดทีมของเพื่อน… (ถ้าค้าง ให้เพื่อนรีเฟรชเกมเป็นเวอร์ชันล่าสุด)':''}</div>`;
+  anchor.after(box);
+  const q=id=>box.querySelector('#'+id);
+  let list=[];
+  const unit=()=>list[+q('stkWho').value];
+  const show=()=>{
+    const u=unit();if(!u)return;
+    const [type,k]=q('stkKey').value.split(/:(.*)/),cur=u.st[k];
+    q('stkC').style.display=type==='st'?'':'none';
+    q('stkMsg').textContent=type==='st'?`ตอนนี้: Potency ${cur?cur.p:0} • Count ${cur?cur.c:0}`:`ตอนนี้: ${u.own[k]}`;
+  };
+  const fill=()=>{
+    const u=unit();if(!u)return;
+    const sts=Object.keys(ST).filter(k=>!['sleep','eternalSleep','unavoidable','ammo'].includes(k));
+    q('stkKey').innerHTML=`<optgroup label="สแตกเฉพาะของตัวละคร">${Object.keys(u.own).map(k=>opt('f:'+k,NAMES[k]||k)).join('')}</optgroup><optgroup label="บัฟ / สถานะ">${sts.map(k=>opt('st:'+k,stName(k))).join('')}</optgroup>`;
+    q('stkKey').value=last.key;
+    if(!q('stkKey').value)q('stkKey').value='st:poise';
+    show();
+  };
+  const load=t=>{
+    if(!box.isConnected)return;
+    list=t||[];
+    if(!list.length){q('stkMsg').textContent='เพื่อนไม่ได้อยู่ในการต่อสู้';return;}
+    q('stkWho').innerHTML=list.map((u,i)=>opt(i,u.name)).join('');
+    q('stkWho').value=last.who<list.length?last.who:0;
+    fill();
+  };
+  q('stkWho').onchange=()=>{last.who=+q('stkWho').value;fill();};
+  q('stkKey').onchange=()=>{last.key=q('stkKey').value;show();};
+  box.querySelectorAll('[data-stk]').forEach(b=>b.onclick=()=>{
+    const u=unit();if(!u)return;
+    const [kind,key]=q('stkKey').value.split(/:(.*)/);
+    const cmd={type:'stk',who:+q('stkWho').value,name:u.name,kind,key,mode:b.dataset.stk,p:Number(q('stkP').value)||0,c:Number(q('stkC').value)||0};
+    if(!remote){apply(cmd);load(roster());}
+    else if(!window.SPECTATE.sendAdm(cmd))q('stkMsg').textContent='❌ ไม่ได้กำลังเชื่อมต่อหน้าจอเพื่อน';
+  });
+  if(remote){window._spAdmInfo=load;window.SPECTATE.sendAdm({type:'stk_info'});}
+  else load(roster());
+}
+function inject(){
+  if(document.getElementById('admStk'))return;
+  const m=document.getElementById('modal'),sc=document.getElementById('scMsg'),hp=document.getElementById('qbHp1');
+  const spec=document.documentElement.classList.contains('lcb-spec'),tab=document.querySelector('#modal.s #tabTools.on');
+  if(spec&&m.dataset.own&&sc)build(m.querySelector('#mb .pn'),true);
+  else if(spec&&m.dataset.own&&tab)build(tab.parentElement,true);
+  else if(hp&&typeof G!=='undefined'&&G)build(hp.closest('.pn'),false);
+}
+const m=document.getElementById('modal');
+if(m)new MutationObserver(inject).observe(m,{childList:true,subtree:true,attributes:true});
+})();
+</script>
+<script id="sleep-enforce-js">
+/* ตัวที่หลับทำแอ็กชันใด ๆ ไม่ได้ ไม่ว่าจะมาจากสกิล พาสซีฟ ตีตาม สวนกลับ หรือปุ่มพิเศษ */
+(()=>{
+const asleep=u=>!!(u&&u._slp&&G&&u!==G.e);
+/* ความสามารถล้าง/กันสตั้นบางอย่างปลุกตัวละครเอง: ยืนยันสถานะหลับซ้ำ */
+const hold=()=>{if(G&&Array.isArray(G.f))[...G.f,...(G.b||[])].forEach(u=>{if(asleep(u)){u.stag=1;u.c=u.g=u.ev=u.evb=0;u.mlAutoEv&&(u.mlAutoEv=0);u.unAutoDodge&&(u._slpDodge=u.unAutoDodge,u.unAutoDodge=0);}else if(u&&u._slpDodge){u.unAutoDodge=u._slpDodge;u._slpDodge=0;}});};
+const _atk=atk;atk=async function(u){if(asleep(u))return;window._slpActor=u;return _atk.apply(this,arguments);};
+const _clash=clash;clash=async function(u,sk,es){if(asleep(u))return eatk(u,es);window._slpActor=u;return _clash.apply(this,arguments);};
+const _bonus=bonusActs;bonusActs=async function(u){if(asleep(u))return;return _bonus.apply(this,arguments);};
+const _cmd=hsCommand;hsCommand=async function(u){if(asleep(u))return;return _cmd.apply(this,arguments);};
+const _def=useDefense;useDefense=function(u){if(asleep(u))return;return _def.apply(this,arguments);};
+const _hs=hsStart;hsStart=function(u){if(asleep(u))return;return _hs.apply(this,arguments);};
+const _eatk=eatk;eatk=async function(t){hold();const r=await _eatk.apply(this,arguments);window._slpActor=null;hold();return r;};
+const _hurt=hurt;hurt=function(t){
+  const a=window._slpActor;
+  if(G&&t===G.e&&asleep(a))return 0;
+  return _hurt.apply(this,arguments);
+};
+/* ตีตามแบบเฉพาะตัวที่ไม่ได้ผ่าน atk: จำว่าใครเป็นคนเปิดฉากโจมตี */
+const _open=stOpen;stOpen=function(u){window._slpActor=u;return _open.apply(this,arguments);};
+const _pick=pickSk;pickSk=function(i){if(asleep(G.f[i]))return;return _pick.apply(this,arguments);};
+const _turn=turn;turn=async function(){hold();window._slpActor=null;const r=await _turn.apply(this,arguments);window._slpActor=null;hold();rBattle();return r;};
+const _rb=rBattle;rBattle=function(){
+  hold();
+  const r=_rb.apply(this,arguments);
+  if(G&&Array.isArray(G.f))G.f.forEach((u,i)=>{
+    const el=asleep(u)&&document.getElementById('c'+i);
+    if(el)el.querySelectorAll('button').forEach(b=>{if(!/อ่านสกิล|สลับ|📖/.test(b.textContent)){b.disabled=true;b.style.opacity=.45;}});
+  });
+  return r;
+};
+})();
+</script>
 </body>
 </html>
