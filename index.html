@@ -368,6 +368,47 @@ h1{font-size:18px}h2{font-size:13px}
 }
 #vsEndToast.s{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
+<style id="beyond-identity-css">
+@keyframes beyondGlow{
+  0%{box-shadow:0 0 12px rgba(245,208,254,.55),0 0 0 1.5px rgba(253,224,71,.9) inset}
+  50%{box-shadow:0 0 22px rgba(244,114,182,.85),0 0 10px rgba(125,211,252,.55),0 0 0 1.5px rgba(245,208,254,.98) inset}
+  100%{box-shadow:0 0 12px rgba(245,208,254,.55),0 0 0 1.5px rgba(253,224,71,.9) inset}
+}
+.beyond-frame{
+  border:2px solid #f5d0fe!important;
+  animation:beyondGlow 2.6s ease-in-out infinite!important;
+  background:linear-gradient(155deg,rgba(46,16,58,.9),rgba(14,10,24,.96),rgba(52,18,38,.9))!important;
+}
+.beyond-badge{
+  display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:999px;
+  font-size:9.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;
+  background:linear-gradient(90deg,#f5d0fe,#fde047,#7dd3fc);color:#111827;
+  box-shadow:0 0 8px rgba(245,208,254,.55);
+}
+#vsfCs{
+  position:fixed;inset:0;z-index:99997;display:none;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at center,rgba(32,14,42,.92),rgba(4,2,8,.97));
+  padding:16px;box-sizing:border-box;cursor:pointer;
+}
+#vsfCs.s{display:flex}
+#vsfCsCard{
+  width:min(480px,96vw);border-radius:16px;overflow:hidden;position:relative;
+  border:2px solid rgba(245,208,254,.75);
+  background:linear-gradient(180deg,rgba(18,12,26,.96),rgba(8,6,14,.99));
+  animation:beyondGlow 2s ease-in-out infinite;
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+}
+#vsfCsCard.ult{border-color:#fde047;background:linear-gradient(180deg,rgba(36,10,24,.97),rgba(8,4,12,.99))}
+#vsfCsImg{
+  width:100%;height:260px;object-fit:cover;object-position:center 16%;display:block;
+}
+#vsfCsTxt{padding:12px 16px 14px;width:100%;box-sizing:border-box}
+#vsfCsTag{font-size:10.5px;font-weight:800;letter-spacing:.14em;color:#fde047;margin-bottom:4px;text-transform:uppercase}
+#vsfCsH{font-size:19px;font-weight:900;color:#f5d0fe;text-shadow:0 0 12px rgba(245,208,254,.45);margin-bottom:4px}
+#vsfCsCard.ult #vsfCsH{color:#fde047;text-shadow:0 0 14px rgba(253,224,71,.6)}
+#vsfCsSub{font-size:12.5px;color:#e2e8f0;line-height:1.45}
+#vsfCsSkip{margin-top:8px;font-size:10.5px;color:#94a3b8;letter-spacing:.04em}
+</style>
 </head>
 <body>
 <div class="w" id="app"></div>
@@ -64877,7 +64918,7 @@ const openPhase4Ending=()=>{
 };
 window.VS_OPEN_ENDING=openPhase4Ending;
 
-window.VOID_SHIKI_BOSS={start:startVS,img:IMG_P1,p2Img:IMG_P2,p3Img:IMG_P3,p4Img:IMG_P4};
+window.VOID_SHIKI_BOSS={start:startVS,img:IMG_P1,p2Img:IMG_P2,p3Img:IMG_P3,p4Img:IMG_P4,npImg:IMG_NP,atkImg:IMG_ATK,slashGif:SLASH_GIF,csSlides:CS_SLIDES,playCutscene:playPhase4Cutscene};
 window.NIGHTMARE_API?.register?.({
   id:ID,
   name:NAME,
@@ -64908,7 +64949,14 @@ const syncArt=()=>{
   if(typeof document!=='undefined'&&!document.getElementById('vsrfaust-pt-css')){
     const st=document.createElement('style');
     st.id='vsrfaust-pt-css';
-    st.textContent=`.pt-${VSF_PID}{background-image:url("${art}")!important;background-size:cover!important;background-position:center 15%!important;background-repeat:no-repeat!important}`;
+    st.textContent=
+      `.pt-${VSF_PID}{background-image:url("${art}")!important;background-size:cover!important;background-position:center 15%!important;background-repeat:no-repeat!important}`+
+      `.vsf-hud{margin:4px 0 2px;padding:4px 8px;border-radius:7px;background:linear-gradient(90deg,rgba(28,14,36,.94),rgba(18,12,24,.94));border:1px solid rgba(245,208,254,.55);color:#f5d0fe;font-size:10.5px;font-weight:700;display:flex;flex-wrap:wrap;gap:5px;align-items:center;box-shadow:0 0 10px rgba(244,114,182,.22)}`+
+      `.vsf-hud.ult{border-color:#fde047;color:#fde047;box-shadow:0 0 14px rgba(253,224,71,.5)}`+
+      `.vsf-pill{padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.08);white-space:nowrap}`+
+      `.vsf-pill.ult{background:rgba(253,224,71,.2);color:#fef08a}`+
+      `.vsf-pill.ev{background:rgba(110,231,183,.18);color:#a7f3d0;border:1px solid rgba(110,231,183,.45)}`+
+      `.vsf-pill.awk{background:rgba(244,63,94,.22);color:#fecdd3;border:1px solid rgba(244,63,94,.5)}`;
     document.head.appendChild(st);
   }
   if(typeof ARTN!=='undefined'&&Array.isArray(ARTN)&&typeof ARTF!=='undefined'&&Array.isArray(ARTF)){
@@ -64927,36 +64975,51 @@ if(typeof pid==='function'&&!window._vsfPidWrap){
   };
 }
 
+// Local safe status helpers matching the engine's {p, c} format
+const stPot=(t,k)=>{
+  if(!t||!t.st||!t.st[k])return 0;
+  const v=t.st[k];
+  return typeof v==='object'?(+v.p||0):(+v||0);
+};
+const stAddSafe=(t,k,p,c)=>{
+  if(!t||t.hp<=0)return;
+  t.st=t.st||{};
+  if(!t.st[k]||typeof t.st[k]!=='object')t.st[k]={p:0,c:0};
+  t.st[k].p=Math.max(0,(+t.st[k].p||0)+(p||0));
+  t.st[k].c=Math.max(0,(+t.st[k].c||0)+(c||0));
+};
+
+// Buffed Solo-Goddess Skills (Evade kept at 10+10 as requested!)
 const mkSk=(name,sin,type,base,cp,coins,fx,extra={})=>({name,sin,type,base,cp,coins,fx,...extra});
-const VSF_S1=mkSk('Boundary Sever','gloom','slash',6,4,2,'s:poise:2:2|e:sinking:3:1|e:bleed:2:1',{
+const VSF_S1=mkSk('Boundary Sever','gloom','slash',8,5,2,'s:poise:3:2|e:sinking:4:2|e:bleed:3:1',{
   vsf:'s1',
-  desc:'[On Use] +2 Poise 2/2 • +1 Root 「　」 • [On Hit] แปะ Sinking 3/1 และ Bleed 2/1 • [On Crit] แปะ Fragile 1 และฟื้น HP 5'
+  desc:'[On Use] +3 Poise 3/2 • +1 Root 「　」 • [On Hit] แปะ Sinking 4/2, Bleed 3/1, Fragile 1 • ฟื้น HP 10'
 });
-const VSF_S2=mkSk('Cloud Shine: Dream’s End','envy','slash',7,5,3,'s:poise:3:2|e:rupture:4:2|e:sinking:3:1',{
+const VSF_S2=mkSk('Cloud Shine: Dream’s End','envy','slash',9,6,3,'s:poise:4:2|e:rupture:5:2|e:sinking:4:2',{
   vsf:'s2',
-  desc:'[On Use] +3 Poise 3/2 • +1 Root 「　」 • เทิร์นหน้าได้ Haste +2 • [On Hit] แปะ Rupture 4/2 และ Sinking 3/1 • [On Crit] +20% DMG'
+  desc:'[On Use] +4 Poise 4/2 • +1 Root 「　」 • Haste +3 เทิร์นหน้า • [On Hit] แปะ Rupture 5/2 และ Sinking 4/2 • [On Crit] +25% DMG'
 });
-const VSF_S3=mkSk('Taijitu: Flower of the End','pride','slash',8,6,3,'s:poise:4:2|e:sinking:4:2|e:rupture:4:2|e:bleed:3:1',{
+const VSF_S3=mkSk('Taijitu: Flower of the End','pride','slash',10,7,3,'s:poise:5:3|e:sinking:5:2|e:rupture:5:2|e:bleed:4:2',{
   vsf:'s3',
-  desc:'[On Use] +4 Poise 4/2 • +2 Root 「　」 • Final Power +1 ต่อทุก 3 Sinking หรือ 2 Root (สูงสุด +4) • [On Hit] แปะ Sinking 4/2, Rupture 4/2, Bleed 3/1 • [เมื่อ Root 10/10] แปลงเป็น Ultimate: Amalavijñāna - Boundary of Emptiness'
+  desc:'[On Use] +5 Poise 5/3 • +2 Root 「　」 • [On Hit] แปะ Sinking 5/2, Rupture 5/2, Bleed 4/2 • [เมื่อ Root 10/10] แปลงเป็น Ultimate: Amalavijñāna'
 });
-const VSF_ULT=mkSk('Amalavijñāna - Boundary of Emptiness','pride','slash',10,7,4,'s:poise:6:3|e:sinking:5:2|e:rupture:5:2|e:bleed:4:2',{
+const VSF_ULT=mkSk('Amalavijñāna - Boundary of Emptiness','pride','slash',12,8,4,'s:poise:7:3|e:sinking:6:3|e:rupture:6:3|e:bleed:5:2',{
   vsf:'ult',
   unb:2,
-  desc:'[ULTIMATE • Root 10/10] 4 เหรียญ Slash • เจาะ Guard/Protection/กันตาย • ดาเมจจริงโบนัส = (Sinking + Rupture) × 6 • ฟื้น HP ตัวเอง 15% Max HP • หลังใช้รีเซ็ต Root กลับเป็น 2'
+  desc:'[ULTIMATE • Root 10/10] 4 เหรียญ Slash • เจาะ Guard/Protection/กันตาย • โบนัสดาเมจจริง (Sinking + Rupture) × 10 • ฮีลตัวเอง 25% Max HP • รีเซ็ต Root เป็น 3'
 });
 const VSF_DEF={
-  type:'counter',name:'Taijitu: Stillness',sin:'pride',
-  cl:1,clashable:1,counter:1,base:6,cp:5,coins:2,
-  fx:'s:poise:3:2|e:sinking:3:1',
-  desc:'[Clashable Counter] ชนะดวลได้รับ +2 Root 「　」, +3 Poise 3/2, แปะ Sinking 3/1 และลดดาเมจที่ได้รับเทิร์นนี้ 35%'
+  type:'evade',name:'Taijitu: Stillness',sin:'pride',
+  cl:0,evade:1,base:10,cp:10,coins:1,
+  fx:'s:poise:3:2',
+  desc:'[Evade 10+10] หลบได้ +1 Root 「　」 และ +3 Poise 3/2'
 };
 const VSF_PA=[
-  ['「　」 Connection to the Root','pride',0,0,{},'เข้าด่านด้วย Auto-Evade เทิร์นแรก • Magic Resistance A (ลดดาเมจที่ได้รับ 30%) • HP/ATK +15% ถาวร • กันตาย 1 ครั้งต่อการต่อสู้ (รอดที่ 1 HP ล้าง Stagger และ +3 Root)'],
-  ['Eyes of Death Perception (EX)','gloom',0,0,{},'โจมตีติด Crit หรือชนะดวล สะสม Death Line (+12% DMG/ชั้น สูงสุด 4 ชั้น = +48%) และได้รับ Poise +2/1'],
-  ['Yin-Yang Dual Blade (Taijitu)','envy',0,0,{},'Slash DMG +25% • เมื่อเป้าหมายมี Sinking หรือ Rupture ≥ 4 ได้ Clash Power +2 และเจาะ DEF -25%'],
-  ['Cloud Shine — Akasha Grace','sloth',0,0,{},'เริ่มเทิร์น: เมื่อ Root ≥ 5 ล้างดีบัฟ 1 อย่าง • ฟื้น HP 4% Max HP และได้รับ Haste +2'],
-  ['Root Resonance (0–10)','pride',0,0,{},'ทุกการโจมตี/ชนะดวล/Crit สะสม Root 「　」 (+3% DMG/ชั้น สูงสุด +30%) • เมื่อ Root ≥ 5 ได้ Base Power +2 • เมื่อ Root 10/10 เปลี่ยน S3 เป็น Ultimate: Amalavijñāna']
+  ['SOLO • 「　」 Connection to the Root','pride',0,0,{},'ลงสนามคนเดียวเท่านั้น (ห้ามใส่เพื่อนร่วมทีม) • HP/ATK ถาวร +35% / +45% • Magic Resistance A ลดดาเมจ 40% • Auto-Dodge เทิร์นแรก (แบบ White Unicorn / Hina)'],
+  ['Eyes of Death Perception (EX)','gloom',0,0,{},'โจมตี/ชนะดวล/หลบได้ สะสม Death Line (+15% DMG/ชั้น สูงสุด 5 ชั้น = +75%) และ Poise +2/1'],
+  ['Yin-Yang Dual Blade (Taijitu)','envy',0,0,{},'Slash DMG +35% • เมื่อเป้าหมายมี Sinking หรือ Rupture ≥ 4 ได้โบนัส DMG +25%'],
+  ['Cloud Shine — Akasha Grace','sloth',0,0,{},'ต้นเทิร์น: ฟื้น HP 8% Max HP • ได้รับ Haste +3 • เมื่อ Root ≥ 3 ล้างดีบัฟ 1 อย่างอัตโนมัติ'],
+  ['Root Resonance (0–10)','pride',0,0,{},'เริ่มที่ 4/10 Root • สะสมได้สูงสุด 10 (+5% DMG/ชั้น สูงสุด +50%) • Root ≥ 5 เพิ่ม DMG +20% • Root 10/10 เปลี่ยน S3 เป็น Ultimate: Amalavijñāna']
 ];
 
 const VSF_IDN={
@@ -64964,19 +65027,20 @@ const VSF_IDN={
   n:VSF_NAME,
   s:'faust',
   r:3,
-  hp:235,
-  spd:6,
-  hs:'UNIQUE • Nightmare 「　」',
+  hp:380,
+  spd:8,
+  hs:'BEYOND • SOLO 「　」',
   oc:true,
   special:true,
   specialExclusive:1,
+  beyondIdentity:1,
   noExchange:1,
   noBuy:1,
   sk:[VSF_S1,VSF_S2,VSF_S3],
   def:VSF_DEF,
   p:VSF_PA,
   t:{},
-  ab:{n:'Root Aspect',slash:1,poise:1,sinking:1,rupture:1,bleed:1,nightmare:1,unique:1}
+  ab:{n:'Root Aspect',slash:1,poise:1,sinking:1,rupture:1,bleed:1,nightmare:1,unique:1,beyond:1,solo:1}
 };
 
 // Register strictly as UNIQUE IDENTITY (1/account Nightmare secret reward — NOT in gacha/Dispense!)
@@ -64986,230 +65050,496 @@ window.UNIQUE_CHARS=window.UNIQUE_CHARS||[];
 if(!window.UNIQUE_CHARS.some(x=>x&&x.k===VSF_KEY)){
   window.UNIQUE_CHARS.push({k:VSF_KEY,idn:VSF_IDN});
 }
+window.BEYOND_IDENTITIES=window.BEYOND_IDENTITIES||[];
+if(!window.BEYOND_IDENTITIES.some(x=>x&&x.k===VSF_KEY)){
+  window.BEYOND_IDENTITIES.push({k:VSF_KEY,n:VSF_NAME,tier:'BEYOND IDENTITY',idn:VSF_IDN});
+}
 if(window.ULT_NAMES&&typeof window.ULT_NAMES.add==='function')window.ULT_NAMES.add(VSF_NAME);
 syncArt();
 setTimeout(syncArt,300);
 
-const isVSF=u=>!!(u&&((u.idn&&(u.idn.k===VSF_KEY||u.idn.n===VSF_NAME))||u.idnName===VSF_NAME));
-const getRoot=u=>Math.max(0,Math.min(10,u&&typeof u._vsfRoot==='number'?u._vsfRoot:0));
-const addRoot=(u,n)=>{
-  if(!isVSF(u))return;
-  u._vsfRoot=Math.max(0,Math.min(10,getRoot(u)+n));
+// ── Cutscene Player (Battle Entry & Before Ultimate Amalavijñāna) ──
+const ensureVsfCs=()=>{
+  if(document.getElementById('vsfCs'))return;
+  const d=document.createElement('div');
+  d.id='vsfCs';
+  d.innerHTML=
+    '<div id="vsfCsCard">'+
+      '<img id="vsfCsImg" alt="">'+
+      '<div id="vsfCsTxt">'+
+        '<div id="vsfCsTag"></div>'+
+        '<div id="vsfCsH"></div>'+
+        '<div id="vsfCsSub"></div>'+
+        '<div id="vsfCsSkip">แตะเพื่อข้าม ›</div>'+
+      '</div>'+
+    '</div>';
+  document.body.appendChild(d);
 };
-const getDeath=u=>Math.max(0,Math.min(4,u&&typeof u._vsfDeathStk==='number'?u._vsfDeathStk:0));
-const addDeath=(u,n=1)=>{
-  if(!isVSF(u))return;
-  u._vsfDeathStk=Math.max(0,Math.min(4,getDeath(u)+n));
+const playVsfCs=(tag,h,sub,u,img,isUlt=false,ms=1900)=>{
+  const run=(fin,dur)=>{
+    ensureVsfCs();
+    const box=document.getElementById('vsfCs');
+    const card=document.getElementById('vsfCsCard');
+    const av=document.getElementById('vsfCsImg');
+    if(!box||!card||!av){fin();return;}
+    card.className=isUlt?'ult':'';
+    const b=window.VOID_SHIKI_BOSS;
+    av.src=img||(b&&(isUlt?b.npImg:b.p4Img))||getArt()||'';
+    document.getElementById('vsfCsTag').textContent=tag;
+    document.getElementById('vsfCsH').textContent=h;
+    document.getElementById('vsfCsSub').textContent=sub;
+    box.classList.add('s');
+    let done=0,tm=0;
+    const skip=()=>{
+      if(done)return;done=1;
+      if(tm)clearTimeout(tm);
+      box.onclick=null;
+      box.classList.remove('s');
+      fin();
+    };
+    box.onclick=skip;
+    tm=setTimeout(skip,dur||ms);
+  };
+  return typeof window.enqueueCutscene==='function'
+    ?window.enqueueCutscene(run,ms,u)
+    :new Promise(r=>run(r,ms));
 };
 
-// Battle init: HP +15%, Root starts at 2, Auto-Evade Turn 1, 1x Death-Prevention
-const initUnit=u=>{
+
+const isVSF=u=>!!(u&&((u.idn&&(u.idn.k===VSF_KEY||u.idn.n===VSF_NAME))||u.name===VSF_NAME||u.idnName===VSF_NAME));
+const isVsFaustEquipped=()=>typeof eq!=='undefined'&&eq&&eq.faust===VSF_KEY;
+const isVsFaustInSel=()=>typeof sel!=='undefined'&&Array.isArray(sel)&&sel.indexOf('faust')>=0&&isVsFaustEquipped();
+
+const getRoot=u=>Math.max(0,Math.min(10,u&&typeof u._vsfRoot==='number'?u._vsfRoot:0));
+const addRoot=(u,n)=>{if(isVSF(u))u._vsfRoot=Math.max(0,Math.min(10,getRoot(u)+n));};
+const getDeath=u=>Math.max(0,Math.min(5,u&&typeof u._vsfDeathStk==='number'?u._vsfDeathStk:0));
+const addDeath=(u,n=1)=>{if(isVSF(u))u._vsfDeathStk=Math.max(0,Math.min(5,getDeath(u)+n));};
+
+const syncUltSlot=u=>{
+  if(!isVSF(u))return;
+  const wantUlt=getRoot(u)>=10;
+  if(u.idn&&Array.isArray(u.idn.sk))u.idn.sk[2]=wantUlt?VSF_ULT:VSF_S3;
+  if(Array.isArray(u.tray)){
+    for(let i=0;i<u.tray.length;i++){
+      const sk=u.tray[i];
+      if(!sk)continue;
+      if(wantUlt&&sk.vsf==='s3')u.tray[i]=VSF_ULT;
+      else if(!wantUlt&&sk.vsf==='ult')u.tray[i]=VSF_S3;
+    }
+  }
+};
+
+const ensureVSF=u=>{
   if(!isVSF(u)||u._vsfInit)return;
   u._vsfInit=1;
-  u._vsfRoot=2;
+  u._vsfTurn=1;
+  u._vsfRoot=4;
   u._vsfDeathStk=0;
-  u._vsfGuts=1;
-  u._vsfEvadeT1=1;
+  u._vsfAutoEv=1;
+  u.ev=1;
+  u.evb=0;
+  u._vsfAwakened=0;
   if(typeof u.max==='number'&&u.max>0){
-    const bonus=Math.round(u.max*0.15);
+    const bonus=Math.round(u.max*0.35);
     u.max+=bonus;
     u.hp=Math.min(u.max,(u.hp||u.max)+bonus);
   }
-  if(typeof u.atk==='number')u.atk=Math.round(u.atk*1.15);
+  if(typeof u.atk==='number')u.atk=Math.round(u.atk*1.45);
+  syncUltSlot(u);
+  if(typeof log==='function')log(`🌸 <b>${VSF_NAME}</b> เข้าสู่สนามเพียงลำพัง! (Root <b>4/10</b> • <b>Auto-Dodge</b> เทิร์น 1 พร้อม)`,'#f5d0fe');
+  const _b=window.VOID_SHIKI_BOSS;
+  playVsfCs('✦ BEYOND IDENTITY • SOLO 「　」',VSF_NAME,'“สายตาของฉันมองเห็นเส้นตายของทุกสรรพสิ่ง...” • Root 4/10 • Auto-Dodge T1',u,_b&&_b.p4Img,false,1950);
 };
 
-// Helper: turn start effects (Akasha Grace + Ultimate swap when Root == 10)
-const onTurnStartVSF=()=>{
-  if(typeof G==='undefined'||!G||!Array.isArray(G.a))return;
-  G.a.forEach(u=>{
-    if(!isVSF(u)||u.hp<=0)return;
-    initUnit(u);
-    const rt=getRoot(u);
-    // Heal 4% Max HP + Haste +2
-    const heal=Math.max(1,Math.round((u.max||200)*0.04));
-    u.hp=Math.min(u.max,u.hp+heal);
-    if(typeof addSt==='function')addSt(u,'haste',2,1);
-    // Root >= 5: Cleanse 1 debuff
-    if(rt>=5&&u.st){
-      for(const dk of ['bleed','burn','rupture','sinking','tremor','fragile','bind','paralyze']){
-        if(u.st[dk]){delete u.st[dk];break;}
+// ── SOLO LOCK: When Faust equips vs-root-faust in team, NO one else can join! ──
+if(typeof pick==='function'&&!window._vsfPickWrap){
+  window._vsfPickWrap=1;
+  const _oPick=pick;
+  pick=function(id){
+    if(isVsFaustEquipped()){
+      if(id==='faust'){
+        if(sel.indexOf('faust')<0){
+          sel.splice(0,sel.length,'faust');
+          if(typeof rSetup==='function')rSetup();
+          return;
+        }
+      }else if(isVsFaustInSel()){
+        alert('🌸 Ryougi Shiki’s Root aspect : Faust ต้องลงสนามเพียงลำพัง (Solo Only)!\nกรุณาถอดเธออกก่อนหากต้องการใส่คนอื่น');
+        return;
       }
     }
-    // Reset per-turn evade after turn 1
-    if((G.turn||1)>1)u._vsfEvadeT1=0;
-    // Dynamically swap S3 <-> Ultimate when Root >= 10
-    if(u.idn&&Array.isArray(u.idn.sk)){
-      u.idn.sk[2]=rt>=10?VSF_ULT:VSF_S3;
-    }
-  });
-};
-
-// Wrap start to ensure initialization on turn 1
+    return _oPick.apply(this,arguments);
+  };
+}
+// Safety guard on start(): enforce solo team & initialize Faust
 if(typeof start==='function'&&!window._vsfStartWrap){
   window._vsfStartWrap=1;
-  const _origStartVSF=start;
+  const _oStart=start;
   start=function(){
-    const r=_origStartVSF.apply(this,arguments);
-    try{onTurnStartVSF();}catch(_){}
-    return r;
-  };
-}
-
-// Wrap nextTurn / turn hook if present
-if(typeof newTurn==='function'&&!window._vsfNTWrap){
-  window._vsfNTWrap=1;
-  const _origNTVSF=newTurn;
-  newTurn=function(){
-    const r=_origNTVSF.apply(this,arguments);
-    try{onTurnStartVSF();}catch(_){}
-    return r;
-  };
-}
-
-// Wrap dmg for Root Resonance, Death Line, Taijitu, Magic Resistance A, Auto-Evade T1, Guts, Ultimate bonus
-if(typeof dmg==='function'&&!window._vsfDmgWrap){
-  window._vsfDmgWrap=1;
-  const _origDmgVSF=dmg;
-  dmg=function(a,b,sk,m,c){
-    if(isVSF(a)){
-      initUnit(a);
-      const rt=getRoot(a);
-      let mult=m||1;
-      if(sk&&sk.type==='slash')mult*=1.25;              // Yin-Yang Dual Blade
-      mult*=(1+rt*0.03);                                 // Root Resonance (+3%/stack up to +30%)
-      mult*=(1+getDeath(a)*0.12);                        // Death Line (+12%/stack up to +48%)
-      if(sk&&sk.vsf==='s2'&&c)mult*=1.20;                // S2 Crit bonus
-      if(sk&&sk.vsf==='ult')mult*=1.35;                  // Ultimate penetration boost
-      // Sinking/Rupture >= 4 target DEF shred simulation
-      const ts=b&&typeof P==='function'?P(b,'sinking'):0;
-      const tr=b&&typeof P==='function'?P(b,'rupture'):0;
-      if(ts>=4||tr>=4)mult*=1.18;
-      // Gain Root & Poise on attack/crit
-      addRoot(a,sk&&sk.vsf==='s3'?2:1);
-      if(c){
-        addDeath(a,1);
-        addRoot(a,1);
-        if(typeof addSt==='function')addSt(a,'poise',2,1);
-        if(sk&&sk.vsf==='s1'){
-          a.hp=Math.min(a.max,a.hp+5);
-          if(b&&typeof addSt==='function')addSt(b,'fragile',1,1);
-        }
-      }
-      // Execute base dmg
-      let out=_origDmgVSF.call(this,a,b,sk,mult,c);
-      // Ultimate extra true damage based on (Sinking + Rupture) * 6 + 15% Max HP heal
-      if(sk&&sk.vsf==='ult'&&b&&b.hp>0){
-        const extra=Math.max(0,(ts+tr)*6);
-        if(extra>0){
-          b.hp=Math.max(0,b.hp-extra);
-          out=(typeof out==='number'?out:0)+extra;
-        }
-        if(!a._vsfUltHealed){
-          a._vsfUltHealed=1;
-          a.hp=Math.min(a.max,a.hp+Math.round((a.max||235)*0.15));
-          a._vsfRoot=2;
-          if(a.idn&&Array.isArray(a.idn.sk))a.idn.sk[2]=VSF_S3;
-          setTimeout(()=>{a._vsfUltHealed=0;},600);
-        }
-      }
-      return out;
+    if(isVsFaustInSel()&&sel.length>1){
+      sel.splice(0,sel.length,'faust');
     }
-
-    // Incoming damage mitigation on Void Shiki Faust
-    if(isVSF(b)){
-      initUnit(b);
-      if(b._vsfEvadeT1&&(typeof G!=='undefined'&&G&&G.turn===1)){
-        if(typeof log==='function')log(`🌸 <b>${VSF_NAME}</b> หลบการโจมตีแรกอัตโนมัติ (<b>Auto-Evade</b>)!`,'#f5d0fe');
-        return 0;
-      }
-      let out=_origDmgVSF.call(this,a,b,sk,m,c);
-      if(typeof out==='number'&&out>0){
-        out=Math.max(1,Math.round(out*0.70)); // Magic Resistance A (-30% DMG taken)
-      }
-      // 1x Death Prevention (Guts -> survive at 1 HP, clear Stagger, +3 Root)
-      if(b.hp<=0&&b._vsfGuts){
-        b._vsfGuts=0;
-        b.hp=1;
-        b.stag=0;
-        addRoot(b,3);
-        if(typeof log==='function')log(`✨ <b>「　」 Connection to the Root</b> ทำงาน! <b>${VSF_NAME}</b> รอดชีวิตที่ <b>1 HP</b>, ล้าง Stagger และได้ <b>+3 Root</b>!`,'#fde047');
-      }
-      return out;
-    }
-    return _origDmgVSF.call(this,a,b,sk,m,c);
-  };
-}
-
-// Inject Root/Death status badge on Faust's battle card
-const _origRB=typeof rBattle==='function'?rBattle:null;
-if(_origRB&&!window._vsfRBWrap){
-  window._vsfRBWrap=1;
-  rBattle=function(){
-    const r=_origRB.apply(this,arguments);
+    const r=_oStart.apply(this,arguments);
     try{
-      if(typeof G!=='undefined'&&G&&Array.isArray(G.a)){
-        G.a.forEach(u=>{
-          if(!isVSF(u))return;
-          initUnit(u);
-          const cards=document.querySelectorAll('.u-card, .ally-card, [data-u]');
-          cards.forEach(el=>{
-            if(!el.textContent||!el.textContent.includes('Root aspect'))return;
-            if(el.querySelector('.vsf-hud'))return;
-            const rt=getRoot(u),dl=getDeath(u);
-            el.insertAdjacentHTML('beforeend',
-              `<div class="vsf-hud" style="margin-top:3px;font-size:10px;padding:2px 6px;border-radius:6px;background:rgba(24,14,30,.85);border:1px solid ${rt>=10?'#fde047':'rgba(245,208,254,.5)'};color:${rt>=10?'#fde047':'#f5d0fe'};display:inline-flex;gap:6px;align-items:center">`+
-              `<span>「　」 Root <b>${rt}/10</b>${rt>=10?' • ULT!':''}</span>`+
-              `<span>👁️ Death <b>${dl}/4</b></span>`+
-              `${u._vsfGuts?'<span>🛡️ Guts</span>':''}`+
-              `</div>`
-            );
-          });
-        });
+      if(typeof G!=='undefined'&&G&&Array.isArray(G.f)){
+        G._vsfReviveUsed=0;
+        G._vsFakeDefeatActive=0;
+        G.f.forEach(u=>{if(isVSF(u)){ensureVSF(u);u.ev=1;u.evb=0;}});
       }
     }catch(_){}
     return r;
   };
 }
 
-// ── Detailed blInfo Card (modeled on Flame Reaver : Hong Lu & Yellow Harpoon : Meursault) ──
+// ── Turn Start Hook (matching Hina/Phainon Auto-Dodge) ──
+if(typeof hsStart==='function'&&!window._vsfHsStartWrap){
+  window._vsfHsStartWrap=1;
+  const _oHs=hsStart;
+  hsStart=function(u){
+    const r=_oHs.apply(this,arguments);
+    try{
+      if(isVSF(u)&&u.hp>0){
+        ensureVSF(u);
+        u._vsfTurn=(typeof G!=='undefined'&&G)?(G.turn||1):1;
+        if(u._vsfTurn===1||u._vsfAwkEv){
+          u._vsfAutoEv=1;u.ev=1;u.evb=0;
+          if(u._vsfAwkEv)u._vsfAwkEv=0;
+        }else{
+          u._vsfAutoEv=0;
+        }
+        const heal=Math.max(1,Math.round((u.max||380)*0.08));
+        u.hp=Math.min(u.max,u.hp+heal);
+        stAddSafe(u,'haste',3,1);
+        if(getRoot(u)>=3&&u.st){
+          for(const dk of ['bleed','burn','rupture','sinking','tremor','fragile','bind','paralyze','vuln']){
+            if(u.st[dk]){delete u.st[dk];break;}
+          }
+        }
+        syncUltSlot(u);
+      }
+    }catch(_){}
+    return r;
+  };
+}
+
+// Keep Auto-Dodge active when turn() resets u.ev (identical to Hina/Phainon!)
+if(typeof turn==='function'&&!window._vsfTurnWrap){
+  window._vsfTurnWrap=1;
+  const _oTurn=turn;
+  turn=async function(){
+    try{
+      if(typeof G!=='undefined'&&G&&Array.isArray(G.f)){
+        G.f.forEach(u=>{
+          if(isVSF(u)&&u.hp>0){
+            ensureVSF(u);
+            if((G.turn||1)<=1||u._vsfAwkEv){
+              u._vsfAutoEv=1;u.ev=1;u.evb=0;
+            }
+          }
+        });
+      }
+    }catch(_){}
+    return await _oTurn.apply(this,arguments);
+  };
+}
+
+// ── REAL AUTO-DODGE IN eatk() (matching White Unicorn / Hina / Phainon!) ──
+if(typeof eatk==='function'&&!window._vsfEatkWrap){
+  window._vsfEatkWrap=1;
+  const _oEatk=eatk;
+  eatk=async function(t,es,coins){
+    let autoOn=false,evB=0;
+    if(isVSF(t)&&t.hp>0){
+      ensureVSF(t);
+      if(t._vsfAutoEv){
+        autoOn=true;
+        evB=t.evn||0;
+        t.ev=1;
+        t.evb=0;
+      }
+    }
+    const res=await _oEatk.apply(this,arguments);
+    if(autoOn&&t.hp>0&&!t.stag){
+      t.ev=1;t.evb=0;
+      if((t.evn||0)>evB){
+        addRoot(t,1);
+        addDeath(t,1);
+        stAddSafe(t,'poise',3,2);
+        syncUltSlot(t);
+        if(typeof log==='function')log(`💨🌸 <b>${VSF_NAME}</b> Auto-Dodge สำเร็จ! (<b>+1 Root</b>, <b>+1 Death</b>, <b>+3 Poise</b>)`,'#7dd3fc');
+        if(typeof rBattle==='function')rBattle();
+      }
+    }
+    return res;
+  };
+}
+
+// ── Clash Hook ──
+if(typeof clash==='function'&&!window._vsfClashWrap){
+  window._vsfClashWrap=1;
+  const _oCl=clash;
+  clash=async function(u,sk,es){
+    if(isVSF(u))ensureVSF(u);
+    const res=await _oCl.apply(this,arguments);
+    try{
+      if(isVSF(u)&&res){
+        addRoot(u,1);
+        addDeath(u,1);
+        stAddSafe(u,'poise',2,1);
+        syncUltSlot(u);
+      }
+    }catch(_){}
+    return res;
+  };
+}
+
+// ── Attack Hook ──
+if(typeof atk==='function'&&!window._vsfAtkWrap){
+  window._vsfAtkWrap=1;
+  const _oAtk=atk;
+  atk=async function(u,sk,coins,stag){
+    const mine=isVSF(u)&&sk;
+    if(mine){
+      ensureVSF(u);
+      window._curVsfAttacker=u;
+      window._curVsfSk=sk;
+      addRoot(u,sk.vsf==='s3'?2:1);
+      if(sk.vsf==='s2')stAddSafe(u,'haste',3,1);
+      if(sk.vsf==='s1')u.hp=Math.min(u.max,u.hp+10);
+      const E=(typeof G!=='undefined'&&G)?G.e:null;
+      if(E&&E.hp>0){
+        if(sk.vsf==='s1'){stAddSafe(E,'sinking',4,2);stAddSafe(E,'bleed',3,1);stAddSafe(E,'fragile',1,1);}
+        else if(sk.vsf==='s2'){stAddSafe(E,'rupture',5,2);stAddSafe(E,'sinking',4,2);}
+        else if(sk.vsf==='s3'){stAddSafe(E,'sinking',5,2);stAddSafe(E,'rupture',5,2);stAddSafe(E,'bleed',4,2);}
+        else if(sk.vsf==='ult'){stAddSafe(E,'sinking',6,3);stAddSafe(E,'rupture',6,3);stAddSafe(E,'bleed',5,2);}
+      }
+      stAddSafe(u,'poise',sk.vsf==='ult'?7:sk.vsf==='s3'?5:sk.vsf==='s2'?4:3,2);
+    }
+    try{
+      if(mine&&sk.vsf==='ult'){
+        const _b=window.VOID_SHIKI_BOSS;
+        await playVsfCs('✦ BEYOND ULTIMATE • 「　」','Amalavijñāna — Boundary of Emptiness','“สิ่งที่เรียกว่าจุดจบ... ฉันจะตัดมันให้ขาดเดี๋ยวนี้”',u,_b&&(_b.npImg||_b.p4Img),true,2100);
+      }
+      const out=await _oAtk.apply(this,arguments);
+      if(mine&&sk.vsf==='ult'){
+        const E=(typeof G!=='undefined'&&G)?G.e:null;
+        if(E&&E.hp>0){
+          const extra=Math.max(0,(stPot(E,'sinking')+stPot(E,'rupture'))*10);
+          if(extra>0){
+            E.hp=Math.max(0,E.hp-extra);
+            if(typeof log==='function')log(`⚔️🌸 <b>Amalavijñāna</b> ตัดเส้นตายโบนัส <b>+${extra} True DMG</b>!`,'#fde047');
+          }
+        }
+        const hAmt=Math.round((u.max||380)*0.25);
+        u.hp=Math.min(u.max,u.hp+hAmt);
+        u._vsfRoot=3;
+        if(typeof log==='function')log(`✨ <b>${VSF_NAME}</b> ฟื้นฟู <b>+${hAmt} HP</b> และรีเซ็ต Root เป็น <b>3/10</b>`,'#f5d0fe');
+      }
+      if(mine){addDeath(u,1);syncUltSlot(u);}
+      return out;
+    }finally{
+      if(mine){window._curVsfAttacker=null;window._curVsfSk=null;}
+    }
+  };
+}
+
+// ── Damage Hook ──
+if(typeof hurt==='function'&&!window._vsfHurtWrap){
+  window._vsfHurtWrap=1;
+  const _oHurt=hurt;
+  hurt=function(t,raw,mult=1){
+    const act=window._curVsfAttacker;
+    const sk=window._curVsfSk;
+    if(act&&isVSF(act)&&t&&typeof G!=='undefined'&&G&&t===G.e){
+      let m=+mult||1;
+      if(sk&&sk.type==='slash')m*=1.35;                        // Yin-Yang Dual Blade
+      m*=(1+getRoot(act)*0.05);                                 // Root Resonance (+5%/stack up to +50%)
+      m*=(1+getDeath(act)*0.15);                                // Death Line (+15%/stack up to +75%)
+      if(getRoot(act)>=5)m*=1.20;                               // Root >= 5 bonus
+      if(act._vsfAwakened)m*=1.35;                              // Fake-Defeat Awakened Solo DMG!
+      if(stPot(t,'sinking')>=4||stPot(t,'rupture')>=4)m*=1.25;  // DEF shred
+      if(sk&&sk.vsf==='s2')m*=1.25;
+      if(sk&&sk.vsf==='ult')m*=1.45;
+      return _oHurt.call(this,t,raw,m);
+    }
+    if(isVSF(t)){
+      ensureVSF(t);
+      // Magic Resistance A (-40% incoming DMG)
+      return _oHurt.call(this,t,raw,(+mult||1)*0.60);
+    }
+    return _oHurt.call(this,t,raw,mult);
+  };
+}
+
+// ── FAKE DEFEAT COMEBACK (identical to Void Shiki Boss Phase 3 -> 4!) ──
+let fakeDefLock=0;
+const spawnSlashFXOn=el=>{
+  const rect=el.getBoundingClientRect();
+  const sGif=window.VOID_SHIKI_BOSS&&window.VOID_SHIKI_BOSS.slashGif;
+  if(!sGif)return;
+  const img=document.createElement('img');
+  img.className='vs-slash-fx';
+  img.src=sGif+'#'+Date.now();
+  img.style.left=(rect.left+rect.width/2)+'px';
+  img.style.top=(rect.top+rect.height/2)+'px';
+  document.body.appendChild(img);
+  setTimeout(()=>img.remove(),520);
+};
+const beginFakeDefeat=()=>{
+  if(fakeDefLock)return;
+  fakeDefLock=1;
+  const modal=document.getElementById('modal');
+  const mb=document.getElementById('mb');
+  if(!modal||!mb){fakeDefLock=0;return;}
+  modal.classList.add('vs-fake-lock');
+
+  const onBtnClick=e=>{
+    if(!fakeDefLock)return;
+    const btn=e.target&&e.target.closest?e.target.closest('button'):null;
+    if(!btn||!mb.contains(btn)){
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      return;
+    }
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    if(btn.dataset.vsCut)return;
+    btn.dataset.vsCut='1';
+    spawnSlashFXOn(btn);
+    btn.classList.add('vs-btn-cut');
+    setTimeout(()=>{
+      btn.remove();
+      const left=mb.querySelectorAll('button:not([data-vs-cut])');
+      if(left.length===0){
+        mb.removeEventListener('click',onBtnClick,true);
+        modal.removeEventListener('click',onBackdrop,true);
+        modal.classList.remove('vs-fake-lock','s');
+        fakeDefLock=0;
+        (async()=>{
+          if(window.VOID_SHIKI_BOSS&&typeof window.VOID_SHIKI_BOSS.playCutscene==='function'){
+            await window.VOID_SHIKI_BOSS.playCutscene();
+          }
+          if(typeof G!=='undefined'&&G&&Array.isArray(G.f)){
+            const fUnit=G.f.find(x=>isVSF(x));
+            if(fUnit){
+              fUnit.hp=fUnit.max;
+              fUnit.stag=0;
+              fUnit.sgNext=0;
+              fUnit.st={};
+              fUnit._vsfRoot=10;
+              fUnit._vsfDeathStk=5;
+              fUnit._vsfAutoEv=1;
+              fUnit._vsfAwkEv=1;
+              fUnit.ev=1;
+              fUnit.evb=0;
+              fUnit._vsfAwakened=1;
+              syncUltSlot(fUnit);
+            }
+            G.over=0;
+            G._vsFakeDefeatActive=0;
+            if(typeof log==='function')log(`⚔️🌸 <b>${VSF_NAME}</b> ฟันหน้าพ่ายแพ้ทิ้งทั้งหมดและตื่นขึ้นอีกครั้ง! (HP เต็ม • <b>Root 10/10 ULT READY</b> • <b>Death 5/5</b> • <b>Awakened DMG +35%</b> • <b>Auto-Dodge</b> พร้อม)`,'#fde047');
+            if(typeof rBattle==='function')rBattle();
+          }
+        })();
+      }
+    },360);
+  };
+  const onBackdrop=e=>{
+    if(!fakeDefLock)return;
+    if(e.target===modal){
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    }
+  };
+  mb.addEventListener('click',onBtnClick,true);
+  modal.addEventListener('click',onBackdrop,true);
+};
+
+if(typeof end==='function'&&!window._vsfEndWrap){
+  window._vsfEndWrap=1;
+  const _oEnd=end;
+  end=function(win){
+    const hasF=typeof G!=='undefined'&&G&&Array.isArray(G.f)&&G.f.some(x=>isVSF(x));
+    if(!win&&hasF&&!G._rush&&!G._vsfReviveUsed&&!G._vsFakeDefeatActive){
+      G._vsfReviveUsed=1;
+      G._vsFakeDefeatActive=1;
+      const r=_oEnd.apply(this,arguments);
+      beginFakeDefeat();
+      return r;
+    }
+    return _oEnd.apply(this,arguments);
+  };
+}
+
+// ── Battle HUD on #c{ai} ──
+if(typeof rBattle==='function'&&!window._vsfRBWrap){
+  window._vsfRBWrap=1;
+  const _oRb=rBattle;
+  rBattle=function(){
+    const r=_oRb.apply(this,arguments);
+    try{
+      if(typeof G==='undefined'||!G||!Array.isArray(G.f))return r;
+      G.f.forEach((u,ai)=>{
+        if(!isVSF(u))return;
+        ensureVSF(u);
+        syncUltSlot(u);
+        const card=document.getElementById('c'+ai);
+        if(!card)return;
+        card.querySelectorAll('.vsf-hud').forEach(x=>x.remove());
+        const rt=getRoot(u),dl=getDeath(u);
+        const bar=document.createElement('div');
+        bar.className='vsf-hud'+(rt>=10?' ult':'');
+        bar.innerHTML=
+          `<span class="vsf-pill${rt>=10?' ult':''}">「　」 Root <b>${rt}/10</b>${rt>=10?' • ULT!':''}</span>`+
+          `<span class="vsf-pill">👁️ Death <b>${dl}/5</b></span>`+
+          `${u._vsfAutoEv?'<span class="vsf-pill ev">💨 AUTO-DODGE</span>':''}`+
+          `${u._vsfAwakened?'<span class="vsf-pill awk">⚔️ AWAKENED</span>':''}`;
+        card.classList.add('beyond-frame');
+        bar.insertAdjacentHTML('afterbegin','<span class="beyond-badge">✦ BEYOND</span>');
+        card.insertBefore(bar,card.firstChild);
+      });
+    }catch(_){}
+    return r;
+  };
+}
+
+// ── Detailed blInfo Card (modeled on Flame Reaver & Yellow Harpoon) ──
 const _origBlInfoVSF=window.blInfo;
 window.blInfo=function(i){
   const base=typeof _origBlInfoVSF==='function'?_origBlInfoVSF(i):'';
   if(!i||(i.n!==VSF_NAME&&i.k!==VSF_KEY))return base;
   const box=(title,col,lines)=>`<div style="margin-top:6px;padding:6px 8px;border:1px solid ${col}55;border-radius:7px;background:rgba(16,11,22,.78)"><div style="font-weight:800;color:${col};font-size:11px;margin-bottom:3px">${title}</div>${lines.map(l=>`<div style="font-size:10.5px;line-height:1.42;color:#e5e7eb">• ${l}</div>`).join('')}</div>`;
   return base+`<div class="lc-sp-wrap sr-extra-sp">
-<div class="lc-sp-hdr"><span>✦ ความสามารถพิเศษ / 「　」 CONNECTION TO THE ROOT</span><span>UNIQUE IDENTITY • NIGHTMARE</span></div>
+<div class="lc-sp-hdr"><span>✦ ความสามารถพิเศษ / SOLO • 「　」 CONNECTION TO THE ROOT</span><span>BEYOND IDENTITY • NIGHTMARE</span></div>
 <div class="lc-sp-card sin-pride">
-<div class="lc-sp-top"><span class="lc-sp-name">🌸 ${VSF_NAME}</span><span class="lc-sp-pow">👑 UNIQUE • 1/ACCOUNT</span></div>
+<div class="lc-sp-top"><span class="lc-sp-name">🌸 ${VSF_NAME}</span><span class="lc-sp-pow">👑 UNIQUE • SOLO ONLY</span></div>
 <div class="lc-sp-tags">
-  <span class="lc-tag form">UNIQUE IDENTITY</span>
-  <span class="lc-tag form">STRIKER / DPS</span>
+  <span class="lc-tag form" style="background:linear-gradient(90deg,#f5d0fe,#fde047,#7dd3fc);color:#111827;font-weight:900">✦ BEYOND IDENTITY</span>
+  <span class="lc-tag hit">SOLO ONLY (ห้ามใส่เพื่อน)</span>
   <span class="lc-tag fu">SLASH ONLY</span>
-  <span class="lc-tag">POISE + SINKING + RUPTURE</span>
-  <span class="lc-tag">CLASHABLE COUNTER</span>
-  <span class="lc-tag hit">NIGHTMARE REWARD</span>
+  <span class="lc-tag">EVADE 10+10</span>
+  <span class="lc-tag">AUTO-DODGE T1</span>
 </div>
 <div class="lc-sp-desc">
-  ${box('「　」 Connection to the Root (Passive หลัก)','#f5d0fe',[
-    'เข้าด่านด้วย <b>Auto-Evade ในเทิร์นแรก</b> • <b>Magic Resistance A</b> ลดดาเมจที่ได้รับ <b>30%</b>',
-    '<b>HP &amp; ATK +15% ถาวร</b>',
-    '<b>กันตาย 1 ครั้งต่อการต่อสู้</b>: รอดชีวิตที่ <b>1 HP</b>, ล้าง <b>Stagger</b> ทันที และได้รับ <b>+3 Root 「　」</b>'
+  ${box('เงื่อนไขพิเศษ: SOLO ONLY','#fb7185',[
+    'เมื่อใส่ <b>Ryougi Shiki’s Root aspect : Faust</b> ในทีม <b>จะไม่สามารถใส่ตัวละครอื่นได้</b> (แลกกับพลังระดับบอส Nightmare)'
   ])}
-  ${box('Root Resonance (เกจ 0–10) &amp; Death Line (0–4)','#fde047',[
-    'เริ่มการต่อสู้ที่ <b>2/10 Root</b> • ทุกครั้งที่โจมตี/ชนะดวล/ติด Crit จะสะสม <b>Root +1</b> (S3 ได้ +2)',
-    '<b>Root ทุก 1 ชั้น:</b> All DMG <b>+3%</b> (สูงสุด +30%) • เมื่อ <b>Root ≥ 5</b>: Base Power +2 และล้างดีบัฟ 1 อย่างทุกต้นเทิร์น',
-    '<b>Death Line (Eyes of Death Perception EX):</b> โจมตีติด Crit สะสม <b>+12% DMG/ชั้น</b> (สูงสุด 4 ชั้น = <b>+48%</b>) + Poise <b>+2/1</b>'
+  ${box('「　」 Connection to the Root (Passive หลัก)','#f5d0fe',[
+    'เข้าด่านด้วย <b>HP +35% • ATK +45%</b> ถาวร • <b>Magic Resistance A</b> ลดดาเมจที่ได้รับ <b>40%</b>',
+    '<b>Auto-Dodge เทิร์นแรก</b> (ทำงานแบบเดียวกับ White Unicorn / Hina ด้วยค่าหลบ <b>10+10</b>) — หลบสำเร็จได้ <b>+1 Root, +1 Death, +3 Poise</b>'
+  ])}
+  ${box('Root Resonance (0–10) &amp; Death Line (0–5)','#fde047',[
+    'เริ่มที่ <b>4/10 Root</b> • ทุกการโจมตี/ชนะดวล/หลบได้ สะสม <b>Root +1</b> (S3 ได้ +2)',
+    '<b>Root ทุก 1 ชั้น:</b> All DMG <b>+5%</b> (สูงสุด +50%) • <b>Root ≥ 5:</b> เพิ่ม DMG +20% • <b>Root ≥ 3:</b> ล้างดีบัฟ 1 อย่างทุกต้นเทิร์น',
+    '<b>Death Line (EX):</b> สะสม <b>+15% DMG/ชั้น</b> (สูงสุด 5 ชั้น = <b>+75%</b>)'
   ])}
   ${box('Yin-Yang Dual Blade &amp; Cloud Shine','#f9a8d4',[
-    '<b>Slash DMG +25%</b> • เมื่อเป้าหมายมี <b>Sinking</b> หรือ <b>Rupture ≥ 4</b> ได้ <b>Clash Power +2</b> และเจาะ DEF <b>-25%</b>',
-    'ต้นเทิร์น: ฟื้น <b>HP 4% Max HP</b> และได้รับ <b>Haste +2</b> อัตโนมัติ'
+    '<b>Slash DMG +35%</b> • เป้าหมายมี <b>Sinking/Rupture ≥ 4</b> ได้โบนัส DMG <b>+25%</b>',
+    'ต้นเทิร์น: ฟื้น <b>HP 8% Max HP</b> และได้รับ <b>Haste +3</b>'
   ])}
   ${box('ชุดสกิล &amp; ท่าไม้ตาย (Ultimate)','#93c5fd',[
-    '<b>S1 — Boundary Sever (2 เหรียญ):</b> +2 Poise 2/2 • +1 Root • แปะ Sinking 3/1 &amp; Bleed 2/1 • Crit แปะ Fragile 1 + ฮีล 5',
-    '<b>S2 — Cloud Shine: Dream’s End (3 เหรียญ):</b> +3 Poise 3/2 • +1 Root • Haste +2 เทิร์นหน้า • แปะ Rupture 4/2 &amp; Sinking 3/1 • Crit +20% DMG',
-    '<b>S3 — Taijitu: Flower of the End (3 เหรียญ):</b> +4 Poise 4/2 • +2 Root • Final Power สูงสุด +4 • แปะ Sinking/Rupture 4/2 &amp; Bleed 3/1',
-    '<b>🌟 Ultimate — Amalavijñāna (Root 10/10):</b> แทนที่ S3 อัตโนมัติ • <b>4 เหรียญ Slash</b> • เจาะ Guard/Protection/กันตาย • โบนัสดาเมจจริง <b>(Sinking + Rupture) × 6</b> • ฮีลตัวเอง <b>15% Max HP</b> และรีเซ็ต Root กลับเป็น 2',
-    '<b>Defense — Taijitu: Stillness (Clashable Counter 2 เหรียญ):</b> ชนะดวลได้ <b>+2 Root</b>, Poise 3/2, แปะ Sinking 3/1 และลดดาเมจที่ได้รับ 35%'
+    '<b>S1 — Boundary Sever (2 เหรียญ, 8+5):</b> +3 Poise • +1 Root • Sinking 4/2, Bleed 3/1, Fragile 1 • ฮีล 10 HP',
+    '<b>S2 — Cloud Shine: Dream’s End (3 เหรียญ, 9+6):</b> +4 Poise • +1 Root • Haste +3 • Rupture 5/2 &amp; Sinking 4/2',
+    '<b>S3 — Taijitu: Flower of the End (3 เหรียญ, 10+7):</b> +5 Poise • +2 Root • Sinking/Rupture 5/2 &amp; Bleed 4/2',
+    '<b>🌟 Ultimate — Amalavijñāna (Root 10/10, 4 เหรียญ, 12+8):</b> แทนที่ S3 อัตโนมัติ • โบนัสดาเมจจริง <b>(Sinking + Rupture) × 10</b> • ฮีล <b>25% Max HP</b> • รีเซ็ต Root เป็น 3',
+    '<b>Defense — Taijitu: Stillness (Evade 10+10):</b> ค่าหลบ <b>10+10</b> • +3 Poise 3/2'
   ])}
 </div>
 </div>
@@ -65229,6 +65559,31 @@ const grant=()=>{
     return true;
   }catch(_){return false;}
 };
+
+
+// ── Apply BEYOND IDENTITY frame in Team Setup (rSetup) ──
+if(typeof rSetup==='function'&&!window._vsfRSetupWrap){
+  window._vsfRSetupWrap=1;
+  const _oRs=rSetup;
+  rSetup=function(){
+    const r=_oRs.apply(this,arguments);
+    try{
+      if(isVsFaustEquipped()){
+        const btn=document.querySelector('[data-pick="faust"]');
+        const card=btn&&btn.closest?btn.closest('.tmC'):null;
+        if(card){
+          card.classList.add('beyond-frame');
+          const b=btn.querySelector('b');
+          if(b&&!b.dataset.vsBeyond){
+            b.dataset.vsBeyond='1';
+            b.textContent='✦ BEYOND';
+          }
+        }
+      }
+    }catch(_){}
+    return r;
+  };
+}
 
 window.VS_ROOT_FAUST={
   key:VSF_KEY,
