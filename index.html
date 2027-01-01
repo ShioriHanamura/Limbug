@@ -31366,9 +31366,10 @@ if(typeof window.rebuildStatusRegistry==='function')window.rebuildStatusRegistry
         pity:Math.max(0,Math.min(PITY_MAX,parseInt(d&&d.pity,10)||0)),
         spark:Math.max(0,parseInt(d&&d.spark,10)||0),
         guar:!!(d&&d.guar),
+        rateUp:(d&&typeof d.rateUp==='string')?d.rateUp:'',
         totalPulls:Math.max(oldPulls,parseInt(d&&d.totalPulls,10)||0)
       };
-    }catch(e){return {pity:0,spark:0,totalPulls:0};}
+    }catch(e){return {pity:0,spark:0,guar:false,rateUp:'',totalPulls:0};}
   };
   let ST=loadState();
   const saveState=()=>{
@@ -31391,9 +31392,24 @@ if(typeof window.rebuildStatusRegistry==='function')window.rebuildStatusRegistry
     const all=window.EQUIP_API?.pool()||[],f=all.filter(d=>d.banner!=='standard'),st=all.filter(d=>d.banner==='standard');
     if(!all.length)return null;
     const feat=!st.length||(f.length&&(ST.guar||Math.random()<.5));
-    const list=feat?f:st,d=list[Math.floor(Math.random()*list.length)];
+    let d,isRateUp=false;
+    if(feat&&f.length){
+      const target=ST.rateUp&&f.find(x=>x.id===ST.rateUp);
+      if(target){d=target;isRateUp=true;}
+      else{d=f[Math.floor(Math.random()*f.length)];}
+    }else{
+      d=st[Math.floor(Math.random()*st.length)];
+    }
     if(f.length&&st.length)ST.guar=!feat;
-    return {d,feat};
+    return {d,feat,isRateUp};
+  };
+  window.setSigRateUp=id=>{
+    ST.rateUp=(typeof id==='string')?id:'';
+    saveState();
+    const nm=ST.rateUp?sigName(ST.rateUp):'สุ่มรวมทุกชิ้น';
+    sigLastMsg=`🎯 ตั้งค่า Feature Rate Up: <b style="color:#fde047">${nm}</b>${ST.rateUp?' (ได้ Featured จะออกชิ้นนี้แน่นอน 100%)':''}`;
+    if(typeof beep==='function')beep(760,.08,'triangle');
+    renderSigGacha();
   };
   const getGems=()=>window.GEM_API&&typeof window.GEM_API.get==='function'?window.GEM_API.get():0;
   const spendGems=cost=>window.GEM_API&&typeof window.GEM_API.spend==='function'?window.GEM_API.spend(cost):true;
@@ -31421,7 +31437,7 @@ if(typeof window.rebuildStatusRegistry==='function')window.rebuildStatusRegistry
       if(w){
         window.EQUIP_API.give(w.d.id);
         return {item:w.d.id,r:3,qty:1,pityHit:isHardPity,name:w.d.name,
-          sub:(isHardPity?'🎯 การันตี 80 โรล • ':'')+(w.feat?'Featured':'Standard')+' ★★★',img:w.d.img||'',icon:'🗡️'};
+          sub:(isHardPity?'🎯 การันตี 80 โรล • ':'')+(w.feat?(w.isRateUp?'🎯 Rate Up Featured':'Featured'):'Standard')+' ★★★',img:w.d.img||'',icon:'🗡️'};
       }
       giveItem('shard',50);
       return {item:'shard',r:3,qty:50,pityHit:isHardPity,name:'Shard ×50',sub:'ยังไม่มีอาวุธในพูล',icon:'🧩'};
@@ -31649,6 +31665,21 @@ if(typeof window.rebuildStatusRegistry==='function')window.rebuildStatusRegistry
           <span class="dg-oc-pill">🧩 Shard: <b>${shardCnt}</b></span>
           <span class="dg-oc-pill">📦 กล่องสุ่ม: <b>${boxCnt}</b></span>
         </div>
+        ${(()=>{
+          const feats=(window.EQUIP_API?.pool()||[]).filter(d=>d.banner!=='standard');
+          if(!feats.length)return '';
+          const curRu=ST.rateUp&&feats.some(d=>d.id===ST.rateUp)?ST.rateUp:'';
+          const ruObj=curRu?feats.find(d=>d.id===curRu):null;
+          const chips=`<button type="button" onclick="window.setSigRateUp('')" style="font-size:11px;padding:4px 9px;border-radius:8px;border:1px solid ${!curRu?'#fde047':'rgba(148,163,184,.35)'};background:${!curRu?'rgba(250,204,21,.22)':'rgba(15,23,42,.65)'};color:${!curRu?'#fef08a':'#cbd5e1'}">🎲 สุ่มรวม</button>`+
+            feats.map(d=>{
+              const on=curRu===d.id;
+              return `<button type="button" onclick="window.setSigRateUp('${d.id}')" style="display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:4px 8px;border-radius:8px;border:1px solid ${on?'#fde047':'rgba(148,163,184,.3)'};background:${on?'rgba(250,204,21,.22)':'rgba(15,23,42,.72)'};color:${on?'#fef08a':'#e2e8f0'}">${d.img?`<img src="${d.img}" style="width:20px;height:20px;border-radius:4px;object-fit:cover">`:''}<span>${on?'🎯 ':''}${d.name}</span></button>`;
+            }).join('');
+          return `<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,.72);border:1px solid rgba(250,204,21,.4)">
+            <div class="sm" style="color:#fde68a;font-weight:800;margin-bottom:5px">🎯 เลือก Feature Rate Up ${ruObj?`• ล็อค: <span style="color:#86efac">${ruObj.name}</span> (ได้ Featured = ออกชิ้นนี้แน่นอน 100%)`:'• ยังไม่ได้เลือก (สุ่มรวม)'}</div>
+            <div class="row" style="gap:5px;flex-wrap:wrap">${chips}</div>
+          </div>`;
+        })()}
         <div class="row" style="margin-top:8px;gap:8px">
           <button class="go dg-sig-btn" style="flex:1" onclick="window.pullSig(1)">สุ่ม ×1 (<span class="lunacy-ico" aria-label="Lunacy"></span> ${COST_1})</button>
           <button class="go dg-sig-btn" style="flex:1" onclick="window.pullSig(10)">สุ่ม ×10 (<span class="lunacy-ico" aria-label="Lunacy"></span> ${COST_10.toLocaleString()})</button>
@@ -49066,9 +49097,10 @@ const loadState=()=>{
       pity:Math.max(0,Math.min(PITY_MAX,parseInt(d&&d.pity,10)||0)),
       spark:Math.max(0,parseInt(d&&d.spark,10)||0),
       guaranteedSpecial:!!(d&&d.guaranteedSpecial),
+      rateUp:(d&&typeof d.rateUp==='string')?d.rateUp:'',
       totalPulls:Math.max(0,parseInt(d&&d.totalPulls,10)||0)
     };
-  }catch(e){return {pity:0,spark:0,guaranteedSpecial:false,totalPulls:0};}
+  }catch(e){return {pity:0,spark:0,guaranteedSpecial:false,rateUp:'',totalPulls:0};}
 };
 let ST=loadState();
 let lastResults=[];
@@ -49147,12 +49179,19 @@ const rollOne=()=>{
     }
     const srcPool=(pickExc&&excPool.length)?excPool:(stdPool.length?stdPool:excPool);
     if(srcPool.length>0){
-      const unit=srcPool[Math.floor(Math.random()*srcPool.length)];
+      let unit,isRateUp=false;
+      if(pickExc&&excPool.length){
+        const target=ST.rateUp&&excPool.find(x=>x.k===ST.rateUp);
+        if(target){unit=target;isRateUp=true;}
+        else{unit=excPool[Math.floor(Math.random()*excPool.length)];}
+      }else{
+        unit=srcPool[Math.floor(Math.random()*srcPool.length)];
+      }
       const dup=grantUnit(unit);
       return {
-        r:3,exc:pickExc,pityHit:isHardPity,unit,
+        r:3,exc:pickExc,isRateUp,pityHit:isHardPity,unit,
         name:unit.n||unit.k,
-        sub:(pickExc?'🌟 ตัวเฉพาะ':(isOCUnit(unit)?'🌌 OC 3★':'🏢 Limbus 3★'))+(dup?' ('+(window.eidDupText?window.eidDupText(unit.k)+' • ':'')+'Shard +30)':' (ใหม่!)'),
+        sub:(pickExc?(isRateUp?'🎯 Rate Up ตัวเฉพาะ':'🌟 ตัวเฉพาะ'):(isOCUnit(unit)?'🌌 OC 3★':'🏢 Limbus 3★'))+(dup?' ('+(window.eidDupText?window.eidDupText(unit.k)+' • ':'')+'Shard +30)':' (ใหม่!)'),
         icon:pickExc?'👑':'★★★'
       };
     }
@@ -49327,6 +49366,20 @@ const renderSpecialGacha=()=>{
         </div>
       </div>
 
+      ${excPool.length?(()=>{
+        const curRu=ST.rateUp&&excPool.some(u=>u.k===ST.rateUp)?ST.rateUp:'';
+        const ruObj=curRu?excPool.find(u=>u.k===curRu):null;
+        const chips=`<button type="button" onclick="window.SPECIAL_GACHA_API.setRateUp('')" style="font-size:11px;padding:4px 9px;border-radius:8px;border:1px solid ${!curRu?'#f472b6':'rgba(148,163,184,.35)'};background:${!curRu?'rgba(236,72,153,.24)':'rgba(15,23,42,.65)'};color:${!curRu?'#fbcfe8':'#cbd5e1'}">🎲 สุ่มรวม</button>`+
+          excPool.map(u=>{
+            const on=curRu===u.k;
+            const escK=String(u.k||'').replace(/'/g,"\'");
+            return `<button type="button" onclick="window.SPECIAL_GACHA_API.setRateUp('${escK}')" style="font-size:11px;padding:4px 9px;border-radius:8px;border:1px solid ${on?'#f472b6':'rgba(148,163,184,.3)'};background:${on?'rgba(236,72,153,.25)':'rgba(15,23,42,.72)'};color:${on?'#fde047':'#e2e8f0'}">${on?'🎯 ':''}${u.n||u.k}</button>`;
+          }).join('');
+        return `<div class="pn" style="border-color:rgba(244,114,182,.5);background:rgba(30,12,32,.75)">
+          <div class="sm" style="color:#fbcfe8;font-weight:800;margin-bottom:5px">🎯 เลือก Rate Up ตัวเฉพาะ ${ruObj?`• ล็อค: <span style="color:#fde047">${ruObj.n||ruObj.k}</span> (ได้ตัวเฉพาะ = ออกตัวนี้แน่นอน 100%)`:'• ยังไม่ได้เลือก (สุ่มรวม)'}</div>
+          <div class="row" style="gap:5px;flex-wrap:wrap">${chips}</div>
+        </div>`;
+      })():''}
       <div class="pn">
         <div class="spg-btns">
           <button type="button" class="spg-pull-btn single" onclick="window.SPECIAL_GACHA_API.pull(1)">สุ่ม 1 โรล (160 Lunacy)</button>
@@ -49380,10 +49433,20 @@ if(typeof rGacha==='function'&&!window._spgRGachaWrap){
   };
 }
 
+const setSpecialRateUp=k=>{
+  ST.rateUp=(typeof k==='string')?k:'';
+  saveState();
+  const excPool=window.SPECIAL_BANNER_POOL||[];
+  const u=ST.rateUp?excPool.find(x=>x.k===ST.rateUp):null;
+  lastMsg=`🎯 ตั้งค่า Rate Up ตัวเฉพาะ: <b style="color:#fde047">${u?(u.n||u.k):'สุ่มรวมทุกตัว'}</b>${u?' (ได้ตัวเฉพาะจะออกตัวนี้แน่นอน 100%)':''}`;
+  if(typeof beep==='function')beep(760,.08,'triangle');
+  if(typeof rGacha==='function')rGacha();
+};
 window.SPECIAL_GACHA_API={
   getState:()=>({...ST}),
   pull:pullSpecial,
   exchange:exchangeSpecial,
+  setRateUp:setSpecialRateUp,
   registerUnit:window.registerSpecialBannerUnit,
   open:()=>window.setGachaTab('special')
 };
@@ -57809,6 +57872,60 @@ const giftToast=txt=>{
   if(typeof beep==='function')try{beep(1320,.22,'sine');}catch(e){}
   setTimeout(()=>el.remove(),5200);
 };
+const getEquipPool=()=>window.EQUIP_API?.pool?.()||[];
+const equipName=id=>id==='__ALL__'?'Equipment ทั้งหมด':(window.EQUIP_API?.info?.(id)?.name||id);
+const addEquip=(n,equipId,qty=1)=>{
+  const q=Math.max(1,Math.min(20,Math.round(Number(qty)||1)));
+  const ids=equipId==='__ALL__'?getEquipPool().map(d=>d.id):[equipId];
+  let total=0;
+  if(isCur(n)&&typeof window.EQUIP_API?.give==='function'){
+    ids.forEach(id=>{if(window.EQUIP_API.give(id,q))total+=q;});
+    return total;
+  }
+  const key=pfx(n)+'limbusEquip_v1';
+  const curObj=jGet(key,{items:[]});
+  if(!Array.isArray(curObj.items))curObj.items=[];
+  ids.forEach(id=>{
+    if(!window.EQUIP_API?.info?.(id))return;
+    for(let k=0;k<q;k++){
+      curObj.items.push({uid:'e'+Date.now()+Math.random().toString(36).slice(2,7)+k,id,lv:1,exp:0,r:0,cap:40,owner:null});
+      total++;
+    }
+  });
+  jSet(key,curObj);
+  return total;
+};
+const equipPickerHtml=(px,title)=>{
+  const pool=getEquipPool();
+  const opts='<option value="__ALL__">🌟 ทั้งหมดทุกชิ้น ('+pool.length+' ชิ้น)</option>'+
+    pool.map(d=>'<option value="'+escH(d.id)+'">'+'★'.repeat(d.rarity||5)+' '+escH(d.name)+'</option>').join('');
+  return `<div class="pn sm" style="margin:8px 0;border-color:#c084fc">
+      <div style="font-weight:700;margin-bottom:6px;color:#e9d5ff">${title}</div>
+      <div class="row" style="gap:4px;margin-bottom:6px">
+        <select id="${px}EqSel" style="flex:1;min-width:140px;padding:4px 6px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569">${opts}</select>
+        <input id="${px}EqQty" type="number" min="1" max="20" value="1" style="width:52px;padding:4px 6px;border-radius:6px;background:#0f172a;color:#f8fafc;border:1px solid #475569">
+      </div>
+      <div class="row" style="gap:4px;flex-wrap:wrap">
+        <button type="button" data-${px}q="1">×1</button>
+        <button type="button" data-${px}q="3">×3</button>
+        <button type="button" data-${px}q="6">×6</button>
+        <button type="button" id="${px}EqGo" style="flex:1;border-color:#c084fc;color:#f3e8ff;font-weight:700">🗡️ เสก Equipment</button>
+      </div>
+    </div>`;
+};
+const bindEquipPicker=(px,onSend)=>{
+  const qtyEl=document.getElementById(px+'EqQty');
+  const selEl=document.getElementById(px+'EqSel');
+  document.querySelectorAll('[data-'+px+'q]').forEach(b=>{
+    b.onclick=()=>{if(qtyEl)qtyEl.value=b.getAttribute('data-'+px+'q');};
+  });
+  const goBtn=document.getElementById(px+'EqGo');
+  if(goBtn)goBtn.onclick=()=>{
+    const id=selEl?selEl.value:'';
+    const q=Math.max(1,Math.min(20,Math.round(Number(qtyEl?.value)||1)));
+    if(id)onSend(id,q);
+  };
+};
 const applyGift=g=>{
   const cur=A().user;
   if(!cur||cur==='~guest'||!g)return '';
@@ -57832,6 +57949,10 @@ const applyGift=g=>{
   if(g.type==='bossrush'){
     unlockBossRush(cur);
     return '🔥 ปลด Boss Rush ทุกระดับ';
+  }
+  if(g.type==='equip'&&g.itemKey&&amt){
+    const cnt=addEquip(cur,g.itemKey,amt);refreshGameViews();
+    return g.itemKey==='__ALL__'?`🗡️ Equipment ทั้งหมด ×${amt} (${cnt} ชิ้น)`:`🗡️ ${equipName(g.itemKey)} ×${amt}`;
   }
   return '';
 };
@@ -57986,6 +58107,7 @@ const openOnlinePlayer=p=>{
       <button type="button" id="remUnlock">🔓 ปลดล็อคตัวละครทั้งหมด</button>
       <button type="button" id="remBR">🔥 ปลด Boss Rush</button>
     </div>
+    ${equipPickerHtml('rem','🗡️ เสก Equipment ให้ผู้เล่นคนนี้')}
     <div id="remMsg" class="sm" style="margin:6px 0;color:#86efac"></div>
     <button type="button" id="remBack" style="width:100%">← กลับหน้าผู้เล่นออนไลน์</button>
   `);
@@ -58009,6 +58131,7 @@ const openOnlinePlayer=p=>{
   document.getElementById('remT4').onclick=()=>go({type:'t4',amount:5});
   document.getElementById('remUnlock').onclick=()=>go({type:'unlock_all',amount:1});
   document.getElementById('remBR').onclick=()=>go({type:'bossrush',amount:1});
+  bindEquipPicker('rem',(id,q)=>go({type:'equip',itemKey:id,amount:q}));
   document.getElementById('remBack').onclick=()=>{activeTab='online';open();};
 };
 
@@ -58057,6 +58180,7 @@ const openAccountDetail=n=>{
       <button type="button" id="admToggle">${adm?'🚫 ถอดสิทธิ์แอดมิน':'👑 ตั้งเป็นแอดมิน'}</button>
       ${!isCur(n)?'<button type="button" id="admSwitch" style="border-color:#38bdf8;color:#7dd3fc">↪️ สลับเข้าบัญชีนี้</button>':''}
     </div>
+    ${equipPickerHtml('adm','🗡️ เสก Equipment ให้บัญชีนี้')}
     <div class="row" style="gap:6px;margin-top:8px">
       <button type="button" id="admRaw" style="flex:1">📄 ดูคีย์เซฟทั้งหมด</button>
       <button type="button" id="admBack" style="flex:1">← กลับแผงแอดมิน</button>
@@ -58084,6 +58208,7 @@ const openAccountDetail=n=>{
     showModal(`<h2>📄 เซฟของ @${escH(n)}</h2><div style="max-height:58vh;overflow-y:auto;margin:8px 0">${list}</div><button type="button" id="admRawBack" style="width:100%">← กลับข้อมูลบัญชี</button>`);
     document.getElementById('admRawBack').onclick=()=>openAccountDetail(n);
   };
+  bindEquipPicker('adm',(id,q)=>{const c=addEquip(n,id,q);toast=`เสก ${equipName(id)} ×${q} (${c} ชิ้น) ให้ @${n} แล้ว`;redraw();});
   document.getElementById('admBack').onclick=()=>open();
 };
 
@@ -58149,6 +58274,7 @@ const open=(tabOverride)=>{if(tabOverride)activeTab=tabOverride;
         <button type="button" id="qaBR">🔥 ปลด Boss Rush ทุกระดับ</button>
       </div>
     </div>
+    ${equipPickerHtml('qa','🗡️ เสก Equipment (บัญชีปัจจุบัน)')}
     ${inBattle?(()=>{
       const bpct=G.e.max>0?Math.max(0,Math.min(100,Math.round(G.e.hp/G.e.max*100))):0;
       const godOn=!!window._admGodTeam;
@@ -58263,6 +58389,7 @@ const open=(tabOverride)=>{if(tabOverride)activeTab=tabOverride;
     document.getElementById('qaIt').onclick=()=>{addItem(cur,'bulb',50);addItem(cur,'shard',100);toast='เพิ่ม 💡 +50 และ Shard +100 แล้ว!';refreshGameViews();open();};
     document.getElementById('qaT4').onclick=()=>{addT4(cur,10);toast='เพิ่ม Ticket IV +10 แล้ว!';open();};
     document.getElementById('qaBR').onclick=()=>{unlockBossRush(cur);toast='ปลดล็อก Boss Rush ทุกระดับแล้ว!';open();};
+    bindEquipPicker('qa',(id,q)=>{const c=addEquip(cur,id,q);toast=`เสก ${equipName(id)} ×${q} (${c} ชิ้น) ให้ @${cur} แล้ว!`;refreshGameViews();open();});
     if(inBattle){
       document.getElementById('qbHeal').onclick=()=>{
         G.f.forEach(u=>{if(u){u.hp=u.max;u.sp=45;u.stag=0;u.sgNext=0;}});
