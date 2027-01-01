@@ -68304,6 +68304,12 @@ end=function(win){
   }
   const r=_end.apply(this,arguments);
   if(win&&was&&G.e.phase>=3&&G.e._lordeEncoreDone){
+    if(typeof inv!=='undefined'&&!inv['playwrights-hood']){
+      inv['playwrights-hood']=1;
+      if(typeof sv==='function')sv();
+      window.STORY_API?.toast?.(`🎭 ได้รับของรางวัล <b>Playwright's Hood</b>! (ATK/MAG +100% • Crit/ACC +100%)`);
+      if(typeof log==='function')log(`🎭 ได้รับไอเทมระดับตำนาน: <b>Playwright's Hood</b> (ATK +100% • MAG +100% • Crit +100% • ACC +100%)`,'#e9d5ff');
+    }
     if(window.GEM_API?.add&&!localStorage.getItem('lcbLordeFirstWin')){
       localStorage.setItem('lcbLordeFirstWin','1');
       window.GEM_API.add(3000);
@@ -68324,7 +68330,7 @@ window.NIGHTMARE_GLOBAL?.createBoss?.({
   icon:'🦉',
   img:IMG_CARD,
   desc:'3 Acts (16k / 22k / 28k) • Dreaded Operation • Goddess\' Blood • Fake Victory (Act II→III) • -50% DMG Taken',
-  reward:'💎 +3,000 Lunacy (ครั้งแรก)',
+  reward:"🎭 Playwright's Hood + 💎 +3,000 Lunacy (ครั้งแรก)",
   storyKey:'lorde',
   preStory:{
     title:'Théâtre du Grand-Guignol',
@@ -68345,6 +68351,227 @@ window.NIGHTMARE_GLOBAL?.createBoss?.({
   },
   start:startLorde
 });
+})();
+</script>
+<script id="playwrights-hood-js">
+(()=>{
+const KEY='playwrights-hood';
+const EQUIP_KEY='lcbPwHoodEquip';
+const ICON='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABCGlDQ1BJQ0MgUHJvZmlsZQAAeJxjYGA8wQAELAYMDLl5JUVB7k4KEZFRCuwPGBiBEAwSk4sLGHADoKpv1yBqL+viUYcLcKakFicD6Q9ArFIEtBxopAiQLZIOYWuA2EkQtg2IXV5SUAJkB4DYRSFBzkB2CpCtkY7ETkJiJxcUgdT3ANk2uTmlyQh3M/Ck5oUGA2kOIJZhKGYIYnBncAL5H6IkfxEDg8VXBgbmCQixpJkMDNtbGRgkbiHEVBYwMPC3MDBsO48QQ4RJQWJRIliIBYiZ0tIYGD4tZ2DgjWRgEL7AwMAVDQsIHG5TALvNnSEfCNMZchhSgSKeDHkMyQx6QJYRgwGDIYMZAKbWPz9HbOBQAAAF1ElEQVR42l2WX2hU2R3HP+ece+7cmTsTk5jMiHETk1LZfVT0yRBo+2TaPos+iSakrQ/ig0jZFYRqGQhlfSmuca1SWoW8lBaCCakVhLzo0pYt2LSRTRRfknWyY5K5M7n/fn2Y5Ko9cOF3zj3nx/n9ft/f93tQSgkgxhjRWgsg1loBRCklrjWiQBSIVu1vd+5ak8139xmNOEZl+x0R4f9HmqYAWGvZ292J53mICFrr7L9Silarxfr6OmEYZ2feH7uuxXEcAQQQz/PEcRzp7++Xcrks9+7ekdqbNXnz7arU3qx9YN+7e0cq5R4Z6D8g1tGS99wsOuvoXRtxHIc4jjHGkCQJlUqFyclJTpw4AZIQxzEigrUWgCiKUErhOA5KKR4+fMilS5dYXf0WYxRJIjiOJo5TjLX26m7Y+XyecrnM9evX+dEPfohrXaI4xPM8CoUCYRgiIpRKJRylicIQ4zj09fUxNDTEV189I4oioihGa4UxGrWTmmwMDQ3x7NkzXMfSarXw8i7379/PLgDQbDZxlOb06dME2y08zyOKIo4dO8Y336x8UAenWCyytbWFMYbBwUF+8bOfk8YJrTghTVOmp6e5cuUK+3rLvH37FoA9e/awtraG4ziM/vQntFotAM6fP8/NmzdZXl4mSYRisdCOQGtNmqYcPHiQf/79HzSbTXzf58GDB1z/9a8YHBzk7fp35HI5ALa3t+nq6mJ5eZlffvYpp06dotFokM/nOXz4MCsrr9Aa0hS0AqxxUECzESAizM7OEgQB1WqVj/b30WoEFAoF0jQlTVMKhQJBENDX10e1WiUIAmZnZxERgiBop8ZxANDWsYRRCEBvby/1eh1rLVprRIQ4jonjGADXdXFdFyBb3+0Pay31ep3e3l4AwjDGWoOO4igrSK1WY2FhgWq1ijWGOAzRWmdwDMOQMAxRSmGNg9aaMAwxxlCtVllYWKBWq2X+oihBK1S20N3dzebmJvl8Hq01xWKRJEnQWjM2Nsbc3Bxzc3OMjY2htSZJEjr8Ilpr8vk8m5ubdHd3Z/6UAi0IrnUzCvBcF9IUYwzWWsbHx5mZmWF0dBSlFBrFj0+MMjMzw/j4ONZajDGkaYrruhlluK6DCBgFV5M0wdkJ+V9ff02hUEBEePnyJUeOHGZpaYkLFy5QKpVY/PciFy9epKurC20ML168IIpjnj9/zpMnT1hfX6fVahJFSbvYu+HESUy9XsfP5/F9H601zWaTW7du0Wg0uPLpZxw/fhyAUqnEtWvXKBT9NlJ2YN5oNKjX68TxO+LT1rHvFSWi0WyilCKXyxHHMRMTE8zPzzM8PIzv+/i+z/DwMPPz80xMTBAmMblcDqUUzWaTKHoHGmtNu9GsNcRxktHroe9/D8/zKBaLnD17lmKxyHdvalm+jTFsb29jrWXqy9+x2dii1WqxtLS0U9w2EUZRhEIjCFjHEEUJhYJHELT45OND+L6PUoooivjb/F/p6OigVquRJAknT55kO45IE9gKGiwuLmYNaK3NGLctIdLGrONogqDFwMBH9PT0sLKygu/7nDlzhj/95c/U6m26ePz4MefOnSMMQ1ZWVujp6WFgYIAgCLKb70ZiRLiqdRuznufR29tDf38/ja0tqtUq09PTPH36lFevXqG15r+L/+HGjRvMzs4Spwm/+fxzHj16xN69e0mStnYkSYJSqg1ZY9qanMu1dbhS6ZWRkWGZmvpCjh49Il/eviX37t6Rvv375JOPD0nf/n0yeLBf/viH38sXN38rR48elampKRkZGZFKpbLjK5fpvGobbRUqlXy2thocONBHuVxmfHycou9Tr9fp6OhgcnKSy5cvkyQJ6+vrdHV10dqOuH37Nmtra7x+/Zpiscjm5mamjsp1HQnDGNd1CMN4hwk1lUqFzs5ONjY2MqwDBEFAqVQin8+zsbFBR0cn9Xqd1dXVD0gxDMOMGEVrxBglrvtO/N+3Pc/NbMfRmb2bXtd13zvnfvAE+h98AfB8KjIHYQAAAABJRU5ErkJggg==';
+const owned=()=>{try{return !!(typeof inv!=='undefined'&&inv&&inv[KEY]);}catch(_){return false;}};
+const getEquip=()=>owned()?(localStorage.getItem(EQUIP_KEY)||''):'';
+const setEquip=id=>{
+  localStorage.setItem(EQUIP_KEY,id||'');
+  try{
+    const nm=getEquipName();
+    window.STORY_API?.toast?.(id?`🎭 สวมใส่ <b>Playwright's Hood</b> ให้ <b>${nm}</b>`:`🎭 ถอด <b>Playwright's Hood</b> ออกแล้ว`);
+  }catch(_){}
+  try{if(typeof rSetup==='function'&&document.getElementById('app')?.querySelector('.pn'))rSetup();}catch(_){}
+  try{if(typeof rBattle==='function'&&typeof G!=='undefined'&&G)rBattle();}catch(_){}
+};
+const getRoster=()=>{
+  if(typeof D!=='undefined'&&Array.isArray(D))return D;
+  return [];
+};
+const getEquipName=()=>{
+  const id=getEquip();
+  if(!id)return '';
+  const d=getRoster().find(x=>x&&x.id===id);
+  const idn=(typeof IDN!=='undefined'&&typeof eq!=='undefined'&&eq[id]&&IDN[eq[id]])?IDN[eq[id]]:null;
+  return (idn&&idn.n)||(d&&d.name)||id;
+};
+const isWearer=u=>{
+  const eid=getEquip();
+  return !!(eid&&u&&u.id===eid);
+};
+
+const openEquipPicker=()=>{
+  if(!owned())return;
+  document.getElementById('pwHoodOv')?.remove();
+  const cur=getEquip();
+  const o=document.createElement('div');
+  o.id='pwHoodOv';
+  o.style.cssText='position:fixed;inset:0;z-index:100210;background:rgba(5,7,14,.84);display:flex;align-items:center;justify-content:center;padding:16px';
+  const roster=getRoster();
+  const order=[
+    ...roster.filter(d=>typeof sel!=='undefined'&&Array.isArray(sel)&&sel.includes(d.id)),
+    ...roster.filter(d=>!(typeof sel!=='undefined'&&Array.isArray(sel)&&sel.includes(d.id)))
+  ];
+  const btns=order.map(d=>{
+    const idn=(typeof IDN!=='undefined'&&typeof eq!=='undefined'&&eq[d.id]&&IDN[eq[d.id]])?IDN[eq[d.id]]:null;
+    const label=(idn&&idn.n)||d.name||d.id;
+    const inTeam=typeof sel!=='undefined'&&Array.isArray(sel)&&sel.includes(d.id);
+    const active=cur===d.id;
+    return `<button type="button" data-pwh-id="${d.id}" style="text-align:left;padding:8px 10px;border-radius:8px;border:1.5px solid ${active?'#e9d5ff':'#334155'};background:${active?'rgba(88,28,135,.65)':'rgba(15,23,42,.9)'};color:#f8fafc;cursor:pointer;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:6px">`+
+      `<span>${inTeam?'⭐ ':''}${label}</span>`+
+      `<span style="font-size:10px;color:${active?'#fde047':'#94a3b8'}">${active?'สวมใส่อยู่':'เลือก'}</span></button>`;
+  }).join('');
+  o.innerHTML=`<div style="width:min(94%,460px);max-height:82vh;overflow:auto;background:#0f172a;border:2px solid #c084fc;border-radius:14px;padding:16px;box-shadow:0 16px 48px rgba(0,0,0,.85)">`+
+    `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">`+
+      `<img src="${ICON}" alt="" style="width:32px;height:32px;image-rendering:pixelated;border-radius:6px;border:1px solid #c084fc;background:#000">`+
+      `<div><div style="font-weight:900;color:#f5f3ff;font-size:15px">Playwright's Hood (อุปกรณ์สวมใส่)</div>`+
+      `<div style="font-size:11px;color:#d8b4fe">ATK +100% • MAG +100% • Crit +100% • ACC +100% (เฉพาะผู้สวมใส่)</div></div>`+
+    `</div>`+
+    `<div style="display:flex;flex-direction:column;gap:6px;margin:10px 0">${btns}</div>`+
+    `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">`+
+      (cur?`<button type="button" data-pwh-unequip="1" style="padding:7px 14px;border-radius:8px;border:1px solid #ef4444;background:rgba(127,29,29,.6);color:#fecaca;font-weight:700;cursor:pointer">ถอดออก</button>`:'')+
+      `<button type="button" data-pwh-close="1" style="padding:7px 14px;border-radius:8px;border:1px solid #64748b;background:#1e293b;color:#e2e8f0;font-weight:700;cursor:pointer">ปิด</button>`+
+    `</div></div>`;
+  o.addEventListener('click',e=>{
+    if(e.target===o)return o.remove();
+    const bt=e.target.closest('button');if(!bt)return;
+    if(bt.dataset.pwhClose)return o.remove();
+    if(bt.dataset.pwhUnequip){o.remove();return setEquip('');}
+    if(bt.dataset.pwhId){o.remove();return setEquip(bt.dataset.pwhId);}
+  });
+  document.body.appendChild(o);
+};
+
+window.PLAYWRIGHTS_HOOD={key:KEY,icon:ICON,owned,getEquip,setEquip,isWearer,openEquipPicker};
+
+const applyStartBuff=()=>{
+  if(typeof G==='undefined'||!G||!Array.isArray(G.f)||!getEquip())return;
+  G.f.forEach(u=>{
+    if(!isWearer(u)||u._pwHoodU)return;
+    u._pwHoodU=1;
+    // ATK +100%
+    if(typeof u.atk==='number')u.atk=Math.round(u.atk*2);
+    // Crit +100% (Poise 20/20 at battle start)
+    try{if(typeof add==='function')add(u,'poise',20,20);}catch(_){}
+    if(typeof log==='function'){
+      log(`🎭 <b>Playwright's Hood</b> (${u.name}): <b>ATK +100% • MAG +100% • Crit +100% • ACC +100%</b>!`,'#e9d5ff');
+    }
+  });
+};
+
+// Apply MAG/ATK +100% & ACC +100% ONLY for the wearer
+let _inHoodAtk=0;
+const _ak=atk;
+atk=async function(u,sk,...rest){
+  const boost=isWearer(u);
+  if(boost)_inHoodAtk++;
+  try{
+    const s=(boost&&sk)?{...sk,base:(sk.base||0)+2,cp:(sk.cp||0)+2}:sk;
+    return await _ak.call(this,u,s,...rest);
+  }finally{
+    if(boost)_inHoodAtk--;
+  }
+};
+
+const _cl=clash;
+clash=async function(u,sk,es){
+  const boost=isWearer(u);
+  const s=(boost&&sk)?{...sk,base:(sk.base||0)+2,cp:(sk.cp||0)+2}:sk;
+  return _cl.call(this,u,s,es);
+};
+
+
+// Secret Ability (hidden from UI text): When the wearer dies -> Fake Defeat (1/battle)!
+const triggerHoodFakeDefeat=(u,g)=>{
+  if(!u||!g||g._pwHoodFdActive)return;
+  g._pwHoodFdDone=1;
+  g._pwHoodFdActive=1;
+  const finishRevive=()=>{
+    if(typeof G==='undefined'||G!==g)return;
+    g._pwHoodFdActive=0;g.over=0;g.busy=0;
+    u.hp=u.max;u.stag=0;u.st={};
+    try{if(typeof add==='function')add(u,'poise',20,20);}catch(_){}
+    if(typeof log==='function')log(`🎭 <b>Playwright's Hood</b>: <b>${u.name}</b> หวนคืนสู่เวทีอีกครั้ง! (HP 100%)`,'#e9d5ff');
+    try{if(typeof rBattle==='function')rBattle();}catch(_){}
+  };
+  const modal=document.getElementById('modal'),mb=document.getElementById('mb'),mt=document.getElementById('mt');
+  if(modal&&mb){
+    if(mt)mt.textContent='DEFEAT';
+    if(!mb.querySelector('button')){
+      mb.innerHTML='<button type="button">ลองอีกครั้ง</button><button type="button">กลับหน้าหลัก</button>';
+    }
+    modal.classList.add('s');
+  }
+  const csImg=(window.PLAYWRIGHT_LORDE_BOSS&&window.PLAYWRIGHT_LORDE_BOSS.p3Img)||ICON;
+  if(window.FAKE_RESULT_API?.beginFakeDefeat){
+    window.FAKE_RESULT_API.beginFakeDefeat({
+      bwFlash:true,
+      glyph:'🎭 ENCORE',
+      glyphColor:'#e9d5ff',
+      quoteColor:'#f5f3ff',
+      backdropMsg:'บทละครยังไม่ปิดม่าน...',
+      quotes:['ผู้ประพันธ์ไม่อนุญาตให้ตายก่อนจบฉาก!','Encore! การแสดงยังไม่จบลงแค่นี้','Disgusting... ยังไม่ถึงฉากจบของเธอ'],
+      cutscene:[{img:csImg,ttl:"PLAYWRIGHT'S HOOD",txt:`“ฉากจบของ ${u.name} ยังไม่ถูกเขียน... ลุกขึ้นมาแสดงต่อซะ”`}],
+      onComplete:finishRevive
+    });
+  }else{
+    finishRevive();
+  }
+};
+
+// Also register with Global FAKE_RESULT_API for full-team wipe when wearer dies
+window.FAKE_RESULT_API?.registerFakeDefeatRule?.({
+  id:'playwrights_hood_secret_fd',
+  match:g=>{
+    if(!g||g._pwHoodFdDone||g._pwHoodFdActive)return false;
+    return !!(g.f&&g.f.some(u=>isWearer(u)&&u.hp<=0));
+  },
+  onTrigger:g=>{
+    const u=g.f.find(x=>isWearer(x)&&x.hp<=0);
+    if(u)triggerHoodFakeDefeat(u,g);
+  }
+});
+
+const _hu=hurt;
+hurt=function(t,raw,m){
+  if(_inHoodAtk>0&&typeof G!=='undefined'&&G&&t===G.e){
+    raw=Math.round((+raw||0)*2);
+  }
+  const _preHp=t?t.hp:0;
+  const _res=_hu.call(this,t,raw,m);
+  if(typeof G!=='undefined'&&G&&!G._rush&&isWearer(t)&&_preHp>0&&t.hp<=0&&!G._pwHoodFdDone&&!G._pwHoodFdActive){
+    const _gg=G,_uu=t;
+    setTimeout(()=>{if(G===_gg&&!_gg._pwHoodFdDone&&!_gg._pwHoodFdActive)triggerHoodFakeDefeat(_uu,_gg);},180);
+  }
+  return _res;
+};
+
+// Mount equip button in Team Setup toolbar (#app .pn .row)
+const injectSetupBtn=()=>{
+  if(!owned())return;
+  const app=document.getElementById('app');
+  if(!app)return;
+  app.querySelector('#pwHoodSetupBtn')?.remove();
+  const row=app.querySelector('.pn .row');
+  if(!row)return;
+  const cur=getEquip();
+  const nm=cur?getEquipName():'ยังไม่ได้สวมใส่';
+  const b=document.createElement('button');
+  b.id='pwHoodSetupBtn';b.type='button';
+  b.style.cssText=`display:inline-flex;align-items:center;gap:5px;border-color:${cur?'#c084fc':'#64748b'};color:${cur?'#f5f3ff':'#cbd5e1'};background:${cur?'rgba(88,28,135,.45)':'rgba(15,23,42,.65)'}`;
+  b.innerHTML=`<img src="${ICON}" alt="" style="width:16px;height:16px;image-rendering:pixelated;border-radius:3px"> Hood: ${nm.length>18?nm.slice(0,18)+'…':nm}`;
+  b.onclick=e=>{e.stopPropagation();openEquipPicker();};
+  row.appendChild(b);
+};
+
+const _rs=rSetup;
+rSetup=function(){
+  const r=_rs.apply(this,arguments);
+  try{injectSetupBtn();}catch(_){}
+  return r;
+};
+
+const _rb=rBattle;
+rBattle=function(){
+  const r=_rb.apply(this,arguments);
+  try{
+    applyStartBuff();
+    if(owned()&&typeof G!=='undefined'&&G&&Array.isArray(G.f)){
+      G.f.forEach((u,i)=>{
+        if(!isWearer(u))return;
+        const c=document.getElementById('c'+i);
+        if(!c||c.querySelector('.pwh-tag'))return;
+        c.insertAdjacentHTML('afterbegin',`<div class="pwh-tag" style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:#f5f3ff;background:rgba(88,28,135,.72);border:1px solid #c084fc;border-radius:999px;padding:1px 7px;margin-bottom:3px"><img src="${ICON}" alt="" style="width:12px;height:12px;image-rendering:pixelated"> Playwright's Hood</div>`);
+      });
+    }
+  }catch(_){}
+  return r;
+};
 })();
 </script>
 </body>
