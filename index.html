@@ -66081,30 +66081,46 @@ const summonKali=()=>{
     log('🩸 <b>Kali</b> อยู่ช่วยต่ออีก 2 เทิร์น!','#f87171');
     return;
   }
-  const art=window.KALI_BEYOND_ART||'';
+  const art=window.KALI_BEYOND_ART||window.KALI_RED_MIST_BOSS?.p2Img||'';
+  if(art&&typeof document!=='undefined'&&!document.getElementById('kali-summon-pt-css')){
+    const st=document.createElement('style');st.id='kali-summon-pt-css';
+    st.textContent=`.pt-kalisummon{background-image:url("${art}")!important;background-size:cover!important;background-position:center 15%!important;background-repeat:no-repeat!important}`;
+    document.head.appendChild(st);
+  }
+  if(art&&typeof IMG!=='undefined')IMG.kalisummon=art;
   const kSk=[
     {name:'Upstanding Slash',sin:'wrath',type:'slash',base:13,cp:7,coins:4,unb:1,ignoreGuard:1,fx:'e:bleed:5:2',desc:'Unbreakable • ไม่สน Guard • [On Hit] Bleed 5/2'},
     {name:'Onrush',sin:'pride',type:'pierce',base:14,cp:7,coins:3,unb:1,ignoreGuard:1,fx:'e:bleed:6:2',desc:'Unbreakable • ไม่สน Guard • [On Hit] Bleed 6/2'},
     {name:'Great Split: Horizontal',sin:'wrath',type:'slash',base:18,cp:9,coins:3,unb:1,ignoreGuard:1,fx:'e:bleed:8:3',desc:'Unbreakable • ไม่สน Guard • ดาเมจระดับบอส + Bleed 8/3'}
   ];
+  const kDef={type:'counter',name:'Mimicry Guard',cl:0,base:10,cp:10,coins:2};
+  const kPA=[['The Strongest (Boss Stats)','wrath',0,0,{},'สเตตัสบอส Kali Phase 2 เต็มรูปแบบ (HP 42,000 • SPD 16 • ATK 350 • รับดาเมจ 45% • Stagger Immune)']];
   const kIdn={
     k:'kali-summon',n:'The Legendary Red Mist : Kali',s:'ryoshu',r:3,hp:42000,spd:16,
     hs:'NIGHTMARE SUMMON • 2T',port:art,img:art,sk:kSk,
-    def:{type:'counter',name:'Mimicry Guard',cl:0,base:10,cp:10,coins:2},
-    p:[['The Strongest (Boss Stats)','wrath',0,0,{},'สเตตัสบอส Kali Phase 2 เต็มรูปแบบ (HP 42,000 • SPD 16 • ATK 350 • DEF 235 • รับดาเมจ 45% • Stagger Immune)']],
-    t:{},ab:{n:'Red Mist',slash:1,bleed:1}
+    def:kDef,p:kPA,t:{},ab:{n:'Red Mist',slash:1,bleed:1}
   };
+  if(typeof PA!=='undefined')PA['kali_summon']=kPA;
   const unit={
     id:'kali_summon',name:'Kali (The Red Mist)',idn:kIdn,
-    hp:42000,max:42000,sp:45,spd:16,atk:350,def:235,
-    stag:0,sgNext:0,g:0,st:{},
-    sk:kSk,tray:[0,1,2],sel:0,bonus:0,
+    hp:42000,max:42000,sp:45,spd:16,atk:350,
+    stag:0,sgNext:0,sh:0,g:0,c:0,ev:0,evb:0,n:G.f.length,fresh:0,
+    st:{},bag:(typeof bag==='function'?bag():[0,1,2,0,1,2]),
+    tray:[0,2],used:null,sel:0,bonus:0,
+    sk:kSk,def:kDef,ab:kIdn.ab,
+    stk:0,spent:0,bp:0,ammo:0,
     _isKaliSummon:1,_isRedMist:1
   };
   G._kaliSumEnd=(G.turn||1)+2;
   Array.prototype.push.call(G.f,unit);
-  log('🩸 <b>Support from the Strongest!</b> <b>Kali (The Red Mist)</b> ลงสนามช่วยต่อสู้ <b>2 เทิร์น</b>!','#f87171');
+  try{if(typeof assign==='function')assign();}catch(_){}
+  log('🩸 <b>Support from the Strongest!</b> <b>Kali (The Red Mist)</b> ลงสนามช่วยต่อสู้ <b>2 เทิร์น</b>! (HP 42,000 • SPD 16 • ATK 350)','#f87171');
 };
+if(typeof pid==='function'&&!window._hfPidKali){
+  window._hfPidKali=1;
+  const _origPidHf=pid;
+  pid=function(id,name){if(id==='kali_summon')return 'kalisummon';return _origPidHf.apply(this,arguments);};
+}
 const FR=[
 {id:'vs',key:'vs-root-faust',name:'Void Shiki',ops:[
  ['เนตรมรณะ: ตัดเส้นตาย','ตัด HP ศัตรู 35% ของ Max HP (True DMG)',()=>cutHp(.35),'เคยเกือบได้ตัดเส้นของเธอแล้วนะ... วันนี้ขอใช้กับเจ้านั่นแทน'],
@@ -67561,8 +67577,9 @@ window.FAKE_RESULT_API?.registerFakeVictoryRule?.({
 // Lock ally additions during Duel Mode even via external hooks
 const _origRB=rBattle;
 rBattle=function(){
-  if(is()&&G._kaliDuelLock&&G._kaliDuelUnit&&G.f.length!==1){
-    G.f=[G._kaliDuelUnit];
+  if(is()&&G._kaliDuelLock&&G._kaliDuelUnit){
+    const keep=[G._kaliDuelUnit,...G.f.filter(x=>x&&x._isKaliSummon&&x!==G._kaliDuelUnit)];
+    if(G.f.length!==keep.length||G.f.some((x,i)=>x!==keep[i]))G.f=keep;
   }
   const r=_origRB.apply(this,arguments);
   if(!is())return r;
