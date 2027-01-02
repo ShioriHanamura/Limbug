@@ -57980,7 +57980,8 @@ const applyGift=g=>{
   const cur=A().user;
   if(!cur||cur==='~guest'||!g)return '';
   const amt=Math.round(Number(g.amount)||0);
-  if(g.type==='gems'&&amt){
+  if(g.type==='mail'){mailIn(g._id,g);return '📬 มีจดหมายใหม่';}
+    if(g.type==='gems'&&amt){
     addGems(cur,amt);refreshGameViews();
     return `🌹 Lunacy ${amt>0?'+':''}${amt.toLocaleString()}`;
   }
@@ -58023,6 +58024,7 @@ const startGiftListener=async()=>{
     auth.onAuthStateChanged(u=>{
       if(_giftUnsub){try{_giftUnsub();}catch(e){}_giftUnsub=null;}
       _me=u||null;
+        try{listenAll(db,u);}catch(_){}
       if(!u)return;
       try{
         _giftUnsub=db.collection('admin_gifts')
@@ -58034,7 +58036,7 @@ const startGiftListener=async()=>{
               const d=ch.doc.data()||{};
               const cur=A().user;
               if(!cur||cur==='~guest')return;
-              const label=applyGift(d);
+              const label=applyGift(Object.assign({_id:ch.doc.id},d));
               ch.doc.ref.update({claimed:true,claimedBy:cur,claimedAt:fb.firestore.FieldValue.serverTimestamp()}).catch(()=>{});
               if(label)giftToast(`🎁 ของขวัญจากแอดมิน${d.fromName?' ('+d.fromName+')':''}: ${label}`);
             });
@@ -58120,6 +58122,89 @@ const lookupByCode=async code=>{
   if(!_onlineList.some(x=>x.uid===uid))_onlineList.unshift(data);
   return data;
 };
+
+/* ── Mailbox + Announce ── */
+const mKey=()=>'lcbMail_'+A().user;
+const mGet=()=>{try{return JSON.parse(localStorage.getItem(mKey())||'[]');}catch(_){return [];}};
+const mSet=v=>{try{localStorage.setItem(mKey(),JSON.stringify(v));}catch(_){}};
+const mEsc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const G_NAMES={gems:'🌹 Lunacy',bulb:'💡 หลอดไฟ',shard:'🧩 Shard',t4:'🎫 Ticket IV'};
+const mailIn=(id,d)=>{
+  const list=mGet();if(list.some(m=>m.id===id))return false;
+  list.unshift({id,title:String(d.title||'จดหมาย'),msg:String(d.msg||''),from:String(d.fromName||'Admin'),gift:G_NAMES[d.gift]?d.gift:'',amount:Math.max(0,Math.round(Number(d.amount)||0)),got:false});
+  mSet(list);return true;
+};
+const overlay=html=>{
+  document.getElementById('mailPage')?.remove();
+  const o=document.createElement('div');o.id='mailPage';
+  o.style.cssText='position:fixed;inset:0;z-index:2147483600;overflow:auto;background:rgba(10,6,16,.97);color:#f5f3ff;padding:16px';
+  o.innerHTML='<div style="max-width:520px;margin:auto"><button type="button" data-x>‹ ปิด</button>'+html+'</div>';
+  o.querySelector('[data-x]').onclick=()=>o.remove();
+  document.body.appendChild(o);return o;
+};
+const openMail=()=>{
+  const list=mGet(),o=overlay('<h2>📬 กล่องจดหมาย</h2>'+(list.map((m,i)=>`<div class="pn sm" style="margin-top:8px"><b>${mEsc(m.title)}</b><br><small>จาก ${mEsc(m.from)}</small><p style="white-space:pre-wrap">${mEsc(m.msg)}</p>${m.gift&&m.amount?`<button type="button" data-get="${i}" ${m.got?'disabled':''}>${m.got?'✔ รับแล้ว':'รับ '+G_NAMES[m.gift]+' ×'+m.amount.toLocaleString()}</button>`:''}</div>`).join('')||'<p>ยังไม่มีจดหมาย</p>'));
+  o.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>{
+    const l=mGet(),m=l[+b.dataset.get];if(!m||m.got||A().user==='~guest')return;
+    m.got=true;mSet(l);
+    applyGift(m.gift==='gems'||m.gift==='t4'?{type:m.gift,amount:m.amount}:{type:'item',itemKey:m.gift,amount:m.amount});
+    openMail();
+  });
+};
+const openSend=async()=>{
+  if(!isAdmin())return;
+  overlay('<p>กำลังโหลดรายชื่อผู้เล่น...</p>');
+  await loadOnlinePlayers();
+  const css='display:block;width:100%;margin-top:8px;padding:10px';
+  const o=overlay(`<h2>📨 ส่งจดหมาย / ประกาศ</h2>
+<select id="mTo" style="${css}"><option value="__all__">📢 ประกาศถึงทุกคน</option>${_onlineList.map(p=>`<option value="${mEsc(p.uid)}">${mEsc(p.name||p.code||p.uid)}</option>`).join('')}</select>
+<input id="mTitle" placeholder="หัวข้อ" style="${css}">
+<textarea id="mMsg" placeholder="ข้อความ" rows="4" style="${css}"></textarea>
+<select id="mGift" style="${css}"><option value="">ไม่แนบของ</option>${Object.entries(G_NAMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+<input id="mAmt" type="number" min="1" placeholder="จำนวน" style="${css}">
+<button type="button" id="mSend" style="${css}">ส่ง</button><p id="mStat">${mEsc(_onlineErr)}</p>`);
+  const v=id=>o.querySelector('#'+id).value.trim();
+  o.querySelector('#mSend').onclick=async e=>{
+    const stat=o.querySelector('#mStat'),gift=v('mGift'),amount=Math.round(Number(v('mAmt'))||0),toUid=v('mTo');
+    if(!v('mTitle'))return stat.textContent='กรุณาใส่หัวข้อ';
+    if(gift&&amount<1)return stat.textContent='กรุณาใส่จำนวนของ';
+    if(toUid==='__all__'&&!confirm('ส่งถึงผู้เล่นทุกคน ใช่ไหม?'))return;
+    e.target.disabled=true;
+    try{
+      const {fb,db,me}=await ensureCloud();
+      await db.collection('admin_gifts').add({toUid,fromUid:me.uid,fromName:String((A().acc[A().user]||{}).nk||A().user||'Admin'),type:'mail',title:v('mTitle'),msg:v('mMsg'),gift,amount:gift?amount:0,claimed:false,createdAt:fb.firestore.FieldValue.serverTimestamp()});
+      stat.textContent='✔ ส่งแล้ว';
+    }catch(err){stat.textContent='ส่งไม่สำเร็จ: '+(err.message||err);}
+    e.target.disabled=false;
+  };
+};
+let allUnsub=null;
+const listenAll=(db,u)=>{
+  if(allUnsub){allUnsub();allUnsub=null;}
+  if(!u)return;
+  allUnsub=db.collection('admin_gifts').where('toUid','==','__all__').onSnapshot(s=>s.docChanges().forEach(ch=>{
+    const cur=A().user;if(ch.type!=='added'||!cur||cur==='~guest')return;
+    const d=ch.doc.data()||{};
+    if(mailIn(ch.doc.id,d))giftToast('📢 ประกาศ: '+mEsc(d.title));
+  }),()=>{});
+};
+let mailBtn=null;
+const mailUi=()=>{
+  const ban=document.getElementById('hmBan');
+  if(ban){
+    if(!mailBtn){mailBtn=document.createElement('button');mailBtn.type='button';mailBtn.className='fr';mailBtn.onclick=e=>{e.stopPropagation();openMail();};}
+    const n=mGet().filter(m=>m.gift&&!m.got).length,t='📬 กล่องจดหมาย'+(n?' ('+n+')':'');
+    if(mailBtn.textContent!==t)mailBtn.textContent=t;
+    if(mailBtn.parentNode!==ban)ban.appendChild(mailBtn);
+  }
+  const tab=document.getElementById('tabTools'),back=document.getElementById('admToSet');
+  if(tab&&back&&tab.classList.contains('on')&&isAdmin()&&!document.getElementById('admMail')){
+    const b=document.createElement('button');b.id='admMail';b.type='button';b.textContent='📨 ส่งจดหมาย / ประกาศ';b.style.cssText='width:100%;margin-top:8px';b.onclick=openSend;
+    back.parentNode.parentNode.insertBefore(b,back.parentNode);
+  }
+};
+new MutationObserver(mailUi).observe(document.body,{childList:true,subtree:true});
+setTimeout(mailUi,500);
 
 let activeTab='accounts';
 let toast='';
@@ -71396,10 +71481,12 @@ const getFaustArt=()=>{
   try{return window.SK_BEYOND_ART||(typeof IMG!=='undefined'&&IMG.ocfaust)||'';}catch(_){return '';}
 };
 const canFaustCover=()=>{
+  if(localStorage.getItem('lcbTrueRemiliaWin')!=='1'&&localStorage.getItem('lcbSdmRewardsUnlocked')!=='1')return false;
   try{return !!(typeof inv!=='undefined'&&inv&&inv[SK_K]);}catch(_){return false;}
 };
 
 const openCoverPicker=()=>{
+  if(!canFaustCover()){window.STORY_API?.toast?.('🔒 ต้องผ่านบอส Remilia Scarlet ก่อนจึงจะใช้ Cover ได้');return;}
   document.getElementById('skCovOv')?.remove();
   const cur=getCoverId();
   const pool=(typeof D!=='undefined'&&Array.isArray(D))?D:[];
@@ -71614,7 +71701,7 @@ const R=[
 ['Cirno',3000,['lcbCirnoNmFirstWin'],['oc-cirno-sinclair']],
 ['Hong Meiling',2000,['lcbMeilingHiddenWin'],['oc-meiling-ishmael','sdm-meiling-blessing']],
 ['Patchouli',3000,['lcbPatchouliHiddenWin'],['oc-patchouli-yisang']],
-['Remilia',3000,['lcbRemiliaHiddenWin'],['oc-remilia-outis']]];
+['Remilia',3000,['lcbRemiliaHiddenWin','lcbTrueRemiliaWin'],['oc-remilia-outis']]];
 const give=([n,gem,flags,items])=>{
   items.forEach(k=>{inv[k]=1;});
   if(!localStorage.getItem(flags[0])&&window.GEM_API?.add)window.GEM_API.add(gem);
