@@ -62276,7 +62276,7 @@ const AN_DEF={
 
 const AN_PA=[
   ['Tetrad Wisdom Thrice-Predicted','gluttony',0,0,{},'สายโจมตีต่อเนื่อง + Poise • ทุกการโจมตีฝัง Weakness (0/7 ชนิด) ให้ศัตรู • เมื่อครบ 5/7 ศัตรูเข้าสู่ Qualitative Disclosure (DMG +30% และ Anaxa ออก Follow-up: Fractal, Expels Falsehood ฟรีหลังใช้ S1/S2)'],
-  ['Imperative Hiatus','pride',0,0,{},'ทุก ๆ 1 Weakness บนเป้าหมาย ทำให้ Anaxa เมิน DEF +4% (สูงสุด 28% ที่ 7/7 ชนิด) • เมื่อมี Poise ≥4 โบนัส DMG คริติคอล/โจมตี +25%'],
+  ['Qualitative Shift','pride',0,0,{},'ทุก ๆ 1 Weakness บนเป้าหมาย ทำให้ Anaxa เมิน DEF +4% (สูงสุด 28% ที่ 7/7 ชนิด) • เมื่อมี Poise ≥4 โบนัส DMG คริติคอล/โจมตี +25%'],
   ['Qualitative Shift','envy',0,0,{},'ทุกครั้งที่กระตุ้น Follow-up ได้ Poise +2/1 • ทุก 2 ชนิด Weakness บนเป้าหมาย เพิ่ม Coin Power +1 ให้สกิล Fractal, Expels Falsehood (สูงสุด +3)']
 ];
 
@@ -71917,6 +71917,125 @@ window.blInfo=function(i){
   if(!i||(i.n!==N&&i.n!==SN&&i.k!==K))return b;
   const line=(n,t)=>`<div class="lc-sp-line"><b>[${n}]</b> ${t}</div>`;
   return b+`<div class="lc-sp-wrap sr-extra-sp"><div class="lc-sp-hdr"><span>✦ ความสามารถพิเศษ / CHRYSOS HEIR • ROMANCE</span><span>3★ • EXCLUSIVE • Honkai: Star Rail</span></div><div class="lc-sp-card sin-pride"><div class="lc-sp-top"><span class="lc-sp-name">🧵 ${N}</span><span class="lc-sp-pow">Summon + Joint Attack</span></div><div class="lc-sp-desc">${SK.map(s=>line(s.name,s.desc)).join('')}${PA.map(p=>line(p[0],p[5])).join('')}${line("The Myopic's Doom",'Supreme Stance: ดาเมจเสริม +3% ต่อ Brocade 1 สแตก')}${line('The Speeding Sol','เริ่มสู้ SP อย่างน้อย 22')}${line('The Speeding Summer','อัญเชิญ Garmentmaker ใหม่: โจมตีทันที 50% ATK')}<button type="button" onclick="window.AG_EID()" style="width:100%;margin-top:8px;border:2px solid #fde047;color:#fde047">✦ Eidolon ${eLv()}/6</button></div></div></div>`;
+};
+})();
+</script>
+<script id="castorice-eidolon-js">
+(()=>{
+const A=window.CASTORICE_API,K='oc-castorice-faust';if(!A)return;
+const lv=()=>{try{return Math.max(0,Math.min(6,(Number(inv[K])||0)-1));}catch(_){return 0;}};
+const T=[['Contained Dark Tide','HP ที่พันธมิตรได้รับการฟื้นฟูจะแปลงเป็น Newbud (หรือเป็น HP ของ Netherwing ถ้าอยู่ในสนาม) สูงสุดคนละ 12% ของ Newbud ต่อการกระทำ'],['Inverted Torch','HP ≥ 50%: SPD +40%'],['Where The West Wind Dwells','Breath Scorches the Shadow แต่ละครั้งในเทิร์นเดียวกัน ดาเมจ +30% (ซ้อน 6)']];
+const E=[['Snowbound Maiden, Memory to Tomb','ศัตรู HP ≤ 80% / 50%: ดาเมจเป็น 120% / 140%'],['Crown on Wings of Bloom','อัญเชิญ Netherwing ได้ Ardent Will 2 สแตก ใช้แทนค่า HP ของ Breath • สกิลถัดไปของ Faust ได้ Newbud 30%'],['Pious Pilgrim, Dance in Doom','Base Power ของ S1 และ S3 +1'],['Rest in Songs of Gloom','การฟื้นฟูของพันธมิตรทั้งทีม +20%'],['Pristine Pages, Prophecy as Plume','Base Power ของ S2 และ Breath +1'],['Await for Years to Loom','Faust / Netherwing ดาเมจ +20% • Wings Sweep the Ruins เพิ่ม 3 ฮิต']];
+window.CA_EID=()=>{
+  document.getElementById('agEid')?.remove();
+  const n=lv(),o=document.createElement('div');o.id='agEid';
+  o.style.cssText='position:fixed;inset:0;z-index:2147483400;overflow:auto;padding:16px;color:#f5f3ff;background:linear-gradient(rgba(14,6,28,.8),#0d0618 60%),url("'+A.idn.csImg+'") top/cover';
+  o.innerHTML='<div style="max-width:480px;margin:auto"><button type="button" data-x>‹ ปิด</button><h2>🦋 Eidolon '+n+'/6</h2>'+E.map((e,i)=>`<div style="margin-top:8px;padding:10px;border:2px solid ${i<n?'#c084fc':'#57534e'};border-radius:10px;background:rgba(0,0,0,.6);box-shadow:${i<n?'0 0 14px #9333ea':'none'}"><b>E${i+1} • ${e[0]}</b><br><small>${e[1]}</small></div>`).join('')+'<p>สุ่มได้ตัวนี้ซ้ำ 1 ครั้ง = Eidolon +1 (สูงสุด 6)</p></div>';
+  o.querySelector('[data-x]').onclick=()=>o.remove();document.body.appendChild(o);
+};
+const oInfo=window.blInfo;
+window.blInfo=function(i){
+  const b=typeof oInfo==='function'?oInfo(i):'';
+  if(!i||(i.k!==K&&i.n!==A.idn.n&&i.n!==A.char.name))return b;
+  return b+`<div class="lc-sp-wrap sr-extra-sp"><div class="lc-sp-hdr"><span>🦋 TRACES</span></div><div class="lc-sp-card sin-gloom"><div class="lc-sp-desc">${T.map(t=>`<div class="lc-sp-line"><b>[${t[0]}]</b> ${t[1]}</div>`).join('')}<button type="button" onclick="window.CA_EID()" style="width:100%;margin-top:8px;border:2px solid #c084fc;color:#e9d5ff">🦋 Eidolon ${lv()}/6</button></div></div></div>`;
+};
+const oAtk=atk;
+atk=async function(u,sk){
+  const ca=A.isCA(u),nw=A.isNW(u);
+  if(!G||!G.e||!Array.isArray(G.f))return oAtk.apply(this,arguments);
+  const o=ca?u:(nw?u._caOwner:G.f.find(a=>a&&a.hp>0&&A.isCA(a)));
+  if(!o)return oAtk.apply(this,arguments);
+  const n=lv(),foe=G.e,breath=nw&&sk&&sk.name==='Breath Scorches the Shadow';
+  if((ca||nw)&&sk){
+    const i=A.idn.sk.findIndex(s=>s.name===sk.name);
+    const up=ca?((n>=3&&(i===0||i===2))||(n>=5&&i===1)?1:0):(breath&&n>=5?1:0);
+    if(up&&!sk._caUp){sk._caUp=1;sk.base+=up;}
+    if(ca){
+      if(!u._caSpd)u._caSpd=u.spd;
+      u.spd=u.hp>=u.max*.5?Math.round(u._caSpd*1.4):u._caSpd;
+      if(u._caFree){u._caFree=0;u._caBud=Math.min(u._caMaxBud||0,(u._caBud||0)+Math.round((u._caMaxBud||0)*.3));}
+    }
+  }
+  const had=G.f.some(a=>a&&a.hp>0&&A.isNW(a));
+  const hp=new Map(G.f.map(a=>[a,a?a.hp:0])),before=foe.hp,selfHp=u.hp,wasSwept=!!(nw&&u._caSwept);
+  const res=await oAtk.apply(this,arguments);
+  if(!had&&n>=2&&G.f.some(a=>a&&a.hp>0&&A.isNW(a))){o._caWill=2;o._caFree=1;}
+  if(breath&&o._caWill>0&&u.hp>0&&!u._caSwept&&u.hp<selfHp){u.hp=selfHp;o._caWill--;}
+  G.f.forEach(a=>{
+    if(!a||A.isNW(a)||!hp.has(a)||a.hp<=0)return;
+    let got=a.hp-hp.get(a);if(got<=0)return;
+    if(n>=4){a.hp=Math.min(a.max,a.hp+Math.round(got*.2));got=a.hp-hp.get(a);}
+    const add=Math.min(got,Math.round((o._caMaxBud||0)*.12)),w=G.f.find(x=>x&&x.hp>0&&A.isNW(x));
+    if(w)w.hp=Math.min(w.max,w.hp+add);else o._caBud=Math.min(o._caMaxBud||0,(o._caBud||0)+add);
+  });
+  if((ca||nw)&&G.e===foe){
+    const dealt=Math.max(0,before-foe.hp);
+    let m=1;
+    if(n>=1)m*=foe.hp<=foe.max*.5?1.4:foe.hp<=foe.max*.8?1.2:1;
+    if(breath){
+      if(u._caWindTurn!==G.turn){u._caWindTurn=G.turn;u._caWind=0;}
+      m*=1+.3*u._caWind;u._caWind=Math.min(6,u._caWind+1);
+    }
+    if(n>=6)m*=1.2;
+    let extra=Math.round(dealt*(m-1));
+    if(n>=6&&nw&&u._caSwept&&!wasSwept)extra+=Math.round(o.max*.08)*3;
+    if(extra){foe.hp=Math.max(0,foe.hp-extra);if(typeof log==='function')log(`🦋 <b>${u.name}</b> [Traces/Eidolon] ดาเมจเสริม +${extra}`,'#e9d5ff');}
+  }
+  return res;
+};
+})();
+</script>
+<script id="anaxa-eidolon-js">
+(()=>{
+const A=window.ANAXA_API,K='oc-anaxa-gregor';if(!A)return;
+const lv=()=>{try{return Math.max(0,Math.min(6,(Number(inv[K])||0)-1));}catch(_){return 0;}};
+const T=[['Roaming Signifier','S1 ได้ SP +7 • เริ่มเทิร์นถ้าศัตรูยังไม่เข้า Qualitative Disclosure (จุดอ่อนไม่ถึง 5) ได้ SP +15'],['Imperative Hiatus','สาย Erudition 1 คน: Anaxa ดาเมจ +40% • ตั้งแต่ 2 คน: พันธมิตรทุกคนดาเมจ +50%']];
+const E=[['Magician, Isolated by Stars','ใช้ S2 ครั้งแรก SP +10 • S2 ลด DEF ศัตรู 16% นาน 2 เทิร์น'],['Soul, True to History','เริ่มสู้ฝังจุดอ่อน 1 ชนิด และศัตรูตัวนั้นรับดาเมจ +20%'],['Pupil, Etched into Cosmos','Base Power ของ S1 และ S3 +1'],['Blaze, Plunged to Canyon','ใช้ S2: ดาเมจของ Anaxa +30% นาน 2 เทิร์น (ซ้อน 2)'],['Embryo, Set Beyond Vortex','Base Power ของ S2 และ Follow-up +1'],['Everything Is in Everything','ดาเมจของ Anaxa เป็น 130% • ได้ผล Imperative Hiatus ทั้งสองแบบ']];
+window.AN_EID=()=>{
+  document.getElementById('agEid')?.remove();
+  const n=lv(),o=document.createElement('div');o.id='agEid';
+  o.style.cssText='position:fixed;inset:0;z-index:2147483400;overflow:auto;padding:16px;color:#ecfdf5;background:linear-gradient(rgba(3,20,16,.8),#04120f 60%),url("'+(A.idn.csImg||A.idn.port)+'") top/cover';
+  o.innerHTML='<div style="max-width:480px;margin:auto"><button type="button" data-x>‹ ปิด</button><h2>🌿 Eidolon '+n+'/6</h2>'+E.map((e,i)=>`<div style="margin-top:8px;padding:10px;border:2px solid ${i<n?'#5eead4':'#57534e'};border-radius:10px;background:rgba(0,0,0,.6);box-shadow:${i<n?'0 0 14px #0d9488':'none'}"><b>E${i+1} • ${e[0]}</b><br><small>${e[1]}</small></div>`).join('')+'<p>สุ่มได้ตัวนี้ซ้ำ 1 ครั้ง = Eidolon +1 (สูงสุด 6)</p></div>';
+  o.querySelector('[data-x]').onclick=()=>o.remove();document.body.appendChild(o);
+};
+const oInfo=window.blInfo;
+window.blInfo=function(i){
+  const b=typeof oInfo==='function'?oInfo(i):'';
+  if(!i||(i.k!==K&&i.n!==A.idn.n&&i.n!==A.char.name))return b;
+  return b+`<div class="lc-sp-wrap sr-extra-sp"><div class="lc-sp-hdr"><span>🌿 TRACES</span></div><div class="lc-sp-card sin-pride"><div class="lc-sp-desc">${T.map(t=>`<div class="lc-sp-line"><b>[${t[0]}]</b> ${t[1]}</div>`).join('')}<button type="button" onclick="window.AN_EID()" style="width:100%;margin-top:8px;border:2px solid #5eead4;color:#99f6e4">🌿 Eidolon ${lv()}/6</button></div></div></div>`;
+};
+const oAtk=atk;
+atk=async function(u,sk){
+  if(!G||!G.e||!Array.isArray(G.f))return oAtk.apply(this,arguments);
+  const an=G.f.find(a=>a&&a.hp>0&&A.isAN(a));
+  if(!an||!u)return oAtk.apply(this,arguments);
+  const n=lv(),foe=G.e,me=A.isAN(u),turn=G.turn||1;
+  if(n>=2&&!foe._anE2){foe._anE2=1;A.implantWeak(foe);}
+  if(an._anSpTurn!==turn){an._anSpTurn=turn;if((foe._anWeak||[]).length<5)an.sp=Math.min(45,(an.sp||0)+15);}
+  const i=me&&sk?A.idn.sk.findIndex(s=>s.name===sk.name):-1;
+  if(me&&sk){
+    const up=((n>=3&&(i===0||i===2))||(n>=5&&i===1))?1:0;
+    if(up&&!sk._anUp){sk._anUp=1;sk.base+=up;}
+    if(i===0)u.sp=Math.min(45,(u.sp||0)+7);
+    if(i===1){
+      if(n>=1){if(!u._anE1){u._anE1=1;u.sp=Math.min(45,(u.sp||0)+10);}foe._anDefEnd=turn+1;}
+      if(n>=4){u._anStk=(turn<=(u._anAtkEnd||0))?Math.min(2,(u._anStk||0)+1):1;u._anAtkEnd=turn+1;}
+    }
+  }
+  const before=foe.hp;
+  const res=await oAtk.apply(this,arguments);
+  if(G.e!==foe)return res;
+  const ery=G.f.filter(a=>a&&a.hp>0&&!a.isSummon&&(A.isAN(a)||/Herta|Argenti/i.test((a.idn&&a.idn.n)||a.name||''))).length;
+  let m=1;
+  if(ery>=2||n>=6)m*=1.5;
+  if(me&&(ery===1||n>=6))m*=1.4;
+  if(turn<=(foe._anDefEnd||0))m*=1.16;
+  if(n>=2&&foe._anE2)m*=1.2;
+  if(me&&turn<=(u._anAtkEnd||0))m*=1+.3*(u._anStk||0);
+  if(me&&n>=6)m*=1.3;
+  const extra=Math.round(Math.max(0,before-foe.hp)*(m-1));
+  if(extra){foe.hp=Math.max(0,foe.hp-extra);if(typeof log==='function')log(`🌿 <b>${u.name}</b> [Traces/Eidolon] ดาเมจเสริม +${extra}`,'#99f6e4');}
+  return res;
 };
 })();
 </script>
